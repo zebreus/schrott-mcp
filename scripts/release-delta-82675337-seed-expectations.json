@@ -1,0 +1,1079 @@
+{
+  "version": 1,
+  "release_commit": "8267533755548c3e70efb7b4ecfddfcff46e9c41",
+  "release_tree": "638bf109c304acd07b3e0967e07c8282e088020e",
+  "rehearsal_manifest_sha256": "6ebc72d94ac23372d091edcc21d910a17ae36ba1f2b09cab3c7700babba02f94",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "by-aschaffenburg-schick-walter-rohprodukte",
+    "by-auerbach-ark",
+    "by-bischberg-schrott-michael",
+    "by-deggendorf-altschaffl-georg-schrott-und-metalle",
+    "by-konigsberg-luczkow",
+    "by-nordlingen-kohler",
+    "by-nurnberg-mogeldorf-schrott-b",
+    "he-alsfeld-schrottabholung-komann",
+    "he-darmstadt-nord-reinhardt-recycling",
+    "he-gieen-dienstleistung-habeth-schrottabholung",
+    "he-gieen-schrotthandel-gieen",
+    "he-gieen-schulz-l",
+    "he-griesheim-n-s-r-recycling",
+    "he-hungen-fa-wachter-schrott-metalle",
+    "he-nidda-zaibis-schrotthandel",
+    "he-offenbach-am-main-hombach-m-schrottverwertung",
+    "he-rhein-main-schrott-metall-abholung-in-rhein-main",
+    "he-viernheim-schrott-rhein",
+    "ni-bad-salzdetfurth-dingel-schrott",
+    "nw-bergisch-gladbach-blum",
+    "nw-bielefeld-pero-s",
+    "nw-bochum-blomeke",
+    "nw-detmold-dst",
+    "nw-duren-scholz-allroundservice",
+    "nw-gevelsberg-piotrowski",
+    "nw-hagen-schellhas",
+    "nw-koln-ehrenfeld-hafiz-schrott-und-buntmetallhandel",
+    "nw-koln-kalk-kmh-kalker-metall-handel",
+    "nw-lemgo-jennebach-b",
+    "nw-lippstadt-a-r-schrottabholung-lippstadt",
+    "nw-ludenscheid-reininghaus",
+    "nw-nrw-weit-01522-schrottankauf-netzwerk-hamm-hagen",
+    "nw-schalksmuhle-kramer",
+    "nw-solingen-tepel-metallrecycling",
+    "rp-alsdorf-schilling-tim",
+    "rp-gerolstein-gerolstein",
+    "rp-mainz-55127-arnold",
+    "rp-trier-m-trier-west",
+    "rp-zweibrucken-david-morasch-abbruch-und-metallhandel"
+  ],
+  "scope": "exactly the 39 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-82675337. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "by-aschaffenburg-schick-walter-rohprodukte",
+      "values": {
+        "name": "Schick Walter Rohprodukte",
+        "city": "Aschaffenburg",
+        "street": "Am Welzbach 17",
+        "postcode": "63741",
+        "phone": "06021/88952",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "3b1f3f8c0c5d461869ddde098ee7c6395ae84921f6207c22143ac3127fc2d733",
+      "seed_hash": "bef50f714750d00b",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-auerbach-ark",
+      "values": {
+        "name": "ARK",
+        "city": "Auerbach",
+        "street": "Wellucker Str. 6",
+        "postcode": "91275",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "a4b114e6664dfd1a1a899637848823d259584d82bb65e16d1b7293f61c7ffae5",
+      "seed_hash": "9115b3d4c0b3af01",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-bischberg-schrott-michael",
+      "values": {
+        "name": "Schrott Michael",
+        "city": "Bischberg",
+        "street": "Föhrenweg 4",
+        "postcode": "96120",
+        "phone": "0951 5 19 41 13",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "9a317da24277a628e359de8c02754dad09b69f2be00f4f3fa3b10e9580beca4b",
+      "seed_hash": "844b6add316b129e",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-deggendorf-altschaffl-georg-schrott-und-metalle",
+      "values": {
+        "name": "Altschäffl Georg Schrott und Metalle",
+        "city": "Deggendorf",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "unbekannt",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "8b71695f47f6dc73100bf8a063037825b273f80a2122d64f8895af8ea87a0325",
+      "seed_hash": "0ab39df03b5f534f",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-konigsberg-luczkow",
+      "values": {
+        "name": "Luczkow",
+        "city": "Königsberg",
+        "street": "",
+        "postcode": "97486",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "78ca20df8da71d29d375e689328d443930184431e89c06a3cf4ef06f33da3b07",
+      "seed_hash": "f3eb4343dc1aa69b",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-nordlingen-kohler",
+      "values": {
+        "name": "Köhler",
+        "city": "Nördlingen",
+        "street": "",
+        "postcode": "86720",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "538e7a5eb64a489d06ce7480c4cd0573b89fb890b742e6c08de3dfa5d3eab5a1",
+      "seed_hash": "f7ccf3799c7aa947",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-nurnberg-mogeldorf-schrott-b",
+      "values": {
+        "name": "Schrott B.",
+        "city": "Nürnberg-Mögeldorf",
+        "street": "Thäterstr. 43",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "2802085095c2b8aa5356333fb465c2f604c719cd26f8abb9dd22d59e71f5ff1b",
+      "seed_hash": "c4130c7ea84c77bb",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-alsfeld-schrottabholung-komann",
+      "values": {
+        "name": "Schrottabholung Koßmann",
+        "city": "Alsfeld",
+        "street": "",
+        "postcode": "",
+        "phone": "01512 6073928",
+        "email": "kossmann-eifa@gmx.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "6363ac4d19ba8faee89858fec27be9001565e2235d5144c18610b46a6f821d0e",
+      "seed_hash": "ba3e0da8cc027065",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-darmstadt-nord-reinhardt-recycling",
+      "values": {
+        "name": "Reinhardt-Recycling",
+        "city": "Darmstadt-Nord",
+        "street": "Akazienweg 15",
+        "postcode": "64293",
+        "phone": "015753641914",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "f191dbf9a9fcabe067d67c680327dc100d274211e8098372ebdd94fbda085839",
+      "seed_hash": "ae2df27c4df39d07",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-gieen-dienstleistung-habeth-schrottabholung",
+      "values": {
+        "name": "Dienstleistung-Habeth (Schrottabholung)",
+        "city": "Gießen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "399fb2f1d99379b09fcd20c511051e6f6dd76d0fa537565b1f8ecd46c92d74ce",
+      "seed_hash": "07dc5a01bd0733ac",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Dienstleistung-Habeth (Schrottabholung) oder einen Standort an der Marburger Straße 41, 35390 Gießen (Abruf 11.11.2026; Namenssuche „Habeth“, „Habeth Schrott“ und „Dienstleistung Habeth“ in beiden Routen 0 Treffer; Standortabfrage mit 3 km 18 Efb-Treffer, darunter MP Schneider GmbH, Schlachthofstraße 38, 35398 Gießen, ZZFT01100335 / 1 bis / 4, 1,7 km, die Universitätsstadt Gießen, Schlachthofstraße 40, ZZEE00200316 / 1 und / 2, 1,8 km, und ad-acta Datenschutz und Recycling GmbH, Hüttenweg 8, 35398 Gießen, ZZEE00100103 / 1 bis / 6, 2,8 km, mit 10 km 54 Treffer; die Adresse Marburger Straße 41 kommt im Register nicht vor, kein Treffer nennt Habeth, die Efb- und die AltfahrzeugV-Anerkennung sind freiwillig, ein Register-Nichteintrag ist kein Negativbeweis)\", \"AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für einen Standort an der Marburger Straße 41, 35390 Gießen (Abruf 11.11.2026; Namenssuche in beiden Routen 0 Treffer, Standortabfrage mit 3 km und mit 10 km 0 Treffer)\"]"
+    },
+    {
+      "slug": "he-gieen-schrotthandel-gieen",
+      "values": {
+        "name": "Schrotthandel Gießen",
+        "city": "Gießen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Der generische Seedname \"Schrotthandel Gieessen\" ist keinem Betreiber sicher zugeordnet; der Seed fuehrt weder eine Anschrift noch eine Telefonnummer. Das amtliche Fachbetrieberegister fuehrt fuer den generischen Namen keinen Eintrag (Abfrage 05.11.2026 und 07.11.2026); die 3-km-Ortsabfrage um die Schlachthofstrasse in 35398 Gieessen liefert 25 zertifizierte Efb-Betriebe, darunter MP Schneider GmbH, Schlachthofstrasse 38 (Zertifikat ZZFT01100335, SVG Zertifizierungsdienst GmbH, 4 Anlagen, gueltig bis 04.06.2027, HRB 9721 Amtsgericht Gieessen), die Universitaetsstadt Gieessen Stadtreinigungs- und Fuhramt (Schlachthofstrasse 40), ad-acta Datenschutz und Recycling GmbH (Huettenweg 8), Ludwig Kreiling GmbH & Co. KG (Huettenweg 8), Ferrum Recycling GmbH (Margaretenhuette 50) und REMONDIS Mittelhessen GmbH (Lahnstr. 203/220). Drei eigenstaendige Betreiber-Primärquellen sind im Raum Gieessen belegt: MP Schneider GmbH, Michael Schulz (Schrotthandel Giessen, Wettenberg) und Andreas Mueller (Schrott u. Demontage Mueller, 35398 Gieessen); keine dieser Quellen stellt eine Verbindung zum generischen Seed her, Kontaktdaten und Leistungen werden daher nicht uebertragen. Fuer den Seed keine belastbaren Ankauf-, Verkaufs- oder Gebuehrenlisten.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "59df463ee7de89adb5d684c515149aaead52c46991122305497aecc098b4ac27",
+      "seed_hash": "0100e98bb828cbe8",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für den generischen Seed-Namen „Schrotthandel Gießen“ (Abfrage 05.11.2026 und 07.11.2026). Die 3-km-Ortsabfrage um die Schlachthofstraße in 35398 Gießen liefert 25 zertifizierte Efb-Betriebe, darunter MP Schneider GmbH, Schlachthofstraße 38, Zertifikat ZZFT01100335 der SVG Zertifizierungsdienst GmbH (Zertifikatsnummer 1827/01/19, Vorgangsnummer ZZFT011003353007, 4 Anlagen, Prüfungsdatum 08.12.2025, Ausstellungsdatum 13.02.2026, gültig bis 04.06.2027; Anlage 1 Sammeln und Befördern, Anlage 2 Lagern und Verwerten, Anlage 3 Behandeln und Verwerten, Anlage 4 Behandeln und Verwerten, jeweils Standort Schlachthofstraße 38, 35398 Gießen; MP Schneider GmbH, HRB 9721 Amtsgericht Gießen); dieser zertifizierte Betrieb ist einer der drei Kandidaten, nicht der generische Seed\"]"
+    },
+    {
+      "slug": "he-gieen-schulz-l",
+      "values": {
+        "name": "Schulz L.",
+        "city": "Gießen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Der Dossier-Name „Schulz L.“ ist weiterhin nicht zuzuordnen. Die Betreiberseite des Schrotthandels Gießen mit Michael Schulz, Mittelmark 18, 35435 Wettenberg, 0641-8778567 und 0172 1596177 nennt inzwischen eine abgeschlossene Fachkunde nach § 9 EfbV und § 5 AbfAEV sowie eine vorliegende Genehmigung nach dem Kreislaufwirtschaftsgesetz; das ist eine Eigenangabe ohne Zertifikatsnummer und ohne Registereintrag, und das amtliche Fachbetrieberegister führt für Michael Schulz oder einen Standort in 35398 Gießen keinen Eintrag. Der 11880-Eintrag nennt eine Gießener Anschrift, die die Betreiberseite nicht bestätigt, und OSM erfasst sie ohne Betriebsbezug. Vorname, Rechtsform und Dossier-Ortszuordnung bleiben offen; Preise sind nicht belegt. Status pruefung.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "55804801cae166ab58faa6d397cfcb9c1c9a018ce6659f817b3beab7ded9baf7",
+      "seed_hash": "2ab24a8cde4e5c27",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für Michael Schulz, Schrotthandel Gießen, oder einen Standort in 35398 Gießen (Abfrage 11.11.2026; Route Entsorgungsfachbetriebe: Namenssuche „Schulz“ mit 38 Treffern und „Schulz Schrott“ mit 0 Treffern; Radiusabfrage 3 km um die Dossier-Adresse Carlo-Mierendorff-Straße 10, 35398 Gießen mit 32 Efb-Zeilen, darunter MP Schneider GmbH, Schlachthofstraße 38, 35398 Gießen, ZZFT01100335 / 1 bis / 4, ad-acta Datenschutz und Recycling GmbH, Hüttenweg 8, 35398 Gießen, ZZEE00100103 / 1 bis / 6, und Ferrum Recycling GmbH, Margaretenhütte 50, 35398 Gießen, ZZFT01200062 / 1 bis / 3; kein Treffer nennt Schulz; die Betreiberseite nennt als Eigenaussage eine Fachkunde nach § 9 EfbV und § 5 AbfAEV sowie eine Genehmigung nach dem Kreislaufwirtschaftsgesetz, jedoch ohne Zertifikatsnummer und ohne Registereintrag)\", \"AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für einen Standort in 35398 Gießen (Abfrage 11.11.2026; Radiusabfrage 3 km um die Dossier-Adresse mit 0 AltfahrzeugV-Treffern und Radiusabfrage 3 km um den Betreibersitz Mittelmark 18, 35435 Wettenberg mit 0 Treffern; Namenssuche „Schulz“ mit 4 Treffern, sämtlich fremde Rechtsträger)\"]"
+    },
+    {
+      "slug": "he-griesheim-n-s-r-recycling",
+      "values": {
+        "name": "N-S-R Recycling",
+        "city": "Griesheim",
+        "street": "Sterngasse 2",
+        "postcode": "64347",
+        "phone": "0152 27030059",
+        "email": "",
+        "opening_hours": "",
+        "description": "N-S-R Recycling ist ein ungeklärter Griesheimer Verzeichnislead; bestehende Sterngasse-2-Kontaktdaten nicht primär bestätigt. Nicht mit MS Recycling Frankfurt-Griesheim oder internationalen NSR-Firmen verwechseln.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "2bd19a62291c9c431390334acf245fad961cc5ac27620d6ae81e973a88e7f951",
+      "seed_hash": "756b5a272fd80890",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-hungen-fa-wachter-schrott-metalle",
+      "values": {
+        "name": "Fa. Wächter Schrott-Metalle",
+        "city": "Hungen",
+        "street": "Weedstr. 22",
+        "postcode": "35410",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "68d11d44c6b33c43b0cb47f139fb1adb18f525fd137904253c78ccc937e89716",
+      "seed_hash": "c45024c5f8738370",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Fa. Wächter Schrott-Metalle oder einen Standort an der Weedstraße 22, 35410 Hungen (Abruf 11.11.2026; Namenssuche „Wächter Schrott-Metalle“ und „Wächter Schrott“ in beiden Routen 0 Treffer; Standortabfrage mit 3 km 3 Efb-Treffer, darunter SELIGER GmbH & Co. KG, Am Holzweg 7, 35410 Hungen, ZZEE00100028 / 1, 1,7 km, und WBR Wölfersheimer Bauschutt und Rohstoffverwertung GmbH, Auf dem Hals 2-4, 61200 Wölfersheim-Berstadt, ZZFT01100200 / 1 und / 2, 2,9 km, mit 10 km 21 Treffer; die Adresse Weedstraße 22 kommt im Register nicht vor, kein Treffer nennt Wächter, die Efb- und die AltfahrzeugV-Anerkennung sind freiwillig, ein Register-Nichteintrag ist kein Negativbeweis)\", \"AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für einen Standort an der Weedstraße 22, 35410 Hungen (Abruf 11.11.2026; Namenssuche in beiden Routen 0 Treffer, Standortabfrage mit 3 km 0 Treffer und mit 10 km 2 Treffer, die fremde Altwagenabholservice Wolfgang Schneider GmbH, Dorn-Assenheimer-Straße 29, 61203 Reichelsheim, ZZET01600232 / 2 und / 3, 9,5 km)\"]"
+    },
+    {
+      "slug": "he-nidda-zaibis-schrotthandel",
+      "values": {
+        "name": "Zaibis Schrotthandel",
+        "city": "Nidda",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "e1048b06fddedeed382e0c6bd19e9d024412566215d0e43fe7c35dec02f3eff6",
+      "seed_hash": "dc912d60fddae219",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-offenbach-am-main-hombach-m-schrottverwertung",
+      "values": {
+        "name": "Hombach M. Schrottverwertung",
+        "city": "Offenbach am Main",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "ab8faa65aad32bf4d51f6a1842c281877abaebfa23830b9d1a589c791ecc6228",
+      "seed_hash": "c8e9208cc1204b05",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Schrottverwertung Hombach M. oder für die Standorte Mühlheimer Straße 181, 63075 Offenbach am Main und Dieselstraße 38, 63071 Offenbach am Main (Abruf 09.11.2026; Route Entsorgungsfachbetriebe: Namenssuche Hombach und Hombach Schrottverwertung mit je 0 Treffern, Route Altfahrzeugverwertung: Namenssuche Hombach und Hombach Schrottverwertung mit je 0 Treffern; Ortsabfrage um beide Verzeichnisanschriften mit 17 und 24 Efb-Zeilen sowie je 1 AltfahrzeugV-Zeile im 3-km-Radius, darunter die Kitsakis GmbH Autoverwertung, Lämmerspieler Weg 151, 63075 Offenbach, ZARS00700012 / 1, sowie mit 152 Efb-Zeilen um Dieselstraße 38 und 154 Efb-Zeilen um Mühlheimer Straße 181 im 10-km-Radius; kein Treffer nennt Hombach, die Efb- und die AltfahrzeugV-Anerkennung sind freiwillig, ein Register-Nichteintrag ist kein Negativbeweis)\"]"
+    },
+    {
+      "slug": "he-rhein-main-schrott-metall-abholung-in-rhein-main",
+      "values": {
+        "name": "Schrott & Metall Abholung in Rhein Main",
+        "city": "Rhein-Main",
+        "street": "",
+        "postcode": "",
+        "phone": "01633384899",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "a8f14d109570980303ad7db4e383bbae4005ac94fb2dda0316ac188721716f88",
+      "seed_hash": "c866f311cb1ac54b",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-viernheim-schrott-rhein",
+      "values": {
+        "name": "Schrott-Rhein",
+        "city": "Viernheim",
+        "street": "Wilhelm-Busch-Str. 13",
+        "postcode": "68519",
+        "phone": "06204 986617",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "6f1a33329f2b78ba1c8c94c5e7faf558cfb250ee166714e2f91db7ba50bb63f2",
+      "seed_hash": "4f34a7ae709f3615",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-bad-salzdetfurth-dingel-schrott",
+      "values": {
+        "name": "Dingel Schrott",
+        "city": "Bad Salzdetfurth",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "c7c2b3dace830761ec5a1f3a55e31bdbc68b13bb309355cd833141f21e50d414",
+      "seed_hash": "3a7b99620a1ae69d",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bergisch-gladbach-blum",
+      "values": {
+        "name": "Blum",
+        "city": "Bergisch Gladbach",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "4626ee94ce05252bc23cd5313f8b7448524d2a97fd8cb440c2eb6ffe595100a5",
+      "seed_hash": "935f76a5a98a63ce",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bielefeld-pero-s",
+      "values": {
+        "name": "Pero's",
+        "city": "Bielefeld",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "2bb9278b989ca14c13626c325371e0319a638ab0f8156955fdae4f220938a7e7",
+      "seed_hash": "aa9c2bb57c436dab",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bochum-blomeke",
+      "values": {
+        "name": "Blömeke",
+        "city": "Bochum",
+        "street": "Seilfahrt 12",
+        "postcode": "44809",
+        "phone": "0234 57160",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "f1319a2e7bbb863191311526a2dc1b556581bf3561e619bfb67c0620f22bad14",
+      "seed_hash": "efa56ad5de48cf8c",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-detmold-dst",
+      "values": {
+        "name": "DST",
+        "city": "Detmold",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "ab28b097138693f3cb633b4a21667e4eca435968c80c0467c067b19ac8d1c8cb",
+      "seed_hash": "e8ac235321eed5ce",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-duren-scholz-allroundservice",
+      "values": {
+        "name": "Scholz Allroundservice",
+        "city": "Düren",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "1806fffa11b7597284aa394aad80f5e9da8aa2e62cde9b75945312b15070289b",
+      "seed_hash": "3dc81b810bd81473",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-gevelsberg-piotrowski",
+      "values": {
+        "name": "Piotrowski",
+        "city": "Gevelsberg",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "e19bc6d4d97cc22b1b1c66081a061f2f5f26fb81fa3ae1bba36232e91675f128",
+      "seed_hash": "c76b83f573c991e8",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-hagen-schellhas",
+      "values": {
+        "name": "Schellhas",
+        "city": "Hagen",
+        "street": "Wesselbachstr. 103",
+        "postcode": "58119",
+        "phone": "02334 41680",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "5e354f2cc29ad2f7baa970b5e03411c61866b62a801de3181f0d2c2abf7125fa",
+      "seed_hash": "4e8b10960d258a3a",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-koln-ehrenfeld-hafiz-schrott-und-buntmetallhandel",
+      "values": {
+        "name": "Hafiz Schrott- und Buntmetallhandel",
+        "city": "Köln-Ehrenfeld",
+        "street": "Leyendeckerstr. 41",
+        "postcode": "50825",
+        "phone": "0178 6576803",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "b819c369be6b99a4a144676ef39a1ce90b45652c4911e1e2456dc35be36dba28",
+      "seed_hash": "fe7993b6ad249636",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-koln-kalk-kmh-kalker-metall-handel",
+      "values": {
+        "name": "KMH Kalker-Metall-Handel GmbH & Co. KG",
+        "city": "Köln-Kalk",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "tot"
+      },
+      "notes_sha256": "87f4153ecd34df4319658c00d5e1998d72c5e0c7a17830a8966066f9ec8e45a1",
+      "seed_hash": "1aa638183fc23adc",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-lemgo-jennebach-b",
+      "values": {
+        "name": "Jennebach B.",
+        "city": "Lemgo",
+        "street": "",
+        "postcode": "32657",
+        "phone": "0170 2831955",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "79b5e980fa0317add1e93ee46bb113cee59a423217083567b20eb498534aa71a",
+      "seed_hash": "b422eadaafe33064",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-lippstadt-a-r-schrottabholung-lippstadt",
+      "values": {
+        "name": "A&R Schrottabholung Lippstadt",
+        "city": "Lippstadt",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "49439b58084c2bf72b670c52391443f051e0182e9fcc664a72476b9ecd675601",
+      "seed_hash": "e91b418380040c77",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-ludenscheid-reininghaus",
+      "values": {
+        "name": "Karl-Ernst u. Doris Reininghaus",
+        "city": "Lüdenscheid",
+        "street": "Am Langen Acker 12",
+        "postcode": "58515",
+        "phone": "02351 71028",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrott/Metallverarbeitung/Recyclinghof (OT Bruegge)",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "665a32ae46ffb5cadc658534d209a7784b81c13bf07b21dcd87bb5bace881e50",
+      "seed_hash": "7723f4b2deff10db",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-nrw-weit-01522-schrottankauf-netzwerk-hamm-hagen",
+      "values": {
+        "name": "01522-Schrottankauf-Netzwerk (Hamm/Bonn/Krefeld)",
+        "city": "NRW-weit",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Mobiler Schrott- und Metallankauf mit Abholung in Hamm, Bonn und Krefeld. Betreiberangaben: A. Lahib, Tulpenstraße 23, 59063 Hamm, Telefon 01522-422-4277, E-Mail schrott-held@mail.de (Impressum ohne Registerkennung, daher Einzelbeleg). Der Betrieb ist ausdrücklich **kein Schrottplatz und kein Containerdienst**: Selbstanlieferung ist ausgeschlossen, das Material wird ausschließlich abgeholt. Ankaufsprogramm laut Betreiber-Sortiertafel: Kupfer, Messing, Aluminium, Edelstahl, Kabel, Eisen und Stahl, Blei und gemischter Schrott, jeweils zu Tagespreisen auf Anfrage. Leistungen: Abholung aus Haus, Hof, Betrieb und Baustelle, Demontage von Heizkörpern, Rohrleitungen, Boiler und Industrieanlagen, Aufräumen von Hallen, Kellern und Höfen, Abholung von Altautos und Schrottautos mit Verwertungsnachweis. Abholgebiet Hamm: alle sieben Stadtbezirke (PLZ 59063 bis 59077) sowie die Nachbarorte Lippetal, Welver, Werl, Bönen, Werne, Ascheberg, Drensteinfurt und Ahlen. Quelle: Betreiber-Website schrottankauf-hamm.de, Abruf 07.11.2026.",
+        "status": "aktiv",
+        "trader_type": "mobil",
+        "website": "https://schrottankauf-hamm.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "13028b0bb63313b99ab824d7d1b31621dc3e98157b1b0b7ceed8e3473068ed86",
+      "seed_hash": "be15edc2ef938a33",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{\"allowed\": false, \"conditions\": \"Keine Selbstanlieferung und kein Containerdienst: Der Betreiber schreibt ausdruecklich \\\"Wir sind kein Schrottplatz und kein Containerdienst. Sie muessen also nichts anliefern und keinen Container bestellen.\\\" Material wird ausschliesslich bei Privat, Gewerbe und Baustelle abgeholt (Betreiber-Website schrottankauf-hamm.de, Abruf 07.11.2026).\"}",
+      "pickup_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"conditions\": \"Mobile Abholung von Keller, Hof, Halle, Betrieb und Baustelle nach Terminvereinbarung; Abholgebiet Hamm mit allen sieben Stadtbezirken (PLZ 59063 bis 59077) sowie Lippetal, Welver, Werl, Boenen, Werne, Ascheberg, Drensteinfurt und Ahlen; Leistungen Demontage von Heizkoerpern, Rohrleitungen, Boiler, Maschinen und fest verbauten Metallteilen, Abriss und Demontage von Industrieanlagen, Raeumen von Hallen, Kellern und Hoefen; Abholung von Altautos und Schrottautos mit Verwertungsnachweis durch einen anerkannten Demontagebetrieb. Abholung wird kostenlos beworben; Gebuehrenordnung und Mindestmengen sind nicht veroeffentlicht (Betreiber-Website schrottankauf-hamm.de, Abruf 07.11.2026).\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-schalksmuhle-kramer",
+      "values": {
+        "name": "Krämer",
+        "city": "Schalksmühle",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "40c26ff8806357ae003d9a0bed226983d2e481f2a1ccfd54f16bb380cb5ae766",
+      "seed_hash": "33c365b6f3e64c54",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-solingen-tepel-metallrecycling",
+      "values": {
+        "name": "Tepel Metallrecycling GmbH",
+        "city": "Solingen",
+        "street": "Hofgerichtsweg 34",
+        "postcode": "42697",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "4dc1b440c32f50ae800b7fb69b95846b158b041e67ba5128fd21654ff7e319d0",
+      "seed_hash": "6f9b4f67eba82954",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-alsdorf-schilling-tim",
+      "values": {
+        "name": "Schilling Tim",
+        "city": "Alsdorf",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "caa7a4da004cf220251fdd29d239afafa8096f09648d89d214461741c42e33cd",
+      "seed_hash": "4bc1f64fbaa1af5f",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-gerolstein-gerolstein",
+      "values": {
+        "name": "Gerolstein",
+        "city": "Gerolstein",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "974c5c8716860880fb65b64335934d994c73dc70afb34ad8591e728b77d3cb3a",
+      "seed_hash": "c721e0692ef5493e",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-mainz-55127-arnold",
+      "values": {
+        "name": "Arnold",
+        "city": "Mainz",
+        "street": "",
+        "postcode": "55127",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "5a57ba82417f8c5263d513d0072b4fdd186225833d06ec7f3757e81f05b1f2aa",
+      "seed_hash": "b249392295b11cf7",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-trier-m-trier-west",
+      "values": {
+        "name": "M Trier-West",
+        "city": "Trier",
+        "street": "M Trier-West Trier Hornstr. 23",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "e7627ade2c4d6ce83587883c68ef00c327effb68d02d8ffeba22993cb51d2264",
+      "seed_hash": "dd236209ef4676b5",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-zweibrucken-david-morasch-abbruch-und-metallhandel",
+      "values": {
+        "name": "David Morasch Abbruch und Metallhandel",
+        "city": "Zweibrücken",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "0a09b5a0642c0a61f404c8cf6988cdea8e0938528985ce29ef9570466a77a3ae",
+      "seed_hash": "882e76aa57ffe3df",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
