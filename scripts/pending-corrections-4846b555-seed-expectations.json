@@ -1,0 +1,35 @@
+{
+  "release_commit": "4846b5558ba0926a78274cb3616aab465f5046b9",
+  "release_tree": "89fd27682fde9975eb7e54a41dddee9c3fe25961",
+  "rehearsal_manifest_sha256": "633f331dd4cf5a6985fb3f11611a83e2bccce1a5b584561bbf5ed3ebf5af57e8",
+  "traders": {
+    "hh-iserbrook-22589-hamburger-schrotthandel-pruffall-hamburg": {
+      "seed_hash": "2baebf4b840be820",
+      "notes_sha256": "99f1126b93b28bfd57c7868a8164007df3b0880a3b634b33605bfa5620f8df08"
+    },
+    "ni-buchholz-i-d-n-21244-all-in-schrott-abholung": {
+      "seed_hash": "bb419e0f2865fd75",
+      "notes_sha256": "5d49cc8cb3bc388a4716e216316cb496723715574b7b357423dbe4e22c15d30d"
+    },
+    "ni-osnabruck-reinhard-peters-schrottplatz": {
+      "seed_hash": "0fcb947f4b994c7e",
+      "notes_sha256": "4540ee949d92fb95eaced51f74bf626f78cafee034ba14297482380b7be8f772"
+    },
+    "ni-region-hannover-hildesheim-schrotthandel-f-weber-ort-n-a": {
+      "seed_hash": "508b95d52ba6191a",
+      "notes_sha256": "3f7066408d3fe495c7443879b49a8c988aa9b4cbeda502e5430a3b0d54352574"
+    },
+    "nw-leichlingen-muller": {
+      "seed_hash": "8bad08e54796de5d",
+      "notes_sha256": "8f50b6d74a8120b412d3d21dbe29d060a6ab566abba08bcd818a855efae0fee3"
+    },
+    "th-gotha-sdm-gutzmann": {
+      "seed_hash": "5381628546c6bd59",
+      "notes_sha256": "a0a1eabd54a2b762eef5933c5bc5dda6a3e7b35849889aff7e7fc9d210939f1c"
+    },
+    "nw-nrw-weit-schrott24-metaloop-online-portal": {
+      "seed_hash": "1c5228449ec7716e",
+      "notes_sha256": "c284390568977486ae7e59394963f260465fbf6ae2244dd4b0b7cb76be217306"
+    }
+  }
+}

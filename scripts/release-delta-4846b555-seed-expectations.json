@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "release_commit": "4846b5558ba0926a78274cb3616aab465f5046b9",
+  "release_tree": "89fd27682fde9975eb7e54a41dddee9c3fe25961",
+  "rehearsal_manifest_sha256": "633f331dd4cf5a6985fb3f11611a83e2bccce1a5b584561bbf5ed3ebf5af57e8",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "ni-westerstede-muller-autoverwertung",
+    "nw-altena-nimmermann",
+    "nw-bergisch-gladbach-rehbach",
+    "nw-essen-l-g-r",
+    "nw-leichlingen-muller",
+    "nw-paderborn-christian-schwientek",
+    "nw-solingen-max-bontgen-sohn",
+    "nw-solingen-ta",
+    "nw-viersen-peters",
+    "rp-ludwigshafen-hunke-herd",
+    "rp-ludwigshafen-khelf-galvez-ali"
+  ],
+  "scope": "exactly the 11 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-4846b555. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "ni-westerstede-muller-autoverwertung",
+      "values": {
+        "name": "Müller Autoverwertung GbR",
+        "city": "Westerstede",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "101f96788f7756ca5f36bdc144ba4e8e35e855423186f5fb7af093044dfd7fc3",
+      "seed_hash": "17f4d66968ce5728",
+      "geo": [
+        53.294073,
+        7.8557227
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"AltfahrzeugV-Anerkennung (amtliches Fachbetrieberegister der Gemeinsamen Stelle Altfahrzeuge der Länder, Registerabruf 11.08.2026, gespiegelt im Verzeichnis SchrottRegister): Autoverwertung Müller GbR, Leerer Str. 41, 26655 Westerstede-Hollriede, Demontagebetrieb (darf Altfahrzeuge trockenlegen und zerlegen), Zertifikatsnummer ZAHS01800034\", \"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im Registerabruf vom 11.08.2026 für diese Adresse\"]"
+    },
+    {
+      "slug": "nw-altena-nimmermann",
+      "values": {
+        "name": "Nimmermann",
+        "city": "Altena",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Horst Nimmermann, Industriemetallentsorgung an der Bahnhofstraße 77, 58762 Altena: der Betrieb ist beendet und der Platz dauerhaft nicht mehr als Schrottplatz nutzbar. Die Lokalpresse berichtet am 19.01.2026, der Schrottplatz sei aufgegeben und vollständig geräumt, der letzte Betreiber verstorben und die Erbe hätten die Räumung veranlasst; im Juli 2026 und im September 2026 dient das Gelände als Baustellenfläche der B236 (Behelfsbrücke der Ruhr-Sieg-Strecke), bestätigt durch den Landesbetrieb Straßen.NRW vom 24.04.2026 und die Deutsche Bahn vom 29.06.2026. Das amtliche Handelsregister führt den unter derselben Anschrift und derselben Nummer 02352 22321 verzeichneten Nachfolgernamen \"Ludwig Bamberger Söhne\" (AG Iserlohn HRA 3648) ebenfalls als gelöscht; ein Rechtsnachfolger ist nicht belegt. ANKAUF, VERKAUF und GEBÜHREN sind nicht belegt.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "6ca47d39c769f65c2367cf2958940262ba5db60f70a583c9daec1755d1e4e7ac",
+      "seed_hash": "41b87e30619b5795",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bergisch-gladbach-rehbach",
+      "values": {
+        "name": "Rehbach",
+        "city": "Bergisch Gladbach",
+        "street": "Buchholzstraße 89-93, Gebäude 2",
+        "postcode": "51469",
+        "phone": "(02202) 56665",
+        "email": "info@rehbach-gmbh.de",
+        "opening_hours": "",
+        "description": "Rehbach GmbH, AG Köln HRB 46050, Buchholzstraße 89-93 Gebäude 2, 51469 Bergisch Gladbach: amtliches Handelsregister vom 04.12.2026 mit Status aktiv, die Anschrift ist zugleich durch das Betreiber-Impressum belegt. Der Betrieb ist ein zertifizierter Entsorgungsfachbetrieb, das amtliche Zertifikat ZZHT003008831006 der DEKRA Certification GmbH deckt nach Feldablesung nur Sammeln und Befördern ab, eine Zertifizierung für den Handel mit Metall oder Schrott ist nicht ausgewiesen. ANKAUF: Gewichtsermittlung mit geeichter Waage, tagesaktuelle Preise und sofortige Auszahlung sind belegt, eine numerische Ankaufspreisliste gibt es nicht. VERKAUF: keine Liste. GEBÜHREN: Container-, Transport- und Abholkosten sind als Bestandteile benannt, ein Tarif fehlt. Die eigene Domain rehbach-gmbh.de leitet am 04.12.2026 auf die REMONDIS-Seite um, der eigene Inhalt ist nicht mehr abrufbar. Offen bleibt, ob der Betrieb 2026 noch an dieser Anschrift arbeitet.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "tot"
+      },
+      "notes_sha256": "42b9a66d873cdd8d756b38b1f99c947dc83e71ec1eb8cea194638ad036e4aff7",
+      "seed_hash": "0a2836240a9ca12f",
+      "geo": [
+        50.9899927,
+        7.1106253
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: Zertifikat der DEKRA Certification GmbH, Handwerkstraße 15, 70565 Stuttgart, Zertifikatsnummer 291221032, Vorgangsnummer ZZHT003008831006, Prüfungsdatum 19.08.2024, Ausstellungsdatum 16.09.2024, gültig bis 25.10.2025; 1 Anlage, sämtlich dem Dossierstandort Buchholzstraße 89-93 Gebäude 2, 51469 Bergisch Gladbach zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV E378821976), Anlagenbeschreibung wörtlich \\\"Sammeln und Befördern von Abfällen\\\"; die Felder Lagern, Behandeln, Verwerten, Beseitigen, Handeln und Makeln sind nicht gekreuzt und damit nicht zertifiziert, die Abfallartenfelder 4.1 bis 4.4 sind ebenfalls nicht angekreuzt; Rechtsträger Rehbach GmbH, HRB 46050 Registergericht Köln; das Zertifikat wurde vom Betreiber selbst als PDF auf seiner Website veröffentlicht und ist dort seit der Umleitung der Domain auf die REMONDIS-Seite am 04.12.2026 nicht mehr abrufbar; eine Zertifizierung für den Handel mit Metall oder Schrott ist nicht ausgewiesen\"]"
+    },
+    {
+      "slug": "nw-essen-l-g-r",
+      "values": {
+        "name": "L.G.R.",
+        "city": "Essen",
+        "street": "Karl-Legien-Straße 10",
+        "postcode": "45356",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Amtliches Fachbetrieberegister: die L.G.R. Lothar Gedenk Recycling GmbH ist an der Dossieranschrift Karl-Legien-Straße 10, 45356 Essen als Entsorgungsfachbetrieb nach § 56 KrWG zertifiziert, HRB 12622 Amtsgericht Essen. Zwei Zertifikate: ZER-QMS (Zertifikat 547/Z1792/Efb, Vorgangsnummer ZZET017003343008, gültig bis 15.11.2026) und bvse-Entsorgergemeinschaft (Zertifikat 10808, Vorgangsnummer ZZEE001008827001, gültig bis 30.11.2027). Zertifiziert sind Sammeln und Befördern, Handeln sowie Behandeln und Verwerten (Kennnummern E113T00616, E113M10455, E113A50317). Die zertifizierten Abfallarten sind ausdrücklich Textil: AVV 200110 Bekleidung und 200111 Textilien, Anlagenbeschreibung Anlage 1 wörtlich \"Sammeln und Befördern, Erwerb und Veräußerung von nicht gefährlichen Abfällen (Altkleider)\", Anlage 2 \"Grobsortierung und manuelle Störstoffentnahme am Containerstandort, gegebenenfalls Verpressung von Federbetten zur Transportoptimierung\". Eine Zertifizierung für Metall- oder Schrottankauf ist damit nicht belegt; die Betreiberseite beschreibt ebenfalls ausschließlich Alttextilien und Altschuhe. ANKAUF: kein Metall-/Schrottankauf belegt. VERKAUF: keine Metall- oder Schrottverkaufspreise belegt. GEBÜHREN: keine Schrott-/Entsorgungstarife belegt. Die Branchen- und Materialfrage bleibt offen und wird hier nicht umklassifiziert.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "d523d89921885d922df782a87d532830ba2a60c95a4e0e6050b6103e13a0ae94",
+      "seed_hash": "68d2ff581d5ce848",
+      "geo": [
+        51.4977254,
+        6.9825267
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (Zertifizierungsorganisation: bvse-Entsorgergemeinschaft e.V., Fränkische Straße 2, 53229 Bonn; Zertifikatsnummer 10808, Vorgangsnummer ZZEE001008827001; gültig bis zum 30.11.2027; Prüfungsdatum 27.05.2026, Ausstellungsdatum 23.06.2026; 2 Anlagen, sämtlich dem Dossierstandort Karl-Legien-Straße 10, 45356 Essen zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV E113T00616) sowie Handeln (E113M10455), Anlagenbeschreibung wörtlich \\\"Sammeln und Befördern, Erwerb und Veräußerung von nicht gefährlichen Abfällen (Altkleider)\\\"; Anlage 2 Behandeln und Verwerten (E113A50317), Anlagenbeschreibung wörtlich \\\"Behandeln: Grobsortierung und manuelle Störstoffentnahme am Containerstandort, gegebenenfalls Verpressung von Federbetten zur Transportoptimierung\\\"; Abfallarten nach Anhang zur AVV: 200110 Bekleidung und 200111 Textilien; Rechtsträger LGR Lothar Gedenk Recycling GmbH, HRB 12622 Registergericht Essen; die Felder Lagern, Beseitigen und Makeln sind nicht angekreuzt und damit nicht zertifiziert; eine Zertifizierung für Metall- oder Schrottankauf ist nicht ausgewiesen)\", \"Entsorgungsfachbetrieb nach § 56 KrWG (Zertifizierungsorganisation: ZER-QMS Zertifizierungsstelle GmbH, Volksgartenstraße 48, 50677 Köln; Zertifikatsnummer 547/Z1792/Efb, Vorgangsnummer ZZET017003343008; gültig bis zum 15.11.2026; Prüfungsdatum 16.05.2025, Ausstellungsdatum 18.08.2025; 2 Anlagen, sämtlich dem Dossierstandort Karl-Legien-Straße 10, 45356 Essen zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV E113T00616), Anlagenbeschreibung wörtlich \\\"Sammeln und Befördern von Abfällen\\\"; Anlage 2 Behandeln und Verwerten (E113A50317), Anlagenbeschreibung wörtlich \\\"Behandeln: Grobsortierung und manuelle Störstoffentnahme am Containerstandort, gegebenenfalls Verpressung von Federbetten zur Transportoptimierung; Verwerten: Verkauf\\\"; Abfallarten nach Anhang zur AVV: 200110 Bekleidung und 200111 Textilien; Rechtsträger L.G.R. Lothar Gedenk Recycling GmbH, HRB 12622 Registergericht Essen; die Felder Lagern, Beseitigen, Handeln und Makeln sind nicht angekreuzt und damit nicht zertifiziert)\"]"
+    },
+    {
+      "slug": "nw-leichlingen-muller",
+      "values": {
+        "name": "Müller",
+        "city": "Leichlingen",
+        "street": "Metzholz 68",
+        "postcode": "42799",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Ungeklärter Leichlinger Seed-Eintrag; Registerkandidat Müller Metallankauf GmbH, HRB Köln 48784. Aktueller Betreiberkontakt, Standort-/Annahmebedingungen und Inhaberzuordnung nicht ausreichend belegt; keine bestätigte öffentliche Annahmestelle.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "8f50b6d74a8120b412d3d21dbe29d060a6ab566abba08bcd818a855efae0fee3",
+      "seed_hash": "8bad08e54796de5d",
+      "geo": [
+        51.1084208,
+        7.0848389
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-paderborn-christian-schwientek",
+      "values": {
+        "name": "Christian Schwientek",
+        "city": "Paderborn",
+        "street": "Hinter den Zäunen 24",
+        "postcode": "33100",
+        "phone": "0174 1448854",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "tot"
+      },
+      "notes_sha256": "31758326380a46f36ef4185a723c244a432e3b470c9cad1b6ab7b9f7380da78a",
+      "seed_hash": "8455e752391df4f7",
+      "geo": [
+        51.7419651,
+        8.823914
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-solingen-max-bontgen-sohn",
+      "values": {
+        "name": "Max Böntgen & Sohn",
+        "city": "Solingen",
+        "street": "Lotsenstr. 12",
+        "postcode": "42697",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Max Böntgen & Sohn Inh.: Ilse Böntgen, HRA 19526 AG Wuppertal, Lotsenstr. 12, 42697 Solingen: gelöscht (amtliches Handelsregister, Status gelöscht; NorthData: erloschen, Löschung 20.04.2006). Der Rechtsträger existiert nicht mehr, ein Rechtsnachfolger ist nicht belegt. Der Namensvetter Johann Schütte Inh. Max Böntgen (HRA 110844 AG Düsseldorf) ist ebenfalls gelöscht. Keine aktuellen Ankauf- oder Verkaufsbedingungen belegt.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "cb4510f24c66e3a4684e04c0f61f63e4e41d59a49763da98dcbacb7ebe830ddd",
+      "seed_hash": "c03504946a4114ad",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-solingen-ta",
+      "values": {
+        "name": "TA",
+        "city": "Solingen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "88dbc703e6d9b575018945076d75c6972b03a752d02ba72e7e6739b29fce161b",
+      "seed_hash": "fbfb893d76209bd2",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-viersen-peters",
+      "values": {
+        "name": "Peters",
+        "city": "Viersen",
+        "street": "Buscher Weg 51",
+        "postcode": "41751",
+        "phone": "02162 52767",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "8c5cca91139dc9da7a7c455438c67907f6859bf652254c927c6a121ec88e1e2c",
+      "seed_hash": "cd83bf742cdf1d3f",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-ludwigshafen-hunke-herd",
+      "values": {
+        "name": "Hunke & Herd",
+        "city": "Ludwigshafen",
+        "street": "Industriestr. 4A",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Hunke & Herd ist laut Registerspur seit Januar 2026 in Liquidation mit Mannheimer Anschrift; Fortbestand der früheren Ludwigshafener Annahmestelle nicht belegt. Keine Schließung oder Standortverlegung bewiesen.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "bcbd68ffed684772488443a1a9e23692725c7fc3626b42c1e4395e7c2129aadf",
+      "seed_hash": "2757ded771b2fa3b",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-ludwigshafen-khelf-galvez-ali",
+      "values": {
+        "name": "Khelf-Galvez Ali",
+        "city": "Ludwigshafen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "3351a40cabee9378fc2a908b379ac412387e0eed1d2bcc6ce59663eeeb32cba4",
+      "seed_hash": "878b2f65bc7a5c43",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
