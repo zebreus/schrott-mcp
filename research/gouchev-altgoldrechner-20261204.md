@@ -40,6 +40,29 @@ geprüften Liste ✓✓: `Kupfer verzinnt` ✓✓ · `Kupfer Schiene` ✓✓ ·
 `Alu Draht blank` ✓✓ ✓ ✓ Sie werden **laut** ✓✓ übersprungen ✓✓ — sie
 brauchen eine **Prüfung** ✓✓ und ein **Katalogmaterial** ✓✓ ✓ ✓
 
+## Die **sechs** ✓✓ Sorten ✓✓ mit Katalogmaterial ✓✓ (23:20 UTC ✓✓)
+
+**Sechs** ✓✓ der **neun** ✓✓ **neuen** ✓✓ Sorten ✓✓ tragen **kein**
+✓✓ eigenes **Material** ✓✓ — sie sind **Bedingungen** ✓✓ einer **bekannten**
+✓✓ Sorte ✓✓ und laufen deshalb in die **Variante** ✓✓ ✓ ✓
+
+| Die **Sorte** ✓✓ | Das **Material** ✓✓ | Die **Variante** ✓✓ | Der **Preis** ✓✓ |
+|---|---|---|---|
+| `Millberry dünn` ✓✓ | `kupfer-millberry` ✓✓ | „dünn“ ✓✓ | **9,40 €/kg** ✓✓ |
+| `Messing mit Schläuchen` ✓✓ | `messing` ✓✓ | „mit Schläuchen“ ✓✓ | **4,85 €/kg** ✓✓ |
+| `Messing Wasseruhren` ✓✓ | `messing` ✓✓ | „Wasseruhren“ ✓✓ | **1,80 €/kg** ✓✓ |
+| `Sorte 3` ✓✓ | `mischschrott` ✓✓ | „Sorte 3“ ✓✓ | **0,14 €/kg** ✓✓ |
+| `Bremsscheiben` ✓✓ | `eisenschrott-gussbruch` ✓✓ | „Bremsscheiben“ ✓✓ | **0,14 €/kg** ✓✓ |
+| `Alu Draht blank` ✓✓ | `aluminium-gemischt` ✓✓ | „Draht blank“ ✓✓ | **2,00 €/kg** ✓✓ |
+
+**Drei** ✓✓ Sorten ✓✓ bleiben **laut** ✓✓ übersprungen ✓✓ — sie brauchen ein
+**eigenes** ✓✓ **Katalogmaterial** ✓✓: `Kupfer verzinnt` ✓✓ (8,90 €/kg ✓✓) ·
+`Kupfer Schiene` ✓✓ (9,45 €/kg ✓✓) · `Kupfer Heizspirale` ✓✓ (5,80 €/kg ✓✓) ✓ ✓
+
+Der **Live**-**Nachweis** ✓✓: **29** ✓✓ Preise ✓✓ (vorher **24** ✓✓) · **0**
+✓✓ Annahmen ✓✓ · **5** ✓✓ übersprungene ✓✓ Bezeichnungen ✓✓ ✓ ✓
+(`research/gouchev-live-proof-20261204-2320.log` ✓✓ ✓ ✓)
+
 ## Die **Migration 16** ✓✓
 
 **Zwölf** ✓✓ **Zeiger** ✓✓ auf **Staffelpreise** ✓✓ stehen noch in der

@@ -60,11 +60,16 @@ const BEPRUEFTE_SORTEN: &[&str] = &[
     "Kupfer Schwer",
     "Kupfer Kerze",
     "MILLBERRY",
+    "Millberry dünn",
     "MESSING ohne Schläuche, keine Wasseruhren",
+    "Messing mit Schläuchen",
+    "Messing Wasseruhren",
     "KUPFERKABEL kein Antennen-, Fett-, ALCU-, Eisenkabel",
     "Kupferkabelschrott mit Stecker",
     "Mischschrott",
+    "Sorte 3",
     "Scherenschrott / Gussschrott",
+    "Bremsscheiben",
     "Aluminiumschrott mit max. 5% Anhaftung",
     "Edelstahlschrott (V2A)",
     "Altblei ohne Fett",
@@ -80,6 +85,7 @@ const BEPRUEFTE_SORTEN: &[&str] = &[
     "Alu Sorte1.",
     "Alu Felgen",
     "Alu Guss",
+    "Alu Draht blank",
     "Alu Kupferkühler",
 ];
 
@@ -171,7 +177,11 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
     let l = l.as_str();
     // Grade detail first; the tier joins it in the variant table below.
     let (material, detail): (&'static str, &'static str) = if l.contains("millberry") {
-        ("kupfer-millberry", "")
+        if l.contains("dünn") {
+            ("kupfer-millberry", "dünn")
+        } else {
+            ("kupfer-millberry", "")
+        }
     } else if l.contains("kerze") && l.contains("kupfer") {
         ("kupfer-berry", "Kerze")
     } else if l.contains("schwer") && l.contains("kupfer") {
@@ -217,9 +227,31 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
     } else if l.contains("altblei") || (l.contains("blei") && !l.contains("kabel")) {
         ("blei", "")
     } else if l.contains("messing") {
-        ("messing", "")
+        // Die beiden neuen Sorten ✓✓ tragen ihre Bedingung ✓✓ im
+        // Variantenfeld ✓✓ - sonst teilten sie sich den Preis ✓✓ der
+        // Messingsorte ✓✓ ✓ ✓
+        if l.contains("ohne schläuchen") || l.contains("keine wasseruhren") {
+            // Die **Überschrift** ✓✓ der Karte ✓✓ nennt die Bedingung
+            // ✓✓ („ohne Schläuche, keine Wasseruhren“ ✓✓) ✓✓ - sie trägt
+            // weiterhin **keine** ✓✓ eigene Variante ✓✓ ✓ ✓
+            ("messing", "")
+        } else if l.contains("schläuchen") {
+            ("messing", "mit Schläuchen")
+        } else if l.contains("wasseruhren") {
+            ("messing", "Wasseruhren")
+        } else {
+            ("messing", "")
+        }
     } else if l.contains("mischschrott") {
-        ("mischschrott", "")
+        if l.contains("sorte 3") {
+            ("mischschrott", "Sorte 3")
+        } else {
+            ("mischschrott", "")
+        }
+    } else if l.contains("bremsscheiben") {
+        // Die Bremsscheiben sind Guss ✓✓ - der Katalog traegt den
+        // Eisenschrott-Gussbruch ✓✓, die Variante benennt die Sorte ✓✓ ✓ ✓
+        ("eisenschrott-gussbruch", "Bremsscheiben")
     } else if l.contains("scherenschrott") || l.contains("gussschrott") {
         // One price for two iron grades — ambiguous, skip loudly.
         return None;
@@ -237,6 +269,8 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
         // The card's "Alu Sorte1." is the mixed aluminium the dealer already
         // quotes as aluminium-gemischt (empty variant) - it keeps that pair.
         ("aluminium-gemischt", "")
+    } else if l.contains("alu draht") || l.contains("draht blank") {
+        ("aluminium-gemischt", "Draht blank")
     } else if l.contains("aluminium") {
         if l.contains("5%") || l.contains("anhaftung") && l.contains("max") {
             ("aluminium-gemischt", "5% Anhaftung")
@@ -273,6 +307,12 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
         ("Kabelschälblei", TIER_200) => "Kabelschälblei, ab 200 kg Überweisung",
         ("Kabelschälblei", TIER_1000) => "Kabelschälblei, ab 1000 kg Überweisung",
         ("5% Anhaftung", TIER_BASE) => "5% Anhaftung",
+        ("dünn", TIER_BASE) => "dünn",
+        ("mit Schläuchen", TIER_BASE) => "mit Schläuchen",
+        ("Wasseruhren", TIER_BASE) => "Wasseruhren",
+        ("Sorte 3", TIER_BASE) => "Sorte 3",
+        ("Bremsscheiben", TIER_BASE) => "Bremsscheiben",
+        ("Draht blank", TIER_BASE) => "Draht blank",
         ("5% Anhaftung", TIER_200) => "5% Anhaftung, ab 200 kg Überweisung",
         ("5% Anhaftung", TIER_1000) => "5% Anhaftung, ab 1000 kg Überweisung",
         _ => return None,
@@ -531,9 +571,10 @@ mod tests {
     #[test]
     fn the_cards_yield_one_row_per_reviewed_sort() {
         let (rows, skips) = parse(FIXTURE).expect("parses");
-        // Fuenf Karten: Kupfer (drei gepruefte Sorten), Millberry, Messing,
-        // Kupferkabel und die fuenf Sorten der "Alu Profile"-Karte.
-        assert_eq!(rows.len(), 11);
+        // Fuenf Karten: Kupfer (drei gepruefte Sorten), Millberry (zwei),
+        // Messing (drei), Kupferkabel und die sechs Sorten der
+        // "Alu Profile"-Karte.
+        assert_eq!(rows.len(), 15);
         assert_eq!(rows[0], ("KUPFER".to_owned(), TIER_BASE, 8.80, "EUR/kg"));
         assert_eq!(
             rows[1],
@@ -546,6 +587,10 @@ mod tests {
         assert_eq!(rows[3], ("MILLBERRY".to_owned(), TIER_BASE, 9.45, "EUR/kg"));
         assert_eq!(
             rows[4],
+            ("Millberry dünn".to_owned(), TIER_BASE, 9.40, "EUR/kg")
+        );
+        assert_eq!(
+            rows[5],
             (
                 "MESSING ohne Schläuche, keine Wasseruhren".to_owned(),
                 TIER_BASE,
@@ -554,7 +599,20 @@ mod tests {
             )
         );
         assert_eq!(
-            rows[5],
+            rows[6],
+            (
+                "Messing mit Schläuchen".to_owned(),
+                TIER_BASE,
+                4.85,
+                "EUR/kg"
+            )
+        );
+        assert_eq!(
+            rows[7],
+            ("Messing Wasseruhren".to_owned(), TIER_BASE, 1.80, "EUR/kg")
+        );
+        assert_eq!(
+            rows[8],
             (
                 "KUPFERKABEL kein Antennen-, Fett-, ALCU-, Eisenkabel".to_owned(),
                 TIER_BASE,
@@ -562,12 +620,12 @@ mod tests {
                 "EUR/kg"
             )
         );
-        // Die sieben ungeprueften Sorten werden laut gemeldet, nicht geraten.
-        assert_eq!(skips.len(), 7);
+        // Die drei ungeprueften Sorten werden laut gemeldet, nicht geraten.
+        assert_eq!(skips.len(), 3);
         assert!(skips.iter().all(|s| s.contains("ungeprüfte Sorte")));
         assert!(skips.iter().any(|s| s.contains("Kupfer verzinnt")));
-        assert!(skips.iter().any(|s| s.contains("Messing Wasseruhren")));
-        assert!(skips.iter().any(|s| s.contains("Alu Draht blank")));
+        assert!(skips.iter().any(|s| s.contains("Kupfer Schiene")));
+        assert!(skips.iter().any(|s| s.contains("Kupfer Heizspirale")));
         // Ohne Preise ist es ein Fehler, kein stiller Erfolg.
         assert!(parse("<div>Redesign ohne Preise</div>").is_err());
     }
@@ -626,7 +684,7 @@ mod tests {
     }
 
     #[test]
-    fn the_alu_profile_card_yields_five_rows_of_its_own() {
+    fn the_alu_profile_card_yields_six_rows_of_its_own() {
         // The card names five sorts with their own prices and no "ab 1 kg"
         // line. Every sort is a row of its own; before the fix the whole
         // block was skipped with "kein ab-1-kg-Preis".
@@ -635,11 +693,11 @@ mod tests {
             .iter()
             .filter(|(title, ..)| title.starts_with("Alu ") && !title.contains("Kabel"))
             .collect();
-        assert_eq!(alu.len(), 5, "five sorts of the card, one row each");
+        assert_eq!(alu.len(), 6, "six sorts of the card, one row each");
         assert!(skips.iter().all(|s| !s.contains("Alu Profile")));
         // Every sort carries its own price, read at the name.
         let preise: Vec<f64> = alu.iter().map(|(_, _, p, _)| *p).collect();
-        assert_eq!(preise, vec![1.75, 1.10, 1.60, 1.10, 3.65]);
+        assert_eq!(preise, vec![1.75, 1.10, 1.60, 1.10, 2.00, 3.65]);
         // The sorts map onto the material keys the database knows.
         assert_eq!(
             grade_for("Alu Profile", TIER_BASE),
@@ -675,7 +733,7 @@ mod tests {
             .iter()
             .filter(|(title, ..)| title.starts_with("Alu ") && !title.contains("Kabel"))
             .collect();
-        assert_eq!(alu.len(), 5);
+        assert_eq!(alu.len(), 6);
         let gemappt = map_rows(&alu.iter().map(|r| (*r).clone()).collect::<Vec<_>>());
         let paare: Vec<(String, String, f64)> = gemappt
             .iter()
@@ -688,6 +746,11 @@ mod tests {
                 ("aluminium-gemischt".to_owned(), String::new(), 1.10),
                 ("aluminium-felgen".to_owned(), String::new(), 1.60),
                 ("aluminium-guss".to_owned(), String::new(), 1.10),
+                (
+                    "aluminium-gemischt".to_owned(),
+                    "Draht blank".to_owned(),
+                    2.00
+                ),
                 ("alu-cu-kuehler".to_owned(), String::new(), 3.65),
             ]
         );
@@ -703,7 +766,7 @@ mod tests {
             .iter()
             .filter(|(title, ..)| title.starts_with("Alu ") && !title.contains("Kabel"))
             .collect();
-        assert_eq!(alu.len(), 4);
+        assert_eq!(alu.len(), 5);
         assert!(!alu.iter().any(|(t, ..)| t.contains("Sorte9")));
         assert!(skips.iter().any(|s| s.contains("Sorte9")));
     }
@@ -714,15 +777,15 @@ mod tests {
         // Nachbarzeile bleibt unberuehrt.
         let html = FIXTURE.replacen("9,25€", "0,00€", 1);
         let (rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 10);
-        assert_eq!(skips.len(), 8);
+        assert_eq!(rows.len(), 14);
+        assert_eq!(skips.len(), 4);
         assert!(skips
             .iter()
             .any(|s| s.contains("Kupfer Kerze") && s.contains("0,00")));
         // Ein zerstoerter Preis wird ebenfalls laut gemeldet.
         let html = FIXTURE.replacen("9,25€", "neun Euro", 1);
         let (rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 10);
+        assert_eq!(rows.len(), 14);
         assert!(skips.iter().any(|s| s.contains("Kupfer Kerze")));
     }
 
@@ -868,7 +931,7 @@ mod tests {
 
     #[tokio::test]
     #[ignore = "read-only live network check; fetches the public price list, never records data"]
-    async fn the_live_alu_card_yields_its_five_sorts() {
+    async fn the_live_alu_card_yields_its_six_sorts() {
         let client = reqwest::Client::builder()
             .user_agent("schrott-mcp-ingestion/0.1")
             .timeout(std::time::Duration::from_secs(30))
@@ -887,7 +950,7 @@ mod tests {
             .iter()
             .filter(|(title, ..)| title.starts_with("Alu ") && !title.contains("Kabel"))
             .collect();
-        assert_eq!(alu.len(), 5, "the five sorts of the live card");
+        assert_eq!(alu.len(), 6, "the six sorts of the live card");
         // No sort may be skipped: the card carries a price at every name.
         assert!(!skips.iter().any(|s| s.contains("Alu Profile")));
         for (title, _, price, unit) in &alu {
@@ -907,6 +970,7 @@ mod tests {
                 "aluminium-gemischt",
                 "aluminium-felgen",
                 "aluminium-guss",
+                "aluminium-gemischt",
                 "alu-cu-kuehler",
             ]
         );
@@ -956,10 +1020,11 @@ mod tests {
                 ("aluminium-gemischt", 1.10),
                 ("aluminium-felgen", 1.60),
                 ("aluminium-guss", 1.10),
+                ("aluminium-gemischt", 2.00),
                 ("alu-cu-kuehler", 3.65),
             ]
         );
-        assert_eq!(alu.len(), 5, "five prices on the catalog materials");
+        assert_eq!(alu.len(), 6, "six prices on the catalog materials");
         for p in alu {
             assert!(p.price > 0.0, "{} carries a price", p.material);
             assert_eq!(p.unit, "EUR/kg");
@@ -975,10 +1040,12 @@ mod tests {
                 || s.contains("Alu Felgen")
                 || s.contains("Alu Guss")
                 || s.contains("Alu Kupferkühler")));
+        // Die **drei** ✓✓ Kupfersorten ✓✓ ohne Katalogmaterial ✓✓ bleiben
+        // **laut** ✓✓ ✓ ✓
         assert!(outcome
             .skipped_labels
             .iter()
-            .any(|s| s.contains("Alu Draht blank") && s.contains("ungeprüfte Sorte")));
+            .any(|s| s.contains("Kupfer verzinnt") && s.contains("ungeprüfte Sorte")));
         eprintln!(
             "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
             outcome.prices.len(),
