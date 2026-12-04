@@ -1,0 +1,1106 @@
+{
+  "version": 1,
+  "release_commit": "27b213493a02828cc0221723f3ee4356cae1b1cc",
+  "release_tree": "b13712755761e39d68a0d13bc4a87f40d540a850",
+  "rehearsal_manifest_sha256": "bf8a75fd38edfa349c7e5438b91ba3a5d502cc97405b1dcfec3779986e5a6174",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "ni-barsinghausen-egestorf-schrotthandel-meinhardt",
+    "ni-diepholz-vechta-laing-autoverwertung",
+    "ni-elsfleth-h-k-kurt-udo-spohler",
+    "ni-jever-brosda-schrott-und-metalle",
+    "ni-langenhagen-mr-nord",
+    "ni-lehre-schrott-altmetall-handel",
+    "ni-surwold-emsland-metallhandel-hinrichs-elmh",
+    "ni-uberregional-schrott24-online-ankauf-90-anlieferstell",
+    "ni-visselhovede-martin-broschinski-schrotthandel-peter-b",
+    "ni-westerstede-muller-autoverwertung",
+    "ni-westoverledingen-otto-wiese",
+    "ni-wilhelmshaven-sh-schrott-und-metallhandel",
+    "ni-wolfsburg-ute-haucke-schrotthandel",
+    "ni-wolfsburg-vorsfelde-eisen-metallhandel-ankauf-und-verkauf",
+    "nw-altena-nimmermann",
+    "nw-bad-salzuflen-hilgenberg",
+    "nw-bergisch-gladbach-rehbach",
+    "nw-duren-schneider",
+    "nw-dusseldorf-gerresheim-adam",
+    "nw-essen-l-g-r",
+    "nw-herne-h-l",
+    "nw-krefeld-dieem-marius",
+    "nw-leichlingen-muller",
+    "nw-lippstadt-dorozala",
+    "nw-monchengladbach-jl-metall-recycling",
+    "nw-monchengladbach-wolter",
+    "nw-mulheim-nahmer",
+    "nw-paderborn-christian-schwientek",
+    "nw-plettenberg-steuckmann",
+    "nw-rheda-wiedenbruck-pfleging",
+    "nw-solingen-max-bontgen-sohn",
+    "nw-solingen-ta",
+    "nw-viersen-peters",
+    "nw-wuppertal-unterbarmen-halan",
+    "rp-bruchmuhlbach-bra-bruchmuhlbach",
+    "rp-koblenz-neuert",
+    "rp-ludwigshafen-hunke-herd",
+    "rp-ludwigshafen-khelf-galvez-ali",
+    "rp-tiefenthal-gotz-altwaren-metalle-demontage-team-bod",
+    "rp-worms-kocher-stefan"
+  ],
+  "scope": "exactly the 40 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-27b21349. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "ni-barsinghausen-egestorf-schrotthandel-meinhardt",
+      "values": {
+        "name": "Schrotthandel-Meinhardt",
+        "city": "Barsinghausen-Egestorf",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://schrotthandel-meinhardt.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "0f54a6a4405c4165d49c85534b45dc2bf17681ec7b270f2f2ab9f197b6e0b191",
+      "seed_hash": "76f311307a19ec6c",
+      "geo": [
+        52.3,
+        9.45
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-diepholz-vechta-laing-autoverwertung",
+      "values": {
+        "name": "Laing Autoverwertung",
+        "city": "Diepholz/Vechta",
+        "street": "Buchholzstr. 16",
+        "postcode": "49377",
+        "phone": "04441 911230",
+        "email": "anfrage@ls-autoteile.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "03f4d64fefc8a334bb6b48fb4af98603065ac9c8b48a2f342b4602acf614cda2",
+      "seed_hash": "8bc20c949ee27cc5",
+      "geo": [
+        52.6078,
+        8.3701
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-elsfleth-h-k-kurt-udo-spohler",
+      "values": {
+        "name": "H.K. Kurt Udo Spohler",
+        "city": "Elsfleth",
+        "street": "Am Tidehafen 1A",
+        "postcode": "26931",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "9a6c68502ff282fbbee3f5b84308bfe2bc587dfd9d89eef6651dc3efa5e6eaa4",
+      "seed_hash": "09488691fdbfaf11",
+      "geo": [
+        53.228026,
+        8.4590765
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-jever-brosda-schrott-und-metalle",
+      "values": {
+        "name": "Brosda Schrott und Metalle",
+        "city": "Jever",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "764d87ae9ec6814859d09cc02a0ce11b70fc6e12fe32eb594c17a1363cd21d92",
+      "seed_hash": "16b358dfb8534a54",
+      "geo": [
+        53.5737,
+        7.8981
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-langenhagen-mr-nord",
+      "values": {
+        "name": "MR-Nord GmbH",
+        "city": "Langenhagen",
+        "street": "",
+        "postcode": "",
+        "phone": "04151 8331750",
+        "email": "info@mr-nord.de",
+        "opening_hours": "",
+        "description": "MRN Metallrecycling Nord GmbH (Handelsregister Hildesheim HRB 202037, Geschäftsführung Jurgita Schmitz, USt-IdNr. DE270598798): Metall- und Schrottentsorgung für Geschäftskunden, Privatanlieferungen in kleineren Mengen, Abholung, Container, Boxen und Paletten. Standorte laut Betreiberseite: Lagerstandort Hannover (Kiebitzkrug 14, 30855 Langenhagen), Niederlassung Schwarzenbek (Industriegebiet Grabauer Str., 21493 Schwarzenbek) und Alte Schanze 4, 31303 Burgdorf (Impressumsanschrift). Der Langenhagen-Standort wird NICHT als Adresse übernommen: Kiebitzkrug 14 ist laut Impressum der Metall Recycling Langenhagen GmbH (HRB 211037) die eigene Register- und Betriebsanschrift. Ankauf von Altmetallen (Kupfer, Messing, VA, Blei, Zink), Kupferkabel und E-Motoren; keine Zahlenpreise veröffentlicht.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.mr-nord.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "b54e7829789a9ba50516adb0972dc078ca70e42b50ef45a7bfabe44dc3788b51",
+      "seed_hash": "a150a0a98a829d3f",
+      "geo": [
+        52.7267,
+        10.29675
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-lehre-schrott-altmetall-handel",
+      "values": {
+        "name": "„Schrott & Altmetall Handel“",
+        "city": "Lehre",
+        "street": "Bockshornweg 7",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "4ce0b18bff6f9b3fefc8c7039287731d77223c128152f04426a868b7f819ae67",
+      "seed_hash": "ad4790cbb2bf825b",
+      "geo": [
+        52.3333,
+        10.6667
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-surwold-emsland-metallhandel-hinrichs-elmh",
+      "values": {
+        "name": "Emsland Metallhandel Hinrichs (ELMH)",
+        "city": "Surwold",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://elmh.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "eff451ccc8c2dfa822b0abd581af51859fc5293fa44f590aa64e2498eceb6bdc",
+      "seed_hash": "3ec7a0fe4f464b89",
+      "geo": [
+        52.978,
+        7.5153
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-uberregional-schrott24-online-ankauf-90-anlieferstell",
+      "values": {
+        "name": "schrott24 (Online-Ankauf, ~90 Anlieferstellen)",
+        "city": "überregional",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Online-Schrottankauf über Partner-Anlieferstellen, Abholung oder Paketversand; genaue Annahmestelle und Preis hängen von Material, Standort und Transportart ab.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.schrott24.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "fab2b0efd9df554f84fc4105d1303a21b6dc89cbc0ec49fe209accbe6a837843",
+      "seed_hash": "8c1e9926e4bb2980",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-visselhovede-martin-broschinski-schrotthandel-peter-b",
+      "values": {
+        "name": "Martin Broschinski Schrotthandel / Peter Broschinski Metallhandel",
+        "city": "Visselhövede",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Metallhandel BroZinski GbR (Riko Brozinski & Denny Broschinski), Wehnser Weg 25, 27374 Visselhövede – Altmetall-Ankauf, Abbruch/Demontage, Containerdienst; Mo-Fr 08:30-17:00. Abgrenzung: Dossier-Name nennt Martin/Peter (Broschinski-Schreibweise) – Impressum nennt Riko/Denny (Brozinski/Broschinski-Mix); Zuordnung unsicher.",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://metallhandel-brozinski.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "1d7ed16bfef5f0aa5a08053d2bc43863dc35ef924386fca6a9209ae84d5b795c",
+      "seed_hash": "ae20e64600b646c3",
+      "geo": [
+        52.9855,
+        9.5826
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-westerstede-muller-autoverwertung",
+      "values": {
+        "name": "Müller Autoverwertung GbR",
+        "city": "Westerstede",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "1b26a245419479d0e9e4cbe02f9e0877fc6a4d40681048ec43b8b0438766923f",
+      "seed_hash": "403a3e65fb9dd8c7",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"AltfahrzeugV-Anerkennung (amtliches Fachbetrieberegister der Gemeinsamen Stelle Altfahrzeuge der Länder, Registerabruf 11.08.2026, gespiegelt im Verzeichnis SchrottRegister): Autoverwertung Müller GbR, Leerer Str. 41, 26655 Westerstede-Hollriede, Demontagebetrieb (darf Altfahrzeuge trockenlegen und zerlegen), Zertifikatsnummer ZAHS01800034\", \"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im Registerabruf vom 11.08.2026 für diese Adresse\"]"
+    },
+    {
+      "slug": "ni-westoverledingen-otto-wiese",
+      "values": {
+        "name": "Otto Wiese GbR",
+        "city": "Westoverledingen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "2bacb1aa0870401f8c4e302b83e30071bb42752ee336019fdb5f091fc1024877",
+      "seed_hash": "de81902867eb56d2",
+      "geo": [
+        53.1692,
+        7.4614
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-wilhelmshaven-sh-schrott-und-metallhandel",
+      "values": {
+        "name": "SH Schrott- und Metallhandel UG (haftungsbeschränkt)",
+        "city": "Wilhelmshaven",
+        "street": "Gökerstr. 114",
+        "postcode": "26384",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "3bf13a6b19ef27d8ef93d9de6f5737a50e9dc116556f13f55c76a206201705d6",
+      "seed_hash": "3425cf7dce39fcdd",
+      "geo": [
+        53.54416,
+        8.1134
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-wolfsburg-ute-haucke-schrotthandel",
+      "values": {
+        "name": "Ute Haucke Schrotthandel",
+        "city": "Wolfsburg",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrottplatz",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "b375ff1dc4fa85307347826b2ec5066ef2b52452e8cb6dfc0259f6be0814eb0c",
+      "seed_hash": "78870e51bb7d6595",
+      "geo": [
+        52.4097,
+        10.7808
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-wolfsburg-vorsfelde-eisen-metallhandel-ankauf-und-verkauf",
+      "values": {
+        "name": "Eisen & Metallhandel Ankauf und Verkauf",
+        "city": "Wolfsburg-Vorsfelde",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "45b422910aac7a2192c2fc02098aaae4183a03ef49a26a3a9432afdc1b58ac2c",
+      "seed_hash": "afe696d7a08b69ff",
+      "geo": [
+        52.4097,
+        10.7808
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-altena-nimmermann",
+      "values": {
+        "name": "Nimmermann",
+        "city": "Altena",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Horst Nimmermann, Industriemetallentsorgung an der Bahnhofstraße 77, 58762 Altena: der Betrieb ist beendet und der Platz dauerhaft nicht mehr als Schrottplatz nutzbar. Die Lokalpresse berichtet am 19.01.2026, der Schrottplatz sei aufgegeben und vollständig geräumt, der letzte Betreiber verstorben und die Erbe hätten die Räumung veranlasst; im Juli 2026 und im September 2026 dient das Gelände als Baustellenfläche der B236 (Behelfsbrücke der Ruhr-Sieg-Strecke), bestätigt durch den Landesbetrieb Straßen.NRW vom 24.04.2026 und die Deutsche Bahn vom 29.06.2026. Das amtliche Handelsregister führt den unter derselben Anschrift und derselben Nummer 02352 22321 verzeichneten Nachfolgernamen \"Ludwig Bamberger Söhne\" (AG Iserlohn HRA 3648) ebenfalls als gelöscht; ein Rechtsnachfolger ist nicht belegt. ANKAUF, VERKAUF und GEBÜHREN sind nicht belegt.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "0e6068e701e595333cf412f8cca62f26cc71c6c99e6a6af647cd0d649a523b4f",
+      "seed_hash": "d2970447345d99a0",
+      "geo": [
+        51.3050867,
+        7.6636965
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bad-salzuflen-hilgenberg",
+      "values": {
+        "name": "Hilgenberg",
+        "city": "Bad Salzuflen",
+        "street": "Kiliansweg 6",
+        "postcode": "32108",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Johannes Hilgenberg e.K., AG Lemgo HRA 53, Kiliansweg 6, 32108 Bad Salzuflen: der Rechtsträger ist gelöscht (Eintragung 12.12.1963; amtliches Handelsregister vom 04.12.2026). Der Betrieb wurde von den Verzeichnissen als Rohstoff-, Altmaterial- und Schrotthändler geführt; eine Ankaufspreisliste, eine Verkaufsliste und Gebühren sind nicht belegt. Die Anschrift ist zusätzlich durch ein OSM-Adressobjekt (way/290723760) belegt, ein Betriebsverweis fehlt. Offen bleibt, ob die Fläche heute von einem anderen Betrieb genutzt wird.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "a58072355ab73cdda1183729d0842d99ea4df23ce05f1650c90b4c5a1a012ba2",
+      "seed_hash": "bbf9f9376851b978",
+      "geo": [
+        52.070433333333334,
+        8.748133333333334
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bergisch-gladbach-rehbach",
+      "values": {
+        "name": "Rehbach",
+        "city": "Bergisch Gladbach",
+        "street": "Buchholzstraße 89-93, Gebäude 2",
+        "postcode": "51469",
+        "phone": "(02202) 56665",
+        "email": "info@rehbach-gmbh.de",
+        "opening_hours": "",
+        "description": "Rehbach GmbH, AG Köln HRB 46050, Buchholzstraße 89-93 Gebäude 2, 51469 Bergisch Gladbach: amtliches Handelsregister vom 04.12.2026 mit Status aktiv, die Anschrift ist zugleich durch das Betreiber-Impressum belegt. Der Betrieb ist ein zertifizierter Entsorgungsfachbetrieb, das amtliche Zertifikat ZZHT003008831006 der DEKRA Certification GmbH deckt nach Feldablesung nur Sammeln und Befördern ab, eine Zertifizierung für den Handel mit Metall oder Schrott ist nicht ausgewiesen. ANKAUF: Gewichtsermittlung mit geeichter Waage, tagesaktuelle Preise und sofortige Auszahlung sind belegt, eine numerische Ankaufspreisliste gibt es nicht. VERKAUF: keine Liste. GEBÜHREN: Container-, Transport- und Abholkosten sind als Bestandteile benannt, ein Tarif fehlt. Die eigene Domain rehbach-gmbh.de leitet am 04.12.2026 auf die REMONDIS-Seite um, der eigene Inhalt ist nicht mehr abrufbar. Offen bleibt, ob der Betrieb 2026 noch an dieser Anschrift arbeitet.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "tot"
+      },
+      "notes_sha256": "21e423a4201acaaadae0390a53e8c37b04466c64efedd016e1abaa2f669f9ee5",
+      "seed_hash": "1d239726323c5a11",
+      "geo": [
+        50.98018,
+        7.128399999999999
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: Zertifikat der DEKRA Certification GmbH, Handwerkstraße 15, 70565 Stuttgart, Zertifikatsnummer 291221032, Vorgangsnummer ZZHT003008831006, Prüfungsdatum 19.08.2024, Ausstellungsdatum 16.09.2024, gültig bis 25.10.2025; 1 Anlage, sämtlich dem Dossierstandort Buchholzstraße 89-93 Gebäude 2, 51469 Bergisch Gladbach zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV E378821976), Anlagenbeschreibung wörtlich \\\"Sammeln und Befördern von Abfällen\\\"; die Felder Lagern, Behandeln, Verwerten, Beseitigen, Handeln und Makeln sind nicht gekreuzt und damit nicht zertifiziert, die Abfallartenfelder 4.1 bis 4.4 sind ebenfalls nicht angekreuzt; Rechtsträger Rehbach GmbH, HRB 46050 Registergericht Köln; das Zertifikat wurde vom Betreiber selbst als PDF auf seiner Website veröffentlicht und ist dort seit der Umleitung der Domain auf die REMONDIS-Seite am 04.12.2026 nicht mehr abrufbar; eine Zertifizierung für den Handel mit Metall oder Schrott ist nicht ausgewiesen\"]"
+    },
+    {
+      "slug": "nw-duren-schneider",
+      "values": {
+        "name": "Schneider",
+        "city": "Düren",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "782418b56b0c8ff734e7b7ae4673c64c883739419389edf4430c31e326b2495e",
+      "seed_hash": "656249e5d35e811d",
+      "geo": [
+        50.8074,
+        6.4762249999999995
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-dusseldorf-gerresheim-adam",
+      "values": {
+        "name": "Adam",
+        "city": "Düsseldorf-Gerresheim",
+        "street": "Dreherstr. 27",
+        "postcode": "40625",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "1dd2dd95c1e8783c32c9a34650e6ce4b0dfb2622d68c57bdddaca875aa981633",
+      "seed_hash": "f08f2365cd83602f",
+      "geo": [
+        51.2354706,
+        6.8576975
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-essen-l-g-r",
+      "values": {
+        "name": "L.G.R.",
+        "city": "Essen",
+        "street": "Karl-Legien-Straße 10",
+        "postcode": "45356",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Amtliches Fachbetrieberegister: die L.G.R. Lothar Gedenk Recycling GmbH ist an der Dossieranschrift Karl-Legien-Straße 10, 45356 Essen als Entsorgungsfachbetrieb nach § 56 KrWG zertifiziert, HRB 12622 Amtsgericht Essen. Zwei Zertifikate: ZER-QMS (Zertifikat 547/Z1792/Efb, Vorgangsnummer ZZET017003343008, gültig bis 15.11.2026) und bvse-Entsorgergemeinschaft (Zertifikat 10808, Vorgangsnummer ZZEE001008827001, gültig bis 30.11.2027). Zertifiziert sind Sammeln und Befördern, Handeln sowie Behandeln und Verwerten (Kennnummern E113T00616, E113M10455, E113A50317). Die zertifizierten Abfallarten sind ausdrücklich Textil: AVV 200110 Bekleidung und 200111 Textilien, Anlagenbeschreibung Anlage 1 wörtlich \"Sammeln und Befördern, Erwerb und Veräußerung von nicht gefährlichen Abfällen (Altkleider)\", Anlage 2 \"Grobsortierung und manuelle Störstoffentnahme am Containerstandort, gegebenenfalls Verpressung von Federbetten zur Transportoptimierung\". Eine Zertifizierung für Metall- oder Schrottankauf ist damit nicht belegt; die Betreiberseite beschreibt ebenfalls ausschließlich Alttextilien und Altschuhe. ANKAUF: kein Metall-/Schrottankauf belegt. VERKAUF: keine Metall- oder Schrottverkaufspreise belegt. GEBÜHREN: keine Schrott-/Entsorgungstarife belegt. Die Branchen- und Materialfrage bleibt offen und wird hier nicht umklassifiziert.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "1967671b36786b2b3bab6562ab762835dc61ddb6313200424b61885a74f858ff",
+      "seed_hash": "f10e8e3d52b636af",
+      "geo": [
+        51.4977254,
+        6.9825267
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (Zertifizierungsorganisation: bvse-Entsorgergemeinschaft e.V., Fränkische Straße 2, 53229 Bonn; Zertifikatsnummer 10808, Vorgangsnummer ZZEE001008827001; gültig bis zum 30.11.2027; Prüfungsdatum 27.05.2026, Ausstellungsdatum 23.06.2026; 2 Anlagen, sämtlich dem Dossierstandort Karl-Legien-Straße 10, 45356 Essen zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV E113T00616) sowie Handeln (E113M10455), Anlagenbeschreibung wörtlich \\\"Sammeln und Befördern, Erwerb und Veräußerung von nicht gefährlichen Abfällen (Altkleider)\\\"; Anlage 2 Behandeln und Verwerten (E113A50317), Anlagenbeschreibung wörtlich \\\"Behandeln: Grobsortierung und manuelle Störstoffentnahme am Containerstandort, gegebenenfalls Verpressung von Federbetten zur Transportoptimierung\\\"; Abfallarten nach Anhang zur AVV: 200110 Bekleidung und 200111 Textilien; Rechtsträger LGR Lothar Gedenk Recycling GmbH, HRB 12622 Registergericht Essen; die Felder Lagern, Beseitigen und Makeln sind nicht angekreuzt und damit nicht zertifiziert; eine Zertifizierung für Metall- oder Schrottankauf ist nicht ausgewiesen)\", \"Entsorgungsfachbetrieb nach § 56 KrWG (Zertifizierungsorganisation: ZER-QMS Zertifizierungsstelle GmbH, Volksgartenstraße 48, 50677 Köln; Zertifikatsnummer 547/Z1792/Efb, Vorgangsnummer ZZET017003343008; gültig bis zum 15.11.2026; Prüfungsdatum 16.05.2025, Ausstellungsdatum 18.08.2025; 2 Anlagen, sämtlich dem Dossierstandort Karl-Legien-Straße 10, 45356 Essen zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV E113T00616), Anlagenbeschreibung wörtlich \\\"Sammeln und Befördern von Abfällen\\\"; Anlage 2 Behandeln und Verwerten (E113A50317), Anlagenbeschreibung wörtlich \\\"Behandeln: Grobsortierung und manuelle Störstoffentnahme am Containerstandort, gegebenenfalls Verpressung von Federbetten zur Transportoptimierung; Verwerten: Verkauf\\\"; Abfallarten nach Anhang zur AVV: 200110 Bekleidung und 200111 Textilien; Rechtsträger L.G.R. Lothar Gedenk Recycling GmbH, HRB 12622 Registergericht Essen; die Felder Lagern, Beseitigen, Handeln und Makeln sind nicht angekreuzt und damit nicht zertifiziert)\"]"
+    },
+    {
+      "slug": "nw-herne-h-l",
+      "values": {
+        "name": "H&L",
+        "city": "Herne",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "3e5bbb95b5c69d4de85b05f33afd39f56c158fb0d65af9a86ef3f7e222458a5d",
+      "seed_hash": "bc2098aa0092df70",
+      "geo": [
+        51.54257777777778,
+        7.198955555555555
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-krefeld-dieem-marius",
+      "values": {
+        "name": "MARIUS",
+        "city": "Krefeld-Dießem",
+        "street": "Seyffardtstr. 87",
+        "postcode": "47805",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Klärfall mit belegter Anschrift: Der Seedname \"MARIUS\" lässt sich in Krefeld einem Schrotthandel zuordnen, der als \"MARIUS SCHROTTHANDEL\", Seyffardtstr. 87, 47805 Krefeld (Dießem/Lehmheide), geführt wird; zwei unabhaengige Verzeichnisse (11880 und cylex, Abruf 04.12.2026) nennen dieselbe Anschrift und dieselbe Mobilnummer, das OSM-Adressobjekt node/2031994216 fuehrt addr:suburb=Dießem. Die im amtlichen Fachbetrieberegister fehlende Eintragung (Namenssuche 09.11.2026) ist kein Nichtexistenzbeweis, die Efb-Anerkennung ist freiwillig; die von 11880 angegebene Website mariusschrott.de hat am 04.12.2026 keinen DNS-Eintrag und ist nicht erreichbar. Die frühere Abgrenzung zu \"Josef Hendrichs Metallhandels GmbH\" (Neue Ritterstr. 27, 47805 Krefeld) bleibt bestehen. ANKAUF: nicht belegt. VERKAUF: nicht belegt. GEBÜHREN: nicht belegt. Offen bleibt, ob der Betrieb heute noch an der Seyffardtstraße arbeitet.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "9c27b557bb338a1b1b454bfa4b38ec68182c39691418548ef8e603a728580fbe",
+      "seed_hash": "a686e20dfd7f46c5",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-leichlingen-muller",
+      "values": {
+        "name": "Müller",
+        "city": "Leichlingen",
+        "street": "Metzholz 68",
+        "postcode": "42799",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Ungeklärter Leichlinger Seed-Eintrag; Registerkandidat Müller Metallankauf GmbH, HRB Köln 48784. Aktueller Betreiberkontakt, Standort-/Annahmebedingungen und Inhaberzuordnung nicht ausreichend belegt; keine bestätigte öffentliche Annahmestelle.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "baae8be1ef655100199d568bed1545230fa59c8fba2543e617209fb9e2b7c9e7",
+      "seed_hash": "34f64ea0393c5135",
+      "geo": [
+        51.1063,
+        7.0187
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-lippstadt-dorozala",
+      "values": {
+        "name": "Dorozala GmbH",
+        "city": "Lippstadt",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Dorozala GmbH, AG Paderborn HRB 5379, Registersitz Lippstadt, Geschäftsführer und späterer Liquidator Otto F. Dorozala; am 25.01.2024 gelöscht nach Liquidation zum 01.12.2021. Die Löschung ist durch die amtliche Namenssuche im gemeinsamen Registerportal und den live gelesenen Registereintrag bestätigt. Gleichnamige, rechtlich getrennte Gesellschaften am selben Registergericht Paderborn (Grundstücks-KG HRA 4857, Beteiligungs-GmbH HRB 7585) werden nicht mit dieser Zeile verschmolzen. Aktuelle Schrottannahme nicht belegt.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "108450f58e78317a30e5c86eb1e908e482f2a09973387a117fa0cb67fd2c8844",
+      "seed_hash": "c18a7c8e3e985201",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Dorozala GmbH, AG Paderborn HRB 5379, oder für den Standort Am Mondschein 10, 59557 Lippstadt (Abfrage 07.11.2026; Namenssuche Dorozala mit 0 Treffern in beiden Routen, Ortsabfrage um die Dossier-Adresse mit 9 Efb-Treffern im 3-km-Radius, keiner auf der Hausnummer 10, darunter die Lönne Umweltdienste GmbH, Bertramstraße 9, ZZEE00200021 / 1 bis 6, der Josef Wullengerd Containerdienst, Am Pulverhäuschen 8, ZZBT00500172, die Ferdinand Münnich Entsorgungs-GmbH, Fuggerstraße 11, ZZBT00500055, der Baubetriebshof Stadt Lippstadt, Welserstr. 23, ZZET00800015 und die Knepper WerPro GmbH & Co. KG, Bertramstraße 3, ZZHT00301255, sowie 1 AltfahrzeugV-Treffer, die Sicking Autoverwertung Lippstadt GmbH, Bertramstraße 4, ZAES02600005; der 11880-Lead Janzon Otto GmbH & Co. KG, Am Mondschein 10 hat keine Registerentsprechung, die einzige Janzon-Gesellschaft mit Bezug zum Kreis Paderborn ist die Otto Janzon Rohprodukten-Großhandel und Güternahverkehr GmbH und Co. KG, Paderborn, HRA 3383, also andere Rechtsform, Registernummer und Sitz, und die Selbstbezeichnung Entsorgungsfachbetrieb aus diesem Lead ist damit nicht amtlich gedeckt; ein Register-Nichteintrag ist wegen der Freiwilligkeit der Anerkennung kein Negativbeweis)\"]"
+    },
+    {
+      "slug": "nw-monchengladbach-jl-metall-recycling",
+      "values": {
+        "name": "JL Metall Recycling",
+        "city": "Mönchengladbach",
+        "street": "Gladbacher Str. 158",
+        "postcode": "41179",
+        "phone": "01525 4090277",
+        "email": "",
+        "opening_hours": "",
+        "description": "Einzelunternehmen JL Metall Recycling, Inhaber Juliano Lorse, Gladbacher Straße 158, 41179 Mönchengladbach. ANKAUF: gesamtes Altmetallspektrum sowie Elektroschrott gegen tagesaktuelle Kurse, Auszahlung bei Abholung oder Anlieferung sofort; der Betreiber veröffentlicht keine Preisliste und keinen Eurobetrag. VERKAUF: keine Preisliste, das Angebot sind Entsorgungs- und Einkaufsservices (Entrümpelung, Altfahrzeugentsorgung, Sondermüllentsorgung, Entsorgungskonzepte). GEBÜHREN: keine Entsorgungs- oder Abholtarife veröffentlicht.",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "",
+        "website_status": "tot"
+      },
+      "notes_sha256": "25a8e86d132c91da58d1991e6362e484ca1101cb680b0d54848e819b18695cd4",
+      "seed_hash": "25791d169a79dfdc",
+      "geo": [
+        51.1560605,
+        6.3673927
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für JL Metall Recycling, JL Metall oder Lorse (Abfrage 07.11.2026; Namenssuche JL Metall und Lorse mit 0 Treffern in beiden Routen, Ortsabfrage um die Dossier-Adresse mit 2 Efb-Treffern im 3-km-Radius, das sind die fremden Betriebe EGN Entsorgungsgesellschaft Niederrhein mbH, WASA Rheindahlen, Hamburgring 37, 41179 Mönchengladbach, ZZET01700080 / 2 und 3, und 76 Efb-Treffern im 10-km-Radius, darunter GEM Gesellschaft für Wertstoffverwertung und Entsorgung Mönchengladbach mbH, Wertstoffhof Heidgesberg, ZZET01700117; die Route Altfahrzeugverwertung liefert 0 Treffer im 3-km-Radius und 2 im 10-km-Radius mit anderen Betreibern; die amtliche Namenssuche im gemeinsamen Registerportal kennt weder einen Eintrag JL Metall noch eine Person Juliano Lorse, das Unternehmen ist ein Einzelunternehmen ohne Registereintrag; der von Verzeichnissen behauptete Entsorgungsfachbetrieb-Status ist damit nicht amtlich gedeckt, ein Register-Nichteintrag ist wegen der Freiwilligkeit der Anerkennung kein Negativbeweis)\"]"
+    },
+    {
+      "slug": "nw-monchengladbach-wolter",
+      "values": {
+        "name": "Wolter",
+        "city": "Mönchengladbach",
+        "street": "Angerstr. 5",
+        "postcode": "41238",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrotthandel (Altmaterialhandel) in Mönchengladbach-Dohr, Angerstr. 5, 41238. Der frühere PLZ-Widerspruch 41199 ist durch den Verzeichniseintrag und ein adressgenaues OSM-Adressobjekt zugunsten von 41238 geklärt; der Eintrag ist seit 2021 im Verzeichnis geführt, ein Betreiber-Impressum, eine Website und eine öffentliche Annahme sind nicht belegt. Preise und Gebühren werden nicht veröffentlicht. Quelle: 11880, Abruf 08.11.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "6d4e6dd13f94fd482d38a0171be1349a14075ab9241cbe7ab11a2e17b7922726",
+      "seed_hash": "43f7a281db20a716",
+      "geo": [
+        51.1495882,
+        6.4618713
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-mulheim-nahmer",
+      "values": {
+        "name": "Nahmer",
+        "city": "Mülheim",
+        "street": "Markomannenstr. 18",
+        "postcode": "45479",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Altmetall- und Schrotthandel in Mülheim-Broich, Markomannenstr. 18, 45479. Die Anschrift ist durch den 11880-Eintrag und ein adressgenaues OSM-Adressobjekt gestützt; im Verzeichnis ist nur eine Faxnummer hinterlegt, eine Telefonnummer, eine Website und Öffnungszeiten fehlen. Rechtsform, Inhaber sowie eine EfbV- oder AltfahrzeugV-Anerkennung sind nicht belegt, Preise und Gebühren werden nicht veröffentlicht. Quelle: 11880, Abruf 08.11.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "e97e23638c762d5261fa14b7b7ad5c58e35f14b6d92fd68ecce7a151e906a18c",
+      "seed_hash": "7afc2b6a48f4e283",
+      "geo": [
+        51.4248465,
+        6.8553483
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-paderborn-christian-schwientek",
+      "values": {
+        "name": "Christian Schwientek",
+        "city": "Paderborn",
+        "street": "Hinter den Zäunen 24",
+        "postcode": "33100",
+        "phone": "0174 1448854",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "tot"
+      },
+      "notes_sha256": "bb5078c64c1744a7db6164d943757181f6b1f5520044567d1b2f3c9222da8769",
+      "seed_hash": "8be24ba14147b758",
+      "geo": [
+        51.729560000000006,
+        8.73724
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-plettenberg-steuckmann",
+      "values": {
+        "name": "Steuckmann",
+        "city": "Plettenberg",
+        "street": "Auf dem Stahl 1",
+        "postcode": "58840",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Friedrich Wilhelm Steuckmann, Schrott- und Metallgroßhandel e.K., AG Iserlohn HRA 2424: der Rechtsträger ist gelöscht (Eintragung 21.04.1976; amtliches Handelsregister vom 04.12.2026), letzter Registersitz Dorfstraße 76, 58840 Plettenberg. Der Betriebsort war nach der ESN-Mitgliederliste und den Verzeichnissen Auf dem Stahl 1, 58840 Plettenberg; dort liegt das EfbV-Zertifikat eines anderen Betreibers, das nicht übernommen wird. Ein Rechtsnachfolger ist nicht belegt, auch der Namensvetter Steuckmann GmbH (AG Hagen HRB 2073) ist gelöscht. ANKAUF, VERKAUF und GEBÜHREN sind nicht belegt.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "47efe392daafe561cfb15a51248604aff62c45a1c17d91f0ac9d592d785acbd3",
+      "seed_hash": "f4e273f1fe1d99c3",
+      "geo": [
+        51.2095,
+        7.8726
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-rheda-wiedenbruck-pfleging",
+      "values": {
+        "name": "Berni Pfleging GmbH",
+        "city": "Rheda-Wiedenbrück",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Berni Pfleging GmbH, HRB 6222 Amtsgericht Gütersloh, Fürst-Bentheim-Straße 36, 33378 Rheda-Wiedenbrück. Das Unternehmen handelte historisch mit Eisen- und Stahlschrott und ist **gelöscht**: das amtliche Handelsregister (online-handelsregister.de) führt den Status \"gelöscht\", der Registerverlauf nennt die Liquidation (Veröffentlichung 03.04.2020) und die Löschung am 24.10.2022. Zwei unabhängige Registerquellen bestätigen die Auflösung; ein Rechtsnachfolger oder eine Fortführung an dieser oder einer anderen Anschrift ist nicht belegt. Fürst-Bentheim-Str. 36 und 05242 401369 bleiben historische Stammdaten.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "53201e0669f07718e426a98fe45a7a845972566840bd20a0764d7ccd5500d785",
+      "seed_hash": "f8c721b5b13f4e23",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-solingen-max-bontgen-sohn",
+      "values": {
+        "name": "Max Böntgen & Sohn",
+        "city": "Solingen",
+        "street": "Lotsenstr. 12",
+        "postcode": "42697",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Max Böntgen & Sohn Inh.: Ilse Böntgen, HRA 19526 AG Wuppertal, Lotsenstr. 12, 42697 Solingen: gelöscht (amtliches Handelsregister, Status gelöscht; NorthData: erloschen, Löschung 20.04.2006). Der Rechtsträger existiert nicht mehr, ein Rechtsnachfolger ist nicht belegt. Der Namensvetter Johann Schütte Inh. Max Böntgen (HRA 110844 AG Düsseldorf) ist ebenfalls gelöscht. Keine aktuellen Ankauf- oder Verkaufsbedingungen belegt.",
+        "status": "geschlossen",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "490b2add5c2bbb69ea6cb3e8d14d21f58536fefd4a2a999343dc908491d5f212",
+      "seed_hash": "4354e9b8fc00b5a1",
+      "geo": [
+        51.165378,
+        6.988586
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-solingen-ta",
+      "values": {
+        "name": "TA",
+        "city": "Solingen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "1351176cdc16021f965cca9e3a3de9a3c0a6204ffeaacd6e6940a877797b74b7",
+      "seed_hash": "2909e9bb2481c0b0",
+      "geo": [
+        51.1686125,
+        7.0578875
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-viersen-peters",
+      "values": {
+        "name": "Peters",
+        "city": "Viersen",
+        "street": "Buscher Weg 51",
+        "postcode": "41751",
+        "phone": "02162 52767",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "ac91f7ea4b17bc43a2bb32663fcb1819c4403c1260f270b97bef1a53fa20ca60",
+      "seed_hash": "0dbb5e046d1ed195",
+      "geo": [
+        51.2602,
+        6.38635
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-wuppertal-unterbarmen-halan",
+      "values": {
+        "name": "Halan",
+        "city": "Wuppertal-Unterbarmen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "0c2e50997c8be3d1841da1e88d941b3b986f8cc52f8a0c19278ff5f1c0e273a6",
+      "seed_hash": "1c10794b3f60bd65",
+      "geo": [
+        51.2669998,
+        7.1628562
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-bruchmuhlbach-bra-bruchmuhlbach",
+      "values": {
+        "name": "Schrotthandel Bra",
+        "city": "Bruchmühlbach-Miesau",
+        "street": "Bahnhofstr. 19B",
+        "postcode": "66892",
+        "phone": "",
+        "email": "",
+        "opening_hours": "Mo-Fr 08:00-16:30",
+        "description": "Schrotthandel Bra in Miesau (Ortsteil der Gemeinde Bruchmühlbach-Miesau). Annahme von Stahl- und Eisenschrott, Aluminium, Kupfer, Edelstahl, Blei, Messing, Rotguss, Zink, Nickel, Zinn, Kabel, Hart- und Sondermetallen, Kühlern, Elektromotoren und Altfahrzeugen; Mindestgewicht laut Verzeichnisangabe Eisenmetalle ab 100 kg, Nichteisenmetalle ab 1 kg. Keine Preise veröffentlicht.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "bce2834d595e2362e9b1a21f8834625eca3c3371b7b5492ccfc7de152f73729f",
+      "seed_hash": "e885f1c8908f4c7d",
+      "geo": [
+        49.401736,
+        7.4382569
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-koblenz-neuert",
+      "values": {
+        "name": "Neuert",
+        "city": "Koblenz",
+        "street": "Marienfelder Str. 5",
+        "postcode": "56070",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Handel und Verwertung von Rohstoffen aller Art.",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "d6d47b4543763704f1c889b068adec14ebea6134160fb6d41af02a04d2125a0f",
+      "seed_hash": "2cf88735210588c3",
+      "geo": [
+        50.3834847,
+        7.5945465
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-ludwigshafen-hunke-herd",
+      "values": {
+        "name": "Hunke & Herd",
+        "city": "Ludwigshafen",
+        "street": "Industriestr. 4A",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Hunke & Herd ist laut Registerspur seit Januar 2026 in Liquidation mit Mannheimer Anschrift; Fortbestand der früheren Ludwigshafener Annahmestelle nicht belegt. Keine Schließung oder Standortverlegung bewiesen.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "29d154ec46ec54d054fa8b207fbb6feefa23aa3a06fed25e005237004120be20",
+      "seed_hash": "8b00c51bc22f3860",
+      "geo": [
+        49.4866,
+        8.418099999999999
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-ludwigshafen-khelf-galvez-ali",
+      "values": {
+        "name": "Khelf-Galvez Ali",
+        "city": "Ludwigshafen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "fdc32e7d08bf751783b78cad201795150c832801d998dca8d014f2821dd71e47",
+      "seed_hash": "3171ae17c9376f7e",
+      "geo": [
+        49.4866,
+        8.418099999999999
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-tiefenthal-gotz-altwaren-metalle-demontage-team-bod",
+      "values": {
+        "name": "Götz Altwaren Metalle (Demontage-Team, Bodo Götz)",
+        "city": "Tiefenthal",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://www.demontage-team.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "54efaed9ed83b46c810d02f71c0c314692f155430e3c744c6af7a3840a0775bc",
+      "seed_hash": "f3d7a1d29d463377",
+      "geo": [
+        49.6443,
+        8.00195
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "rp-worms-kocher-stefan",
+      "values": {
+        "name": "Köcher Stefan",
+        "city": "Worms",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "bc5967dbc8b3fd0bed04e8061ef705548e282536c0ba8af1bda6d5636b9fd564",
+      "seed_hash": "36b0900234bfbd07",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
