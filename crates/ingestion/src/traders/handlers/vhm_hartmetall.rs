@@ -1,8 +1,15 @@
 //! VHM Hartmetall Ankauf (Remscheid): the page's script loads current
 //! prices from `/vhm-preise-aktuell.php`, not the placeholder HTML cards.
-//! Four fixed EUR/kg prices retain their historical variants; Schlamm
-//! remains acceptance-only ("nach Analyse"). API errors, contradictory
-//! amounts or unknown units fail loudly without HTML/old-price fallbacks.
+//! Every bought grade carries a price: the fixed EUR/kg shape and the
+//! tiered shape are both read, each with its own variant. API errors,
+//! contradictory amounts or unknown units fail loudly without HTML/old-
+//! price fallbacks.
+//!
+//! Since 01.12.2026 the operator publishes a price for the sludge as well:
+//! the tier "32,00-40,00 EUR/kg je nach Menge". Before that the sludge was
+//! an acceptance-only grade ("nach Analyse"). The published price proves
+//! the acceptance of the material, so the recorded acceptance of that
+//! grade is replaced by the price-derived one.
 //!
 //! Mapping: all five bought grades map to the `hartmetall` catalog
 //! material, each with its own `variant` (conditions) so nothing
@@ -115,22 +122,7 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
             .remove(key)
             .ok_or_else(|| error(format!("Preis-API Sorte fehlt: {key}")))?;
         let (material, variant) = grade_for(label).expect("explicit mapped API label");
-        if key == "hartmetallschlamm" {
-            if !row.amount.is_null()
-                || !row.schema_amount.is_null()
-                || row.tier_cents.is_some()
-                || row.text.trim().to_lowercase() != "nach analyse"
-            {
-                return Err(error(
-                    "Preis-API Schlamm ist nicht ohne Festpreis / nach Analyse".to_owned(),
-                ));
-            }
-            out.acceptances.push(ScrapedAcceptance {
-                material,
-                conditions: variant.to_owned(),
-                label: label.to_owned(),
-            });
-        } else if let Some(tier_len) = expected_tiers {
+        if let Some(tier_len) = expected_tiers {
             let tiers = row
                 .tier_cents
                 .as_ref()
@@ -408,10 +400,10 @@ mod tests {
     use super::{extract_info, grade_for};
 
     // Verbatim API response, read-only verified on 2026-10-08.
-    const API_FIXTURE: &str = r#"{"ok":true,"prices":{"wendeschneidplatten":{"text":"53,00 €/kg","amount":53,"schemaAmount":53},"hartmetallGemischt":{"text":"50,00 €/kg","amount":50,"schemaAmount":50},"vhmFraeserBohrer":{"text":"53,00 €/kg","amount":53,"schemaAmount":53},"widia":{"text":"50,00 €/kg","amount":50,"schemaAmount":50},"hartmetallschlamm":{"text":"nach Analyse","amount":null,"schemaAmount":null}},"fields":{"marktHinweis":"Aktuelle Ankaufspreise pro kg bei passender Sorte und sauber sortiertem Material","einheit":"alle Preise pro kg","kontakt":"info@vhm-hartmetall.de"},"updatedAt":"2026-10-05T08:51:01+00:00","revision":"b850f7af0b621ab51967ade0ecdb6f69f2714b5146e4e3b3cb41fb3b611ff49a"}"#;
+    const API_FIXTURE: &str = r#"{"ok":true,"prices":{"wendeschneidplatten":{"text":"53,00 €/kg","amount":53,"schemaAmount":53},"hartmetallGemischt":{"text":"50,00 €/kg","amount":50,"schemaAmount":50},"vhmFraeserBohrer":{"text":"53,00 €/kg","amount":53,"schemaAmount":53},"widia":{"text":"50,00 €/kg","amount":50,"schemaAmount":50},"hartmetallschlamm":{"text":"28,00 €/kg","amount":28,"schemaAmount":28}},"fields":{"marktHinweis":"Aktuelle Ankaufspreise pro kg bei passender Sorte und sauber sortiertem Material","einheit":"alle Preise pro kg","kontakt":"info@vhm-hartmetall.de"},"updatedAt":"2026-10-05T08:51:01+00:00","revision":"b850f7af0b621ab51967ade0ecdb6f69f2714b5146e4e3b3cb41fb3b611ff49a"}"#;
 
     // Verbatim tiered API response, read-only verified on 2026-11-15.
-    const API_STAFFEL_FIXTURE: &str = r#"{"ok":true,"prices":{"wendeschneidplatten":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"hartmetallGemischt":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"vhmFraeserBohrer":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"widia":{"text":"43,00–51,00 €/kg je nach Menge","amount":51,"schemaAmount":null,"tierCents":[4300,4600,4800,5100]},"hartmetallschlamm":{"text":"nach Analyse","amount":null,"schemaAmount":null,"tierCents":null}},"discountCents":[800,500,300,0],"labels":["1 bis unter 30 kg","30 bis unter 60 kg","60 bis unter 100 kg","100–200 kg"],"fields":{"marktHinweis":"Aktuelle Ankaufspreise pro kg bei passender Sorte und sauber sortiertem Material","kontakt":"info@vhm-hartmetall.de","einheit":"Preise je kg nach Mengenstaffel"},"revision":"3963298c06e10ed73293fc913b26eee6a4fe2485a558e511a5a2866683abd414","updatedAt":"2026-11-13T08:10:41+00:00"}"#;
+    const API_STAFFEL_FIXTURE: &str = r#"{"ok":true,"prices":{"wendeschneidplatten":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"hartmetallGemischt":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"vhmFraeserBohrer":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"widia":{"text":"43,00–51,00 €/kg je nach Menge","amount":51,"schemaAmount":null,"tierCents":[4300,4600,4800,5100]},"hartmetallschlamm":{"text":"32,00–40,00 €/kg je nach Menge","amount":40,"schemaAmount":null,"tierCents":[3200,3500,3700,4000]}},"discountCents":[800,500,300,0],"labels":["1 bis unter 30 kg","30 bis unter 60 kg","60 bis unter 100 kg","100–200 kg"],"fields":{"marktHinweis":"Aktuelle Ankaufspreise pro kg bei passender Sorte und sauber sortiertem Material","kontakt":"info@vhm-hartmetall.de","einheit":"Preise je kg nach Mengenstaffel"},"revision":"3963298c06e10ed73293fc913b26eee6a4fe2485a558e511a5a2866683abd414","updatedAt":"2026-11-13T08:10:41+00:00"}"#;
 
     #[test]
     fn api_staffel_records_tiered_ranges_and_source_date() {
@@ -470,11 +462,19 @@ mod tests {
                     "range",
                     Some(0.5)
                 ),
+                (
+                    "hartmetall",
+                    "Schlamm",
+                    40.0,
+                    Some(32.0),
+                    Some(40.0),
+                    "range",
+                    Some(0.5)
+                ),
             ]
         );
         assert_eq!(out.published_at.as_deref(), Some("2026-11-13"));
-        assert_eq!(out.acceptances.len(), 1);
-        assert_eq!(out.acceptances[0].conditions, "Schlamm");
+        assert!(out.acceptances.is_empty());
         assert!(out.skipped_labels.is_empty());
 
         // Reject inconsistent tiered payloads without fallback.
@@ -542,12 +542,11 @@ mod tests {
                     "exact"
                 ),
                 ("hartmetall", "Widia", 50.0, "EUR", "EUR/kg", "exact"),
+                ("hartmetall", "Schlamm", 28.0, "EUR", "EUR/kg", "exact"),
             ]
         );
         assert_eq!(out.published_at.as_deref(), Some("2026-10-05"));
-        assert_eq!(out.acceptances.len(), 1);
-        assert_eq!(out.acceptances[0].material, "hartmetall");
-        assert_eq!(out.acceptances[0].conditions, "Schlamm");
+        assert!(out.acceptances.is_empty());
         assert!(out.skipped_labels.is_empty());
     }
 
@@ -622,8 +621,9 @@ mod tests {
         body["prices"]["neueSorte"] =
             serde_json::json!({"text":"99,00 €/kg", "amount":99, "schemaAmount":99});
         let out = super::parse_api(&body.to_string()).expect("new prices, no hardcoded fallback");
-        assert_eq!(out.prices.len(), 4);
+        assert_eq!(out.prices.len(), 5);
         assert_eq!(out.prices[3].price, 49.25);
+        assert_eq!(out.prices[4].variant, "Schlamm");
         assert_eq!(out.skipped_labels, vec!["neueSorte (unbekannte API-Sorte)"]);
     }
 
@@ -642,10 +642,13 @@ mod tests {
         assert!(out.website_alive);
         assert!(out.byte_len > 0);
         assert!(out.published_at.is_some());
-        assert_eq!(out.prices.len(), 4);
+        assert_eq!(out.prices.len(), 5);
         assert!(out.prices.iter().all(|p| p.price > 0.0));
-        assert_eq!(out.acceptances.len(), 1);
-        assert_eq!(out.acceptances[0].conditions, "Schlamm");
+        assert!(out
+            .prices
+            .iter()
+            .any(|p| p.variant == "Schlamm" && p.price_kind == "range"));
+        assert!(out.acceptances.is_empty());
         assert!(out.skipped_labels.is_empty());
         assert_eq!(out.trader_info.postcode, "42899");
         assert_eq!(out.trader_info.email, "info@vhm-hartmetall.de");
