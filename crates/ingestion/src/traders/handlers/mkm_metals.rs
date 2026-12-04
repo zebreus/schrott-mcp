@@ -36,7 +36,22 @@ pub const URL: &str = "https://mkm-metals.de/metallpreise";
 /// content hash below is what actually decides whether the reviewed CSS is
 /// still the served CSS.
 const STYLESHEET_PATH: &str = "/assets/css/gesamt.min.css";
-const STYLESHEET_SHA256: &str = "cf1b76e3cdadbf9e9fa1a6654ce50f87f7aebe049570fed47110ccf09b0adc47";
+/// The reviewed **content** of that stylesheet.
+///
+/// The operator regenerated the file on 03.12.2026 (`?v=1796342917`, 79.875
+/// bytes, SHA-256 `98d973f8...`). The review of 04.12.2026 read the whole
+/// file: 823 rules, no `@import`, exactly one stylesheet reference and no
+/// inline `<style>`. Every class on the path to a consumed row - `btn`,
+/// `btn--ghost`, `btn--primary`, `btn--sm`, `muted`, `num`, `qty-form`,
+/// `qty-input`, `qty-input__unit`, `small`, `table`, `visually-hidden` - was
+/// checked against every hiding rule of the file. The only rule that hides
+/// a consumed element **on screen** is `.visually-hidden`, one of the three
+/// reviewed classes in `overview.rs`; `.btn` and `.qty-form` are hidden while
+/// printing and `.btn--primary` only in windows up to 1024 px. The new
+/// `.ablage--bereit .ablage__feld` technique (1 px, `opacity: 0`) does not
+/// occur in the page at all. The content therefore stays reviewable and the
+/// hash is pinned anew.
+const STYLESHEET_SHA256: &str = "98d973f80c9f36a5fd22817e9ccb247ce1827a2833a71b339399ece083616f42";
 
 pub fn handler() -> Handler {
     Handler {
