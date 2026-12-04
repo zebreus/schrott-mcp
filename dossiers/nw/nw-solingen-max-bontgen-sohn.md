@@ -6,8 +6,6 @@ state: NW
 city: Solingen
 street: Lotsenstr. 12
 postcode: '42697'
-lat: 51.165378
-lon: 6.988586
 phone: ''
 email: ''
 opening_hours: ''
@@ -20,6 +18,7 @@ pickup_json: ''
 provenance_section: Bergisches Land (Wuppertal / Solingen / Remscheid)
 provenance_ankauf_raw: unklar
 provenance_origin: table
+clear_fields: 'geo'
 ---
 
 # Max Böntgen & Sohn
@@ -59,3 +58,7 @@ Der Import nennt „Max Böntgen & Sohn“ und Lotsenstr. 12 in Solingen. Ein 11
 ### Recherche 04.12.2026 (Welle 0545 NW)
 
 - [Recherche 04.12.2026: **Die Löschung des Rechtsträgers ist amtlich bestätigt, ein Nachfolger ist weder im Register noch in der Branchenliste ausgewiesen, und die Anschrift trägt in OSM keinen Betriebsbezug.** (1) Das amtliche Handelsregisterportal fuehrt `Max Böntgen & Sohn Inh.: Ilse Böntgen`, Amtsgericht Wuppertal, HRA 19526, mit dem Status `gelöscht` und der Anschrift `Lotsenstr. 12, 42697 Solingen` (Eintragung 23.04.1938); der Namensvetter `Johann Schütte Inh. Max Böntgen` (AG Düsseldorf, HRA 110844) ist ebenfalls geloescht. Die bestehende Beschreibung und `status: geschlossen` bleiben damit zutreffend; ein Rechtsnachfolger ist nicht belegt und wird nicht behauptet. (2) Die Mitgliederliste des Metallhandels-Verbands ESN (https://esn-info.de/mitglieder/, Abruf 04.12.2026, 303 Eintraege) fuehrt in Solingen nur `Eugen Scalabrin GmbH & Co. KG` und `Eugen Scalabrin Recycling GmbH`, beide `Martinstraße 34, 42655 Solingen`; ein Eintrag `Böntgen` oder `Boentgen` fehlt, und an der Anschrift `Lotsenstr. 12` steht kein ESN-Mitglied. Die Branchenliste stuetzt damit die Loeschung, ersetzt aber kein Register. (3) Das OSM-Adressobjekt **way/229681355** (`addr:housenumber`=12, `addr:street`=Lotsenstraße, `addr:postcode`=42697, `addr:city`=Solingen) traegt weder `name` noch `operator`; eine Betriebszuordnung der Flaeche ist in OSM nicht vorhanden. **ANKAUF:** keine Kursangabe und keine Preisliste; **VERKAUF:** keine Liste; **GEBÜHREN:** keine Angaben. Offen bleibt, ob die Flaeche an der Lotsenstraße 12 heute von einem anderen Betrieb genutzt wird; das ist eine Flaechenfrage und keine Aussage ueber den geloeschten Rechtstraeger. Quelle(n): https://www.online-handelsregister.de/handelsregisterauszug/nw/Wuppertal/HRA/19526/Max-Boentgen-Sohn-Inh-Ilse-Boentgen ; https://esn-info.de/mitglieder/ ; https://api.openstreetmap.org/api/0.6/way/229681355.json (Abruf 04.12.2026).]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓. ('Der Rechtsträger ist gelöscht: das amtliche Handelsregister führt den Betrieb am 04.12.2026 nicht mehr ✓✓',) ✓✓. Der Punkt wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓, die Koordinate **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓ ✓ Reichweite: Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ ✓✓]

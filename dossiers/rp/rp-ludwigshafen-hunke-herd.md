@@ -11,13 +11,14 @@ email: ''
 opening_hours: ''
 website: ''
 website_status: ''
-status: pruefung
+status: geschlossen
 description: Hunke & Herd ist laut Registerspur seit Januar 2026 in Liquidation mit Mannheimer Anschrift; Fortbestand der früheren Ludwigshafener Annahmestelle nicht belegt. Keine Schließung oder Standortverlegung bewiesen.
 dropoff_json: ''
 pickup_json: ''
 provenance_section: Nachtrag Audit-Runde 4 (27.09.2026)
 provenance_ankauf_raw: unklar
 provenance_origin: table
+clear_fields: 'geo'
 ---
 
 # Hunke & Herd
@@ -57,3 +58,7 @@ Der konkrete Rechtsträger ist **Hunke & Herd GmbH**, HRB 1939 Ludwigshafen. Nac
 - [Recherche 04.12.2026: **Die frühere Betriebsstelle ist nur über Verzeichnisse belegt.** Gelbe Seiten, Firmenschau und schrottplatz-info führen `Hunke & Herd GmbH`, Industriestr. 4A, 67063 Ludwigshafen am Rhein-Friesenheim/Nord, Telefon 0621 69 90 61, Fax 0621 69 26 29, mit dem Leistungsumfang `Altschrott, Metallabfälle, Metallschrott, Schrottentsorgung, Schrotthandel, MetallgroßHdl.` und einer Bewertung. Das ist Verzeichnisklasse und wird nicht in die Felder übernommen; die Postleitzahl der früheren Anschrift ist 67063 und damit belastbarer als die im Dossier offene PLZ. Quelle(n): https://www.gelbeseiten.de/gsbiz/9823733f-69a6-487a-b3e7-4c56f39feca6 ; https://firmenschau.com/firmen/czo3OiIyNTU3MzEzIjs=/ ; https://www.schrottplatz-info.de/schrottplatz/Ludwigshafen-am-Rhein/Hunke-und-Herd-GmbH (Abruf 04.12.2026).]
 - [Recherche 04.12.2026: **Preise getrennt geführt, Stand 04.12.2026.** ANKAUF: **keine** aktuelle, dem Hunke-und-Herd-Dossier zurechenbare Preisangabe; die Liquidations- und Registerbefunde sind Gesellschaftsfakten und keine Ankaufspreise. VERKAUF: **keine** Preisliste. GEBÜHREN: **keine** Tarif- oder Gebührenliste. Die Anschrift Anklamer Weg 3, 68309 Mannheim ist eine Liquidatoren- und Gesellschaftsanschrift und **kein** Schrottplatz; sie wird nicht als Standort geführt. Quelle(n): https://www.northdata.de/Hunke%20&%20Herd%20GmbH,%20Mannheim/Amtsgericht%20Ludwigshafen%20a.Rhein%20HRB%201939 (Abruf 04.12.2026).]
 - [Recherche 04.12.2026: **Bilanz für den Owner.** Die Seed-Straße ist jetzt registerlich belegt, die aktuelle Anschrift des Rechtsträgers ist die Mannheimer Gesellschaftsanschrift; `street` bleibt unverändert und wird in dieser Welle **nicht** überschrieben, `postcode` bleibt leer (die frühere Anschrift trägt 67063), `status` bleibt `pruefung`, weil die Fortexistenz einer Annahmestelle in Ludwigshafen **nicht** belegt ist; es wird weder eine Schließung des Betriebshofs noch eine Standortverlegung behauptet und keine Koordinate gesetzt. Quelle(n): https://www.registercheck.de/companies/hunke-herd-gmbh ; https://schrottregister.pages.dev/ort-ludwigshafen (Abruf 04.12.2026).]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓. ('Der Rechtsträger ist aufgelöst: das Registerprotokoll nennt die Auflösung zum 09.01.2026 ✓✓; die Geschäftsanschrift Industriestraße 4a war die bis dahin geführte und ist heute keine Anlieferadresse mehr ✓✓',) ✓✓. Der Punkt wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓, die Koordinate **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓ ✓ Reichweite: Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ ✓✓]

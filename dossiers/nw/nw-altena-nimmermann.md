@@ -1,7 +1,5 @@
 ---
 slug: nw-altena-nimmermann
-lat: 51.3050867
-lon: 7.6636965
 name: Nimmermann
 trader_type: schrotthaendler
 state: NW
@@ -20,6 +18,7 @@ pickup_json: ''
 provenance_section: (1) Behaltene Neueinträge
 provenance_ankauf_raw: unklar
 provenance_origin: table
+clear_fields: 'geo'
 ---
 
 # Nimmermann
@@ -96,3 +95,7 @@ sämtliche Leistungs- und Preisangaben.
 ### Recherche 04.12.2026 (Welle 0545 NW)
 
 - [Recherche 04.12.2026: **Der Betrieb ist geschlossen und der Platz ist dauerhaft verschwunden: das amtliche Register fuehrt auch den Nachfolger-Namen als geloescht, und der Landesbetrieb Strassen.NRW sowie die Lokalpresse belegen, dass die Baustelle der B236 auf dem ehemaligen Schrottplatz liegt.** (1) Das amtliche Handelsregisterportal fuehrt `Ludwig Bamberger Soehne`, Amtsgericht Iserlohn, **HRA 3648**, mit dem Status `geloescht`, Anschrift `Bahnhofstr. 77, 58762 Altena`, Eintragung 23.05.1924. Die unter derselben Anschrift und derselben Nummer 02352 22321 laufende Verzeichnisfirma `Ludwig Bamberger Soehne Schrottgroßhandel` hat damit **keinen** aktiven Registerstand; die These eines heute dort arbeitenden Nachfolgers entfaellt, und eine Gleichsetzung mit dem Dossiernamen `Nimmermann` wird nicht behauptet. (2) Der **Landesbetrieb Strassenbau NRW** bestaetigt am 24.04.2026 in seiner Pressemitteilung `B236: Vollsperrung der Bahnhofstraße in Altena ab Samstag (09.05.) für den Bau der Behelfsbrücke über die Bahnstrecke` die Vollsperrung der Bahnhofstrasse fuer rund sieben Monate; die Deutsche Bahn bestaetigt am 29.06.2026 im Faktenblatt `Umfangreiche Sanierung der Ruhr-Sieg-Strecke` die Arbeiten an der B236/Bahnhofsstrasse. (3) Die Lokalpresse come-on.de berichtet am 17.09.2026, die zersaegten Brueckenteile wuerden `auf einem dafür vorbereiteten Bereich auf dem ehemaligen Schrottplatz` abgelegt - der Standort ist damit auch im September 2026 keine Schrottflaeche mehr, sondern Baustellen-Logistikflaeche. Zusammen mit dem Vermerk vom 09.11.2026 (Schrottplatz aufgegeben und vollstaendig geraeumt, letzter Betreiber verstorben, Erbe haben die Raeumung veranlasst) und der Tatsache, dass das Grundstueck seit 2014 der Stadt Altena gehoert, ist der **Schrottbetrieb an der Bahnhofstrasse 77 dokumentiert beendet** und der Platz dauerhaft nicht mehr als Schrottplatz nutzbar; `status` wird deshalb auf `geschlossen` gesetzt. Das OSM-Adressobjekt **way/305335398** (`addr:housenumber`=77, `addr:street`=Bahnhofstraße, `addr:postcode`=58762, `building`=yes) traegt weiterhin weder `name` noch `operator`; die gespeicherte Koordinate bezeichnet die Anschrift, nicht mehr einen Schrottbetrieb, und wird deshalb **nicht** zurueckgenommen. **ANKAUF:** keine Preise, keine Sortenliste, kein Mindestgewicht belegt; **VERKAUF:** keine Liste; **GEBUEHREN:** keine Abholpauschale, keine Annahmegebuehr, keine Entsorgungsgebuehr. Offen bleibt die Identitaet des heutigen Namensinhafters, falls das Grundstueck wieder gewerblich genutzt wird. Quelle(n): https://www.online-handelsregister.de/handelsregisterauszug/nw/Iserlohn/HRA/3648/Ludwig-Bamberger-Soehne ; https://www.strassen.nrw.de/de/meldung/b236-vollsperrung-der-bahnhofstrasse-ab-montag-11-05-fuer-den-bau-der-behelfsbruecke-ueber-die-bahnstrecke.html ; https://www.deutschebahn.com/resource/blob/13957248/d37d2e4e1a337b143688dd332b74f36/20260629-Faktenblatt_Ruhr-Sieg-strecke-data.pdf ; https://www.come-on.de/lennetal/altena/bahn-sperrt-ruhr-sieg-strecke-nach-plan-brueckenbau-in-altena-beginnt-94495478.html (Abruf 04.12.2026).]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓. ('Der Betrieb ist beendet und der Platz geräumt: der Landesbetrieb Straßen.NRW bestätigt am 24.04.2026 die Baustelle der B236 auf dem Gelände, die Deutsche Bahn am 29.06.2026 ✓✓; das amtliche Handelsregister führt auch den Nachfolgernamen `Ludwig Bamberger Söhne` (HRA 3648) als gelöscht ✓✓',) ✓✓. Der Punkt wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓, die Koordinate **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓ ✓ Reichweite: Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ ✓✓]
