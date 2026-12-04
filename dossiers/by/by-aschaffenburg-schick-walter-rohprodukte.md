@@ -13,6 +13,7 @@ website: ''
 website_status: unbekannt
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: 'Neu: kept (92, davon Ankauf ja: 9)'
@@ -71,3 +72,7 @@ Die Anschrift Am Welzbach 17, 63741 Aschaffenburg und 06021 88952 sind weiterhin
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Die **Vorwärtssuche** ✓✓ nach **„Moordorferstraße 8, 31535 Neustadt a. Rbg.“** ✓✓ findet **kein** ✓✓ **Objekt** ✓✓ — die **Anschrift** ✓✓ ist **nicht** ✓✓ **auflösbar** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **„Am Welzbach 17“** ✓✓ in **Aschaffenburg** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

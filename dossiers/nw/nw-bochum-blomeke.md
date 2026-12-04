@@ -1,7 +1,5 @@
 ---
 slug: nw-bochum-blomeke
-lat: 51.4873102
-lon: 7.1987467
 name: Blömeke
 trader_type: sonstige
 state: NW
@@ -15,6 +13,7 @@ website: ''
 website_status: ''
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 certifications: ''
@@ -166,3 +165,7 @@ Der Datensatz **Blömeke** passt als Verzeichnislead zu „Blömeke H. Dieter“
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ — das Dossier führt **„Seilfahrt 12“** ✓✓ (PLZ **44809** ✓✓) ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **„Seilfahrt 12“** ✓✓ in **Bochum** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

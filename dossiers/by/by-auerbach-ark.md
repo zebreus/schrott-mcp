@@ -1,7 +1,5 @@
 ---
 slug: by-auerbach-ark
-lat: 49.6819994
-lon: 11.6377474
 name: ARK
 trader_type: sonstige
 state: BY
@@ -15,6 +13,7 @@ website: ''
 website_status: 'unbekannt'
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: 'Neu: nur Verzeichnis-Beleg (lokaleschrottplatz.de, Ankauf unklar)'
@@ -78,3 +77,7 @@ Registerkandidat ARK Schrott und Recycling UG (Amberg HRB 4617), Gegenstand Schr
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Die **Hausnummer** ✓✓ **6** ✓✓ an der **Straße** ✓✓ **„Wellucker Str.“** ✓✓ ist im **Raster** ✓✓ **nicht** ✓✓ **als** ✓✓ **Adressobjekt** ✓✓ **erfasst** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **„Wellucker Str. 6“** ✓✓ in **Auerbach** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

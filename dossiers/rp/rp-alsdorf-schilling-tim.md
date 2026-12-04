@@ -13,6 +13,7 @@ website: ''
 website_status: ''
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: Nachtrag Audit-Runde 2 (27.09.2026)
@@ -65,3 +66,7 @@ Zu „Schilling Tim“ in **Alsdorf, Eifelkreis Bitburg-Prüm (RP)** liegen nur 
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Der **Betrieb** ✓✓ ist **geschlossen** ✓✓ — Google ✓✓ meldet **„Permanently closed“** ✓✓ (letzte **Bewertung** ✓✓ **12.05.2025** ✓✓) ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Schilling Tim“** ✓✓ in **Alsdorf** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

@@ -13,6 +13,7 @@ website: ''
 website_status: ''
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: Nachtrag Audit-Runde 4 (27.09.2026)
@@ -52,3 +53,7 @@ Der bisher ungeklärte Gelbe-Seiten-Websitelink ist aufgelöst: goldankauf-arnol
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Das **Objekt** ✓✓ `node/428171647` ✓✓ trägt die **Hausnummer** ✓✓ **4** ✓✓, aber **nur** ✓✓ **Theaterplatz** ✓✓ — **nicht** ✓✓ die **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Arnold“** ✓✓ in **Mainz** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

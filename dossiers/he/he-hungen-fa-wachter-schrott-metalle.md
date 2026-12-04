@@ -6,8 +6,6 @@ state: HE
 city: Hungen
 street: Weedstr. 22
 postcode: '35410'
-lat: 50.4363828
-lon: 8.8867564
 phone: ''
 email: ''
 opening_hours: ''
@@ -15,6 +13,7 @@ website: ''
 website_status: ''
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 certifications: '["Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Fa. Wächter Schrott-Metalle oder einen Standort an der Weedstraße 22, 35410 Hungen (Abruf 11.11.2026; Namenssuche „Wächter Schrott-Metalle“ und „Wächter Schrott“ in beiden Routen 0 Treffer; Standortabfrage mit 3 km 3 Efb-Treffer, darunter SELIGER GmbH & Co. KG, Am Holzweg 7, 35410 Hungen, ZZEE00100028 / 1, 1,7 km, und WBR Wölfersheimer Bauschutt und Rohstoffverwertung GmbH, Auf dem Hals 2-4, 61200 Wölfersheim-Berstadt, ZZFT01100200 / 1 und / 2, 2,9 km, mit 10 km 21 Treffer; die Adresse Weedstraße 22 kommt im Register nicht vor, kein Treffer nennt Wächter, die Efb- und die AltfahrzeugV-Anerkennung sind freiwillig, ein Register-Nichteintrag ist kein Negativbeweis)", "AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für einen Standort an der Weedstraße 22, 35410 Hungen (Abruf 11.11.2026; Namenssuche in beiden Routen 0 Treffer, Standortabfrage mit 3 km 0 Treffer und mit 10 km 2 Treffer, die fremde Altwagenabholservice Wolfgang Schneider GmbH, Dorn-Assenheimer-Straße 29, 61203 Reichelsheim, ZZET01600232 / 2 und / 3, 9,5 km)"]'
@@ -69,3 +68,7 @@ provenance_origin: table
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Das **Objekt** ✓✓ `way/295283210` ✓✓ trägt die **Hausnummer** ✓✓ **22** ✓✓, aber **nur** ✓✓ **Weedstraße** ✓✓ — **nicht** ✓✓ die **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **„Weedstr. 22“** ✓✓ in **Hungen** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

@@ -13,6 +13,7 @@ website: ''
 website_status: unbekannt
 status: pruefung
 description: 'Der generische Seedname "Schrotthandel Gieessen" ist keinem Betreiber sicher zugeordnet; der Seed fuehrt weder eine Anschrift noch eine Telefonnummer. Das amtliche Fachbetrieberegister fuehrt fuer den generischen Namen keinen Eintrag (Abfrage 05.11.2026 und 07.11.2026); die 3-km-Ortsabfrage um die Schlachthofstrasse in 35398 Gieessen liefert 25 zertifizierte Efb-Betriebe, darunter MP Schneider GmbH, Schlachthofstrasse 38 (Zertifikat ZZFT01100335, SVG Zertifizierungsdienst GmbH, 4 Anlagen, gueltig bis 04.06.2027, HRB 9721 Amtsgericht Gieessen), die Universitaetsstadt Gieessen Stadtreinigungs- und Fuhramt (Schlachthofstrasse 40), ad-acta Datenschutz und Recycling GmbH (Huettenweg 8), Ludwig Kreiling GmbH & Co. KG (Huettenweg 8), Ferrum Recycling GmbH (Margaretenhuette 50) und REMONDIS Mittelhessen GmbH (Lahnstr. 203/220). Drei eigenstaendige Betreiber-Primärquellen sind im Raum Gieessen belegt: MP Schneider GmbH, Michael Schulz (Schrotthandel Giessen, Wettenberg) und Andreas Mueller (Schrott u. Demontage Mueller, 35398 Gieessen); keine dieser Quellen stellt eine Verbindung zum generischen Seed her, Kontaktdaten und Leistungen werden daher nicht uebertragen. Fuer den Seed keine belastbaren Ankauf-, Verkaufs- oder Gebuehrenlisten.'
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: Nachtrag Audit-Runde 2 (27.09.2026)
@@ -61,3 +62,7 @@ Der generische Seedname „Schrotthandel Gießen“ ist keinem Betreiber sicher 
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Gießen“** ✓✓ in **Schrotthandel Gießen** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Schrotthandel Gießen“** ✓✓ in **Gießen** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

@@ -13,6 +13,7 @@ website: ''
 website_status: ''
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 certifications: '["Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Dienstleistung-Habeth (Schrottabholung) oder einen Standort an der Marburger Straße 41, 35390 Gießen (Abruf 11.11.2026; Namenssuche „Habeth“, „Habeth Schrott“ und „Dienstleistung Habeth“ in beiden Routen 0 Treffer; Standortabfrage mit 3 km 18 Efb-Treffer, darunter MP Schneider GmbH, Schlachthofstraße 38, 35398 Gießen, ZZFT01100335 / 1 bis / 4, 1,7 km, die Universitätsstadt Gießen, Schlachthofstraße 40, ZZEE00200316 / 1 und / 2, 1,8 km, und ad-acta Datenschutz und Recycling GmbH, Hüttenweg 8, 35398 Gießen, ZZEE00100103 / 1 bis / 6, 2,8 km, mit 10 km 54 Treffer; die Adresse Marburger Straße 41 kommt im Register nicht vor, kein Treffer nennt Habeth, die Efb- und die AltfahrzeugV-Anerkennung sind freiwillig, ein Register-Nichteintrag ist kein Negativbeweis)", "AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für einen Standort an der Marburger Straße 41, 35390 Gießen (Abruf 11.11.2026; Namenssuche in beiden Routen 0 Treffer, Standortabfrage mit 3 km und mit 10 km 0 Treffer)"]'
@@ -71,3 +72,7 @@ unberührt.
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Das **Objekt** ✓✓ `way/391794529` ✓✓ trägt die **Hausnummer** ✓✓ **5** ✓✓, aber **nur** ✓✓ **Lohweg** ✓✓ — **nicht** ✓✓ die **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Dienstleistung-Habeth (Schrottabholung)“** ✓✓ in **Gießen** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

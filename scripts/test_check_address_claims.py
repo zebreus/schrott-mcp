@@ -191,6 +191,26 @@ class FrontmatterEntscheidung(unittest.TestCase):
                      "- [Recherche 24.11.2026: Der Punkt bleibt unverändert.]")
         self.assertEqual(mod.frontmatter_befund(abschnitt, frontmatter), [])
 
+    def test_kein_standortpunkt_mit_koordinate_ist_ein_befund(self):
+        # "Kein Standortpunkt" heisst: **kein** Punkt darf stehenbleiben.
+        # Traegt das Frontmatter trotzdem eine Koordinate, setzt der Seed
+        # sie wieder (Befund aus der Welle vom 24.11.2026, 22:20).
+        abschnitt = ("### Korrektur 24.11.2026 (Owner, Geokodierung)\n"
+                     "- [Korrektur 24.11.2026: **Kein Standortpunkt** - die Beleglage "
+                     "laesst keinen Standortpunkt zu.]")
+        frontmatter = "slug: test\nlat: 52.5\nlon: 9.7\n"
+        befunde = mod.frontmatter_befund(abschnitt, frontmatter)
+        self.assertEqual(len(befunde), 1)
+        self.assertIn("clear_fields", befunde[0])
+        mit_clear = "slug: test\nlat: 52.5\nlon: 9.7\nclear_fields: 'geo'\n"
+        self.assertEqual(mod.frontmatter_befund(abschnitt, mit_clear), [])
+
+    def test_kein_standortpunkt_ohne_koordinate_ist_gruen(self):
+        abschnitt = ("### Korrektur 24.11.2026 (Owner, Geokodierung)\n"
+                     "- [Korrektur 24.11.2026: **Kein Standortpunkt** - die Beleglage "
+                     "laesst keinen Standortpunkt zu.]")
+        self.assertEqual(mod.frontmatter_befund(abschnitt, "slug: test\n"), [])
+
 
 
 if __name__ == "__main__":

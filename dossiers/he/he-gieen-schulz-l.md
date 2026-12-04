@@ -13,6 +13,7 @@ website: ''
 website_status: ''
 status: pruefung
 description: 'Der Dossier-Name „Schulz L.“ ist weiterhin nicht zuzuordnen. Die Betreiberseite des Schrotthandels Gießen mit Michael Schulz, Mittelmark 18, 35435 Wettenberg, 0641-8778567 und 0172 1596177 nennt inzwischen eine abgeschlossene Fachkunde nach § 9 EfbV und § 5 AbfAEV sowie eine vorliegende Genehmigung nach dem Kreislaufwirtschaftsgesetz; das ist eine Eigenangabe ohne Zertifikatsnummer und ohne Registereintrag, und das amtliche Fachbetrieberegister führt für Michael Schulz oder einen Standort in 35398 Gießen keinen Eintrag. Der 11880-Eintrag nennt eine Gießener Anschrift, die die Betreiberseite nicht bestätigt, und OSM erfasst sie ohne Betriebsbezug. Vorname, Rechtsform und Dossier-Ortszuordnung bleiben offen; Preise sind nicht belegt. Status pruefung.'
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: Nachtrag Audit-Runde 2 (27.09.2026)
@@ -56,3 +57,7 @@ Die Betreiber-Website „Schrotthandel Gießen“ nennt Michael Schulz, Mittelma
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Gießen“** ✓✓ in **Schulz L.** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Schulz L.“** ✓✓ in **Gießen** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

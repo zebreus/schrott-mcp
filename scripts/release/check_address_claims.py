@@ -397,9 +397,20 @@ def frontmatter_befund(abschnitt: str, frontmatter: str) -> list:
                     befunde.append("das Frontmatter traegt %s/%s, die Notiz nennt %s"
                                    % (lat_f, lon_f,
                                       ", ".join("%s/%s" % g for g in genannt)))
-    elif "der Standortpunkt wird entfernt" in abschnitt:
+    elif ("der Standortpunkt wird entfernt" in abschnitt
+          or "der Standortpunkt wird zurückgenommen" in abschnitt):
         if lat and lon and not (clear and "geo" in clear.group(1)):
             befunde.append("die Korrektur-Sektion entfernt den Standortpunkt, "
+                           "das Frontmatter traegt die Koordinate aber ohne "
+                           "clear_fields: geo")
+    elif "kein standortpunkt" in abschnitt.lower():
+        # "Kein Standortpunkt" heisst: **kein** Punkt darf stehenbleiben.
+        # Traegt das Frontmatter trotzdem eine Koordinate, setzt der Seed
+        # sie wieder - der gespeicherte Punkt bliebe stehen, obwohl die
+        # Beleglage keinen traegt (Befund aus der Welle vom 24.11.2026,
+        # 22:20).
+        if lat and lon and not (clear and "geo" in clear.group(1)):
+            befunde.append("die Korrektur-Sektion sagt 'Kein Standortpunkt', "
                            "das Frontmatter traegt die Koordinate aber ohne "
                            "clear_fields: geo")
     return befunde

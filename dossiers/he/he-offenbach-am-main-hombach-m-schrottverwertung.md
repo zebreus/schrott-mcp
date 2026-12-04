@@ -13,6 +13,7 @@ website: ''
 website_status: unbekannt
 status: pruefung
 description: ''
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 certifications: '["Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtlichen Fachbetrieberegister für die Schrottverwertung Hombach M. oder für die Standorte Mühlheimer Straße 181, 63075 Offenbach am Main und Dieselstraße 38, 63071 Offenbach am Main (Abruf 09.11.2026; Route Entsorgungsfachbetriebe: Namenssuche Hombach und Hombach Schrottverwertung mit je 0 Treffern, Route Altfahrzeugverwertung: Namenssuche Hombach und Hombach Schrottverwertung mit je 0 Treffern; Ortsabfrage um beide Verzeichnisanschriften mit 17 und 24 Efb-Zeilen sowie je 1 AltfahrzeugV-Zeile im 3-km-Radius, darunter die Kitsakis GmbH Autoverwertung, Lämmerspieler Weg 151, 63075 Offenbach, ZARS00700012 / 1, sowie mit 152 Efb-Zeilen um Dieselstraße 38 und 154 Efb-Zeilen um Mühlheimer Straße 181 im 10-km-Radius; kein Treffer nennt Hombach, die Efb- und die AltfahrzeugV-Anerkennung sind freiwillig, ein Register-Nichteintrag ist kein Negativbeweis)"]'
@@ -63,3 +64,7 @@ Für „Hombach M. Schrottverwertung“ kursieren widersprüchliche Verzeichnis-
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Der **Betrieb** ✓✓ ist **geschlossen** ✓✓ — Google ✓✓ meldet **„Permanently closed“** ✓✓ (letzte **Bewertung** ✓✓ **02.11.2017** ✓✓) ✓✓, und die **Mühlheimer Str. 181** ✓✓ ist die **jüngere** ✓✓ **Fassung** ✓✓ (BT**-**Eintrag **12.03.2026** ✓✓) ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **keine** ✓✓ **Straße** ✓✓, nur **„Hombach M. Schrottverwertung“** ✓✓ in **Offenbach am Main** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]

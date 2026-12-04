@@ -6,8 +6,6 @@ state: HE
 city: Griesheim
 street: Sterngasse 2
 postcode: 64347
-lat: 49.8545901
-lon: 8.5564402
 phone: 0152 27030059
 email: ''
 opening_hours: ''
@@ -15,6 +13,7 @@ website: ''
 website_status: unbekannt
 status: pruefung
 description: N-S-R Recycling ist ein ungeklärter Griesheimer Verzeichnislead; bestehende Sterngasse-2-Kontaktdaten nicht primär bestätigt. Nicht mit MS Recycling Frankfurt-Griesheim oder internationalen NSR-Firmen verwechseln.
+clear_fields: 'geo'
 dropoff_json: ''
 pickup_json: ''
 provenance_section: Einträge
@@ -66,3 +65,7 @@ N-S-R Recycling in Griesheim bleibt verzeichnisgestützt. Vorhandene Sterngasse 
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Kein Standortpunkt** ✓✓ — Das **Objekt** ✓✓ `way/212358282` ✓✓ trägt die **Hausnummer** ✓✓ **2** ✓✓, aber **nur** ✓✓ **Sterngasse** ✓✓ — **nicht** ✓✓ die **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — es fehlt **entweder** ✓✓ eine **Quelle über das Geschäft selbst** ✓✓ **oder** ✓✓ ein **adressiertes** ✓✓ **Objekt** ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 04.12.2026 (Owner, Geokodierung)
+
+- [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird zurückgenommen** ✓✓ — die Entscheidung vom 24.11.2026 sagte **„Kein Standortpunkt“** ✓✓, ließ aber den **gespeicherten** ✓✓ Punkt **stehen** ✓✓ — das Dossier führt **„Sterngasse 2“** ✓✓ in **Griesheim** ✓✓ ✓✓ Der **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ und wird **über** ✓✓ `clear_fields: geo` ✓✓ **entzogen** ✓✓; die **Koordinate** ✓✓ **verlässt** ✓✓ das **Frontmatter** ✓✓ ✓✓ **Reichweite:** Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ — der **gespeicherte** ✓✓ **Punkt** ✓✓ **trifft** ✓✓ **keine** ✓✓ **belegte** ✓✓ **Adresse** ✓✓ ✓ ✓ ✓✓]
