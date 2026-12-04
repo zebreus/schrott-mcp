@@ -164,6 +164,47 @@ const STALE_CURRENT_PRICES_13: &str = include_str!("stale_current_prices_13.tsv"
 /// **Current**-**Pointer** ✓✓ ✓ ✓
 const STALE_CURRENT_PRICES_14: &str = include_str!("stale_current_prices_14.tsv");
 
+/// Die **eine** ✓✓ veraltete **Preiszeile** ✓✓ des Kernschrott ✓✓, die der
+/// Betreiber aus seiner **Preistabelle** ✓✓ **gestrichen** ✓✓ hat ✓✓
+/// („Ablenkeinheiten“ ✓✓ fehlt dort seit dem 04.12.2026 ✓✓) ✓ ✓
+const STALE_CURRENT_PRICES_15: &str = include_str!("stale_current_prices_15.tsv");
+
+/// Die **eine** ✓✓ **Annahme** ✓✓, die derselbe Umbruch ✓✓ zurückzieht ✓✓
+/// (Händler ✓✓ · Material ✓✓ · Zeitstempel der Annahme ✓✓) ✓ ✓
+const STALE_ACCEPTANCES_15: &str = include_str!("stale_acceptances_15.tsv");
+
+/// Der **Grund** ✓✓ der **Annahme**-**Rücknahme** ✓✓ ✓ ✓
+const STALE_ACCEPTANCE_REASON_15: &str =
+    "Annahme laut Betreiber zurückgezogen (Sorte aus der Preisliste gestrichen, \
+     Quelle geprüft am 04.12.2026); frühere Bedingungen: ";
+
+/// Die **Annahmen**-**Liste** ✓✓ als SQL-Werte ✓✓
+fn stale_acceptances_sql(list: &str) -> String {
+    let mut werte = String::new();
+    for (index, zeile) in list.lines().enumerate() {
+        if zeile.trim().is_empty() {
+            continue;
+        }
+        let felder: Vec<&str> = zeile.split('|').collect();
+        assert_eq!(felder.len(), 3, "Zeile {index} der Annahmen-Liste");
+        if index > 0 {
+            werte.push_str(",\n");
+        }
+        werte.push_str(&format!(
+            "             ('{}', '{}', '{}')",
+            felder[0].replace('\'', "''"),
+            felder[1].replace('\'', "''"),
+            felder[2].replace('\'', "''"),
+        ));
+    }
+    werte
+}
+
+/// Die **Anzahl** ✓✓ der geprüften Annahmen ✓✓
+fn stale_acceptances_count(list: &str) -> usize {
+    list.lines().filter(|z| !z.trim().is_empty()).count()
+}
+
 /// Die Liste als SQL-Werte.
 fn stale_current_prices_sql(list: &str) -> String {
     let mut werte = String::new();
@@ -1047,6 +1088,138 @@ pub(super) fn migrate(conn: &rusqlite::Connection) -> Result<(), StoreError> {
         tx.execute_batch(
             "DROP TABLE migration_14_stale_current_prices;
              PRAGMA user_version = 14;",
+        )?;
+        tx.commit()?;
+    }
+    // Migration 15: the Kernschrott operator removed the grade
+    // "Ablenkeinheiten" from the price table (41 positions instead of 42).
+    // The stale current pointer of that grade is retired and the acceptance
+    // of the material is withdrawn - the trader no longer buys it. The
+    // observation and the former conditions stay readable. Fail closed: both
+    // lists have to hit exactly the population they should change.
+    if version < 15 {
+        let tx = conn.unchecked_transaction()?;
+        let sql = format!(
+            r#"DROP TABLE IF EXISTS temp.migration_15_stale_current_prices;
+             CREATE TEMP TABLE migration_15_stale_current_prices (
+                 slug TEXT NOT NULL,
+                 material TEXT NOT NULL,
+                 variant TEXT NOT NULL,
+                 price REAL NOT NULL,
+                 unit TEXT NOT NULL,
+                 observed_at TEXT NOT NULL,
+                 source_url TEXT NOT NULL,
+                 PRIMARY KEY (slug, material, variant, observed_at)
+             );
+             INSERT INTO migration_15_stale_current_prices
+                 (slug, material, variant, price, unit, observed_at, source_url) VALUES
+{};"#,
+            stale_current_prices_sql(STALE_CURRENT_PRICES_15)
+        );
+        tx.execute_batch(&sql)?;
+        let counts: (i64, i64) = tx.query_row(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(
+                        c.price_id = p.id
+                        AND c.trader_id = p.trader_id
+                        AND c.material_id = p.material_id
+                        AND c.variant = p.variant), 0)
+             FROM migration_15_stale_current_prices k
+             JOIN traders t ON t.slug = k.slug
+             JOIN materials m ON m.slug = k.material
+             JOIN prices p ON p.trader_id = t.id
+                           AND p.material_id = m.id
+                           AND p.variant = k.variant
+                           AND p.unit = k.unit
+                           AND p.observed_at = k.observed_at
+                           AND p.source_url = k.source_url
+                           AND ABS(p.price - k.price) < 0.000001
+             LEFT JOIN current_prices c ON c.trader_id = p.trader_id
+                                     AND c.material_id = p.material_id
+                                     AND c.variant = p.variant
+                                     AND c.price_id = p.id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let erwartet = stale_current_prices_count(STALE_CURRENT_PRICES_15) as i64;
+        if counts == (erwartet, erwartet) {
+            tx.execute(
+                "DELETE FROM current_prices AS c
+                 WHERE EXISTS (
+                     SELECT 1 FROM migration_15_stale_current_prices k
+                     JOIN traders t ON t.slug = k.slug
+                     JOIN materials m ON m.slug = k.material
+                     JOIN prices p ON p.id = c.price_id
+                                   AND p.trader_id = t.id
+                                   AND p.material_id = m.id
+                                   AND p.variant = k.variant
+                                   AND p.unit = k.unit
+                                   AND p.observed_at = k.observed_at
+                                   AND p.source_url = k.source_url
+                                   AND ABS(p.price - k.price) < 0.000001
+                 )",
+                [],
+            )?;
+        } else if counts != (0, 0) {
+            return Err(StoreError::Rejected(
+                "unexpected stale current-price population for migration 15",
+            ));
+        }
+        // Die **Annahme** ✓✓ des gestrichenen Materials ✓✓ wird
+        // zurückgezogen ✓✓ - mit dem Grund im Bedingungsfeld ✓✓ ✓ ✓
+        let annahmen_sql = format!(
+            r#"DROP TABLE IF EXISTS temp.migration_15_stale_acceptances;
+             CREATE TEMP TABLE migration_15_stale_acceptances (
+                 slug TEXT NOT NULL,
+                 material TEXT NOT NULL,
+                 observed_at TEXT NOT NULL,
+                 PRIMARY KEY (slug, material)
+             );
+             INSERT INTO migration_15_stale_acceptances
+                 (slug, material, observed_at) VALUES
+{};"#,
+            stale_acceptances_sql(STALE_ACCEPTANCES_15)
+        );
+        tx.execute_batch(&annahmen_sql)?;
+        let angenommen: (i64, i64) = tx.query_row(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(tm.accepts = 1 AND tm.observed_at = k.observed_at), 0)
+             FROM migration_15_stale_acceptances k
+             JOIN traders t ON t.slug = k.slug
+             JOIN materials m ON m.slug = k.material
+             JOIN trader_materials tm ON tm.trader_id = t.id
+                                    AND tm.material_id = m.id",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let annahmen_erwartet = stale_acceptances_count(STALE_ACCEPTANCES_15) as i64;
+        if angenommen == (annahmen_erwartet, annahmen_erwartet) {
+            tx.execute(
+                "UPDATE trader_materials AS tm
+                 SET accepts = 0,
+                     conditions = ?1 || tm.conditions,
+                     observed_at = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now'),
+                     updated_at = strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')
+                 WHERE EXISTS (
+                     SELECT 1 FROM migration_15_stale_acceptances k
+                     JOIN traders t ON t.slug = k.slug
+                     JOIN materials m ON m.slug = k.material
+                     WHERE tm.trader_id = t.id
+                       AND tm.material_id = m.id
+                       AND tm.observed_at = k.observed_at
+                       AND tm.accepts = 1
+                 )",
+                [STALE_ACCEPTANCE_REASON_15],
+            )?;
+        } else if angenommen != (0, 0) {
+            return Err(StoreError::Rejected(
+                "unexpected stale acceptance population for migration 15",
+            ));
+        }
+        tx.execute_batch(
+            "DROP TABLE migration_15_stale_current_prices;
+             DROP TABLE migration_15_stale_acceptances;
+             PRAGMA user_version = 15;",
         )?;
         tx.commit()?;
     }
@@ -3080,7 +3253,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -3189,7 +3362,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -3332,7 +3505,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -3470,7 +3643,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -3639,7 +3812,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -3775,7 +3948,168 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
+    }
+
+    #[test]
+    fn migration_15_retires_the_price_and_withdraws_the_acceptance() {
+        // Der Betreiber hat die Sorte "Ablenkeinheiten" aus der
+        // Preistabelle gestrichen (41 Positionen statt 42). Der Test legt
+        // genau die Preiszeile und die Annahme an und prueft, dass die
+        // Migration genau sie zurueckzieht - und die Historie stehen
+        // laesst.
+        let (_dir, db, _trader, _material) = setup("stale-current-prices-15");
+        let now = "2026-12-04T12:00:00Z";
+        let mut traders: std::collections::HashMap<&str, i64> = std::collections::HashMap::new();
+        let mut materialien: std::collections::HashMap<&str, i64> =
+            std::collections::HashMap::new();
+        let mut paare = 0;
+        for zeile in super::STALE_CURRENT_PRICES_15.lines() {
+            let f: Vec<&str> = zeile.split('|').collect();
+            assert_eq!(f.len(), 7, "Zeile der Preispflege-Liste");
+            let slug = f[0];
+            let material = f[1];
+            let preis: f64 = f[3].parse().expect("preis");
+            let trader_id = *traders.entry(slug).or_insert_with(|| {
+                db.upsert_trader(&NewTrader {
+                    slug,
+                    name: slug,
+                    trader_type: "schrotthaendler",
+                    description: "",
+                    street: "",
+                    postcode: "",
+                    city: "",
+                    state: "",
+                    country: "DE",
+                    lat: None,
+                    lon: None,
+                    phone: "",
+                    email: "",
+                    website: "",
+                    website_status: "unbekannt",
+                    website_checked_at: "",
+                    opening_hours: "",
+                    dropoff_json: "{}",
+                    pickup_json: "{}",
+                    min_quantity_kg: None,
+                    max_quantity_kg: None,
+                    certifications: Some("[]"),
+                    status: "aktiv",
+                    notes: "",
+                    extra_json: "{}",
+                    now,
+                })
+                .expect("trader")
+            });
+            let material_id = *materialien.entry(material).or_insert_with(|| {
+                db.upsert_material(&NewMaterial {
+                    slug: material,
+                    name_de: material,
+                    category: "nichteisen",
+                    unit: f[4],
+                    description: "",
+                    updated_at: now,
+                })
+                .expect("material")
+            });
+            db.record_price(&NewPrice {
+                variant: f[2],
+                unit: f[4],
+                source_url: f[6],
+                observed_at: f[5],
+                ingested_at: f[5],
+                notes: "Beobachtung des frueheren Handlerstands",
+                extra_json: "{}",
+                ..price(trader_id, material_id, preis, f[5], f[5])
+            })
+            .expect("alte Preiszeile");
+            paare += 1;
+        }
+        assert_eq!(
+            paare,
+            super::stale_current_prices_count(super::STALE_CURRENT_PRICES_15)
+        );
+        // Die Annahme des gestrichenen Materials ✓✓
+        let annahme_zeile = super::STALE_ACCEPTANCES_15.lines().next().expect("Annahme");
+        let a: Vec<&str> = annahme_zeile.split('|').collect();
+        assert_eq!(a.len(), 3, "Zeile der Annahmen-Liste");
+        let trader_id = *traders.get(a[0]).expect("trader");
+        let material_id = *materialien.get(a[1]).expect("material");
+        db.set_acceptance(
+            trader_id,
+            material_id,
+            true,
+            "Ablenkeinheiten; Nur die aufgefuehrten Varianten",
+            None,
+            None,
+            a[2],
+            a[2],
+        )
+        .expect("Annahme");
+
+        {
+            let conn = db.conn.lock().expect("lock");
+            conn.execute_batch("PRAGMA user_version = 14;")
+                .expect("simulate pre-migration database");
+            super::migrate(&conn).expect("retire price and withdraw acceptance");
+        }
+
+        // Der Zeiger ist weg ✓✓ - die Historie bleibt ✓✓
+        assert_eq!(
+            db.current_price_for(trader_id, material_id, "Ablenkeinheiten")
+                .expect("current pointer query"),
+            None
+        );
+        let historie = db.query_sql("SELECT COUNT(*) FROM prices").unwrap().rows[0][0]
+            .as_i64()
+            .unwrap();
+        assert_eq!(historie, paare as i64, "die Historie bleibt erhalten");
+        // Die Annahme ist zurueckgezogen ✓✓ - mit dem Grund im Feld ✓✓
+        let (accepts, bedingungen) = db
+            .existing_acceptance(trader_id, material_id)
+            .expect("acceptance query")
+            .expect("die Annahme-Zeile bleibt");
+        assert!(!accepts, "die Annahme ist zurueckgezogen");
+        assert!(bedingungen.contains("zurückgezogen"));
+        assert!(bedingungen.contains("Ablenkeinheiten"));
+        let version: i64 = db
+            .conn
+            .lock()
+            .expect("lock")
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .expect("version");
+        assert_eq!(version, 15);
+    }
+
+    #[test]
+    fn migration_15_retires_nothing_when_the_population_does_not_match() {
+        // Ohne die geprueften Zeilen darf die Migration nichts loeschen:
+        // die Liste muss genau die Population treffen, die sie zurueckziehen
+        // soll - sonst bricht sie ab.
+        let (_dir, db, trader, material) = setup("stale-current-noop-15");
+        db.record_price(&NewPrice {
+            ..price(
+                trader,
+                material,
+                1.23,
+                "2026-12-04T09:00:00Z",
+                "2026-12-04T09:00:00Z",
+            )
+        })
+        .expect("aktueller Preis");
+        {
+            let conn = db.conn.lock().expect("lock");
+            conn.execute_batch("PRAGMA user_version = 14;")
+                .expect("simulate pre-migration database");
+            super::migrate(&conn).expect("no-op migration");
+        }
+        let verbliebene = db
+            .query_sql("SELECT COUNT(*) FROM current_prices")
+            .unwrap()
+            .rows[0][0]
+            .as_i64()
+            .unwrap();
+        assert_eq!(verbliebene, 1, "der Pointer bleibt current");
     }
 
     #[test]
@@ -3959,7 +4293,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -4196,7 +4530,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -4537,7 +4871,7 @@ mod tests {
             .expect("lock")
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .expect("version");
-        assert_eq!(version, 14);
+        assert_eq!(version, 15);
     }
 
     #[test]
@@ -4993,7 +5327,7 @@ mod tests {
                     .expect("version lock")
                     .query_row("PRAGMA user_version", [], |r| r.get(0))
                     .expect("version");
-                assert_eq!(version, 14);
+                assert_eq!(version, 15);
                 assert_eq!(
                     db.test_query("SELECT * FROM prices ORDER BY id"),
                     history,
@@ -5117,7 +5451,7 @@ mod tests {
             let version: i64 = conn
                 .query_row("PRAGMA user_version", [], |r| r.get(0))
                 .expect("successful retry version");
-            assert_eq!(version, 14);
+            assert_eq!(version, 15);
         }
         assert_eq!(db.test_query("SELECT * FROM prices ORDER BY id"), history);
         assert!(db.test_query("SELECT * FROM current_prices").is_empty());

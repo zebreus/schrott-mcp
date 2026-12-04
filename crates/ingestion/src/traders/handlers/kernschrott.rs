@@ -34,7 +34,6 @@ const DESCRIPTION_OPTIONAL: &[&str] = &[
     "Steckkarten mit Blende und Kühler",
     "Netzteile mit Kabel",
     "Netzteile ohne Kabel",
-    "Ablenkeinheiten",
     "Panzersicherungen",
 ];
 
@@ -77,7 +76,6 @@ const GRADES: &[(&str, &str)] = &[
     ("Laufwerke", "laufwerke"),
     ("Netzteile ohne Kabel", "netzteile"),
     ("CDs", "optische-datentraeger"),
-    ("Ablenkeinheiten", "ablenkeinheiten"),
     ("Panzersicherungen", "panzersicherungen"),
     ("Steckernetzteile", "netzteile"),
     ("Elektrobauteile", "elektrobauteile"),
@@ -372,7 +370,7 @@ fn parse(html: &str) -> Result<HandlerOutcome, IngestError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const LIVE: &str = include_str!("../../../tests/fixtures/kernschrott-elektro-20261008.html");
+    const LIVE: &str = include_str!("../../../tests/fixtures/kernschrott-elektro-20261204.html");
 
     // Mutate a copy only: the fetched fixture is never changed to suit tests.
     fn without_grade(html: &str, grade: &str) -> String {
@@ -387,17 +385,17 @@ mod tests {
     fn blocked_source_mutations() -> Vec<String> {
         vec![
             without_grade(LIVE, "Festplatten"),
-            without_grade(LIVE, "Festplatten").replace("42 Positionen", "41 Positionen"),
+            without_grade(LIVE, "Festplatten").replace("41 Positionen", "40 Positionen"),
             LIVE.replacen("<tr data-c=\"Leiterplatten\" data-s=", "<tr class=\"cat\" data-c=\"Leiterplatten\" data-s=", 1),
             LIVE.replace("<div class=\"ds\">Platine muss vorhanden sein, ansonsten erfolgt kein Ankauf</div>", ""),
             LIVE.replace("<div class=\"ds\">Defekte Notebooks unberaubt, ohne Akku</div>", ""),
             LIVE.replace("<div class=\"ds\">Platine muss vorhanden sein, ansonsten erfolgt kein Ankauf</div>", "<div class=\"renamed-description\">Platine muss vorhanden sein, ansonsten erfolgt kein Ankauf</div>"),
-            without_grade(LIVE, CLASS3).replace("42 Positionen", "41 Positionen"),
+            without_grade(LIVE, CLASS3).replace("41 Positionen", "40 Positionen"),
             LIVE.replace("Platine muss vorhanden sein, ansonsten erfolgt kein Ankauf</div>", "</div>"),
-            LIVE.replace("308,00 €", "Preis auf Anfrage"),
-            LIVE.replace("308,00 €", "ab 308,00 €"),
+            LIVE.replace("275,00 €", "Preis auf Anfrage"),
+            LIVE.replace("275,00 €", "ab 275,00 €"),
             LIVE.replace("Steckkarten mit Blende und Kühler</div>", "Neue Steckkarte</div>"),
-            LIVE.replace("42 Positionen", "41 Positionen"),
+            LIVE.replace("41 Positionen", "40 Positionen"),
             LIVE.replace(RESERVATION, "Die Preise sind verbindlich."),
             LIVE.replace(EXCLUSION, ""),
             LIVE.replace(EXCLUSION, "Wir kaufen auch Gefahrstoffe."),
@@ -498,7 +496,7 @@ mod tests {
                     "Platine muss vorhanden sein, ansonsten erfolgt kein Ankauf",
                     new_condition,
                 )
-                .replace("06.10.2026", "10.10.2026"),
+                .replace("26.11.2026", "30.11.2026"),
         )
         .unwrap();
         super::super::super::record(
@@ -522,7 +520,7 @@ mod tests {
         assert_ne!(after.ingested_at, before.ingested_at);
         assert_eq!(
             after.published_at.as_deref(),
-            Some("2026-10-10T00:00:00+00:00")
+            Some("2026-11-30T00:00:00+00:00")
         );
         assert!(after.notes.contains(new_condition));
         assert!(after.notes.contains(EXCLUSION));
@@ -537,7 +535,7 @@ mod tests {
         let out = parse(LIVE).unwrap();
         assert_eq!(
             out.published_at.as_deref(),
-            Some("2026-10-06T00:00:00+00:00")
+            Some("2026-11-26T00:00:00+00:00")
         );
         assert_eq!(
             (
@@ -545,7 +543,7 @@ mod tests {
                 out.acceptances.len(),
                 out.skipped_labels.len()
             ),
-            (38, 19, 1)
+            (37, 18, 1)
         );
         assert!(out.skipped_labels[0].contains("quarantined"));
         assert_eq!(
@@ -572,7 +570,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             (cpu.material, cpu.price, cpu.unit),
-            ("prozessoren", 308.0, "EUR/kg")
+            ("prozessoren", 275.0, "EUR/kg")
         );
         assert!(cpu.label.contains("Ohne Kühlkörper"));
         assert_eq!(
@@ -619,47 +617,46 @@ mod tests {
                 .map(|p| (p.variant.as_ref(), p.material, p.price))
                 .collect::<Vec<_>>(),
             vec![
-                ("Leiterplatten Kl. 1A", "platinen", 15.0),
-                ("Leiterplatten Kl. 1B", "platinen", 4.0),
-                ("Leiterplatten Kl. 2", "platinen", 8.0),
-                ("Steckkarten", "platinen", 15.0),
-                ("Steckkarten mit Blende", "platinen", 10.0),
-                ("Steckkarten mit Blende und Kühler", "platinen", 6.5),
-                ("Laptopplatinen", "platinen", 15.0),
-                ("IC's", "integrierte-schaltungen", 18.0),
-                ("Handyplatinen", "platinen", 28.0),
-                ("Handys komplett ohne Akku", "handys", 18.0),
-                ("Smartphones komplett ohne Akku", "handys", 5.0),
+                ("Leiterplatten Kl. 1A", "platinen", 12.0),
+                ("Leiterplatten Kl. 1B", "platinen", 3.2),
+                ("Leiterplatten Kl. 2", "platinen", 6.5),
+                ("Steckkarten", "platinen", 12.8),
+                ("Steckkarten mit Blende", "platinen", 9.0),
+                ("Steckkarten mit Blende und Kühler", "platinen", 5.0),
+                ("Laptopplatinen", "platinen", 11.8),
+                ("IC's", "integrierte-schaltungen", 15.0),
+                ("Handyplatinen", "platinen", 25.0),
+                ("Handys komplett ohne Akku", "handys", 14.0),
+                ("Smartphones komplett ohne Akku", "handys", 4.5),
                 (
                     "Prozessor Keramik Intel 286, 386, 486",
                     "prozessoren",
-                    308.0
+                    275.0
                 ),
-                ("Prozessor Keramik Goldcap", "prozessoren", 198.0),
-                ("Prozessor Keramik", "prozessoren", 160.0),
-                ("Prozessor Kunststoff Schwarz", "prozessoren", 110.0),
-                ("Prozessor Keramik mit Aludeckel", "prozessoren", 90.0),
-                ("Prozessor Slot", "prozessoren", 78.0),
-                ("Prozessor Kunststoff", "prozessoren", 60.0),
-                ("Prozessor Kupferkern 90 % Pin", "prozessoren", 10.5),
-                ("Prozessor Kupferkern 50 % Pin", "prozessoren", 9.5),
-                ("Prozessor Kupferkern ohne Pin", "prozessoren", 6.0),
-                ("Arbeitsspeicher Goldkante", "ram", 68.0),
-                ("Arbeitsspeicher Silberkante", "ram", 28.0),
-                ("Arbeitsspeicher Goldkante mit Aluleiste", "ram", 28.0),
+                ("Prozessor Keramik Goldcap", "prozessoren", 175.0),
+                ("Prozessor Keramik", "prozessoren", 130.0),
+                ("Prozessor Kunststoff Schwarz", "prozessoren", 90.0),
+                ("Prozessor Keramik mit Aludeckel", "prozessoren", 75.0),
+                ("Prozessor Slot", "prozessoren", 60.0),
+                ("Prozessor Kunststoff", "prozessoren", 45.0),
+                ("Prozessor Kupferkern 90 % Pin", "prozessoren", 9.0),
+                ("Prozessor Kupferkern 50 % Pin", "prozessoren", 8.0),
+                ("Prozessor Kupferkern ohne Pin", "prozessoren", 4.5),
+                ("Arbeitsspeicher Goldkante", "ram", 55.0),
+                ("Arbeitsspeicher Silberkante", "ram", 20.0),
+                ("Arbeitsspeicher Goldkante mit Aluleiste", "ram", 25.0),
                 ("Computerstecker", "elektronikstecker", 1.5),
-                ("Flachbandkabelstecker", "elektronikstecker", 1.5),
-                ("Laptops, Notebooks", "notebooks", 2.8),
-                ("Festplatten", "festplatten", 2.2),
-                ("Netzteile mit Kabel", "netzteile", 1.1),
-                ("Computer komplett unberaubt", "computer", 0.9),
-                ("Laufwerke", "laufwerke", 0.85),
-                ("Netzteile ohne Kabel", "netzteile", 0.9),
-                ("CDs", "optische-datentraeger", 0.1),
-                ("Ablenkeinheiten", "ablenkeinheiten", 2.8),
-                ("Panzersicherungen", "panzersicherungen", 1.0),
-                ("Steckernetzteile", "netzteile", 0.25),
-                ("Elektrobauteile", "elektrobauteile", 0.2),
+                ("Flachbandkabelstecker", "elektronikstecker", 1.2),
+                ("Laptops, Notebooks", "notebooks", 2.0),
+                ("Festplatten", "festplatten", 1.9),
+                ("Netzteile mit Kabel", "netzteile", 0.9),
+                ("Computer komplett unberaubt", "computer", 0.75),
+                ("Laufwerke", "laufwerke", 0.7),
+                ("Netzteile ohne Kabel", "netzteile", 0.7),
+                ("CDs", "optische-datentraeger", 0.0),
+                ("Panzersicherungen", "panzersicherungen", 0.7),
+                ("Steckernetzteile", "netzteile", 0.1),
+                ("Elektrobauteile", "elektrobauteile", 0.1),
                 ("Lüfter", "luefter", 0.0),
             ]
         );
@@ -679,8 +676,8 @@ mod tests {
 
     #[test]
     fn prices_change_and_new_unknown_grades_are_not_guessed() {
-        let changed = LIVE.replace("308,00 €", "321,50 €")
-            .replace("42 Positionen", "43 Positionen")
+        let changed = LIVE.replace("275,00 €", "321,50 €")
+            .replace("41 Positionen", "42 Positionen")
             .replace("</tbody>", "<tr><td><div class=\"nm\">Neue Steckkarte</div></td><td class=\"pr\">1,00 €</td></tr></tbody>");
         let out = parse(&changed).unwrap();
         assert_eq!(
@@ -700,22 +697,22 @@ mod tests {
             .iter()
             .any(|p| p.variant == "Steckkarten mit Blende und Kühler"));
         assert_eq!(
-            parse(&LIVE.replace("06.10.2026", "09.10.2026"))
+            parse(&LIVE.replace("26.11.2026", "29.10.2026"))
                 .unwrap()
                 .published_at
                 .as_deref(),
-            Some("2026-10-09T00:00:00+00:00")
+            Some("2026-10-29T00:00:00+00:00")
         );
-        assert!(parse(&LIVE.replace("308,00 €", "Preis auf Anfrage")).is_err());
+        assert!(parse(&LIVE.replace("275,00 €", "Preis auf Anfrage")).is_err());
     }
 
     #[test]
     fn date_unit_duplicate_and_amount_guards() {
         assert!(parse(&LIVE.replace("Preis / kg", "Preis / Stück")).is_err());
         assert!(parse(&LIVE.replace("Preis / kg", "Preis / kg oder Stück")).is_err());
-        assert!(parse(&LIVE.replace("06.10.2026", "31.02.2026")).is_err());
-        assert!(parse(&LIVE.replace("06.10.2026", "06.10.+026")).is_err());
-        assert!(parse(&LIVE.replace("Stand:", "Stand: 06.10.2026 Stand:")).is_err());
+        assert!(parse(&LIVE.replace("26.11.2026", "31.02.2026")).is_err());
+        assert!(parse(&LIVE.replace("26.11.2026", "26.11.+026")).is_err());
+        assert!(parse(&LIVE.replace("Stand:", "Stand: 26.11.2026 Stand:")).is_err());
         assert_eq!(
             parse(&LIVE.replace("Stand:", "Aktualisierung:"))
                 .unwrap()
@@ -726,7 +723,7 @@ mod tests {
             parse(&LIVE.replace("Leiterplatten Kl. 1B</div>", "Leiterplatten Kl. 1A</div>"))
                 .is_err()
         );
-        assert!(parse(&LIVE.replace("308,00 €", "ab 308,00 €")).is_err());
+        assert!(parse(&LIVE.replace("275,00 €", "ab 275,00 €")).is_err());
         assert!(parse("<html>no prices</html>").is_err());
         assert!(
             parse(&LIVE.replace("<table class=\"prices\">", "<table class=\"other\">")).is_err()
@@ -802,7 +799,7 @@ mod tests {
                 out.acceptances.len(),
                 out.skipped_labels.len()
             ),
-            (38, 19, 1)
+            (37, 18, 1)
         );
         assert!(out.skipped_labels[0].contains("quarantined"));
         assert!(out.prices.iter().all(|p| p.currency == "EUR"
@@ -848,7 +845,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             (result.recorded, result.accepted, result.skipped.len()),
-            (38, 19, 1)
+            (37, 18, 1)
         );
         assert!(result.canaries.is_empty());
         let tid = public.find_trader_id(SLUG).unwrap().unwrap();
@@ -917,7 +914,7 @@ mod tests {
                 "{material}"
             );
         }
-        let changed = parse(&LIVE.replace("308,00 €", "321,50 €")).unwrap();
+        let changed = parse(&LIVE.replace("275,00 €", "321,50 €")).unwrap();
         super::super::super::record(
             &public,
             &internal,
@@ -932,7 +929,7 @@ mod tests {
             .price_history(tid, mid, "Prozessor Keramik Intel 286, 386, 486", 10)
             .unwrap();
         assert_eq!(history.len(), 2);
-        assert_eq!((history[0].price, history[1].price), (321.5, 308.0));
+        assert_eq!((history[0].price, history[1].price), (321.5, 275.0));
         // A later price record temporarily writes blank implicit acceptances;
         // the explicit aggregates must restore all conditions on every run.
         for acceptance in &out.acceptances {
