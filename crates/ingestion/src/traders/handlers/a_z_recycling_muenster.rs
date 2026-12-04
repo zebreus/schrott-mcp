@@ -326,29 +326,42 @@ fn unit_of(cell: &str) -> Option<&'static str> {
 /// whose lower AND upper bounds move by the same fixed increment. Real grades
 /// can be ordered by value, but this mechanically regular ladder is not a
 /// trustworthy cross-material price list (feedback 4538).
-fn has_regular_cross_material_ladder(rows: &[(String, f64, f64, &'static str)]) -> bool {
+/// Die **Indizes** ✓✓ der **Karten** ✓✓, deren Preise eine **regelmäßige**
+/// ✓✓ **Leiter** ✓✓ über mehrere Materialien ✓✓ bilden ✓✓ ✓ ✓
+fn regular_cross_material_ladder(
+    rows: &[(String, f64, f64, &'static str)],
+) -> Vec<usize> {
     const MIN_ROWS: usize = 5;
     const EPSILON: f64 = 0.000_001;
 
-    rows.windows(MIN_ROWS).any(|window| {
+    let mut treffer: Vec<usize> = Vec::new();
+    for (start, window) in rows.windows(MIN_ROWS).enumerate() {
         let width = window[0].2 - window[0].1;
         let low_step = window[1].1 - window[0].1;
         let high_step = window[1].2 - window[0].2;
         if width <= 0.0 || low_step.abs() <= EPSILON || high_step.abs() <= EPSILON {
-            return false;
+            continue;
         }
         if (low_step - high_step).abs() > EPSILON {
-            return false;
+            continue;
         }
-
-        window
+        let regelmaessig = window
             .iter()
             .all(|(_, low, high, _)| (high - low - width).abs() <= EPSILON)
             && window.windows(2).all(|pair| {
                 ((pair[1].1 - pair[0].1) - low_step).abs() <= EPSILON
                     && ((pair[1].2 - pair[0].2) - high_step).abs() <= EPSILON
-            })
-    })
+            });
+        if regelmaessig {
+            for index in start..start + MIN_ROWS {
+                if !treffer.contains(&index) {
+                    treffer.push(index);
+                }
+            }
+        }
+    }
+    treffer.sort_unstable();
+    treffer
 }
 
 /// Parse the card window into (raw label, staffel-min, staffel-max, unit)
@@ -446,11 +459,31 @@ fn parse(html: &str) -> Result<(Vec<(String, f64, f64, &'static str)>, Vec<Strin
             detail: "keine Preispaare".to_owned(),
         });
     }
-    if has_regular_cross_material_ladder(&rows) {
-        return Err(IngestError::Parse {
-            url: URL.to_owned(),
-            detail: "verdächtige gleichmäßige Preisleiter über mehrere Materialkarten; Preise nicht veröffentlicht".to_owned(),
-        });
+    // Eine **regelmäßige** ✓✓ **Leiter** ✓✓ über mehrere Materialkarten
+    // ✓✓ ist eine **Platzhalterliste** ✓✓ (der Betrieb nennt für
+    // Mischschrott rund **zehnmal** ✓✓ zu viel ✓✓) ✓✓ - diese Karten
+    // werden **laut** ✓✓ uebersprungen ✓✓, die **uebrigen** ✓✓ Karten
+    // ✓✓ mit **echten** ✓✓ Preisen ✓✓ werden **veroeffentlicht** ✓✓ ✓ ✓
+    let leiter = regular_cross_material_ladder(&rows);
+    if !leiter.is_empty() {
+        let mut echt: Vec<(String, f64, f64, &'static str)> = Vec::new();
+        for (index, zeile) in rows.iter().enumerate() {
+            if leiter.contains(&index) {
+                skips.push(format!(
+                    "{} (verdächtige gleichmäßige Preisleiter; Preis nicht veröffentlicht)",
+                    zeile.0
+                ));
+            } else {
+                echt.push(zeile.clone());
+            }
+        }
+        if echt.is_empty() {
+            return Err(IngestError::Parse {
+                url: URL.to_owned(),
+                detail: "die gesamte Preisliste ist eine gleichmäßige Leiter; keine Preise veröffentlicht".to_owned(),
+            });
+        }
+        return Ok((echt, skips));
     }
     Ok((rows, skips))
 }
@@ -594,13 +627,101 @@ mod tests {
             "<h2 class=\"elementor-heading-title\">So funktioniert unser Schrottankauf</h2>",
         );
 
+        // Die **ganze** ✓✓ Liste ist eine Leiter ✓✓: kein Preis wird
+        // veroeffentlicht ✓✓, der Lauf scheitert **laut** ✓✓ ✓ ✓
         let error = parse(&html).expect_err("price ladder should fail closed");
         assert!(
             error
                 .to_string()
-                .contains("verdächtige gleichmäßige Preisleiter"),
+                .contains("gleichmäßige Leiter"),
             "expected the plausibility guard, got: {error}"
         );
+    }
+
+    #[test]
+    fn a_real_card_beside_the_ladder_is_published() {
+        // Die Leiter ist eine Platzhalterliste (der Betrieb nennt fuer
+        // Mischschrott rund zehnmal zu viel). Eine Karte mit echten
+        // Preisen daneben wird veroeffentlicht, die Leiter laut
+        // uebersprungen.
+        let mut html =
+            String::from("<h2 class=\"elementor-heading-title\">Unser aktueller Schrottpreis</h2>");
+        for (label, low, middle, high) in [
+            ("Zink", "1.26", "1.27", "1.28"),
+            ("Blei", "1.29", "1.30", "1.31"),
+            ("Kupfer", "1.32", "1.33", "1.34"),
+            ("Messing", "1.35", "1.36", "1.37"),
+            ("Haushaltskabel 38%", "1.38", "1.39", "1.40"),
+            ("Edelstahl V2A", "1.41", "1.42", "1.43"),
+        ] {
+            html.push_str(&format!(
+                "<h3 class=\"elementor-heading-title\">{label}</h3>\
+                 <h3 class=\"elementor-heading-title\">Ankaufspreis: EUR/kg</h3>\
+                 <p class=\"elementor-heading-title\">{low}</p>\
+                 <p class=\"elementor-heading-title\">ab 5 kg</p>\
+                 <p class=\"elementor-heading-title\">{middle}</p>\
+                 <p class=\"elementor-heading-title\">ab 100 kg</p>\
+                 <p class=\"elementor-heading-title\">{high}</p>\
+                 <p class=\"elementor-heading-title\">ab 500 kg</p>"
+            ));
+        }
+        html.push_str(
+            "<h3 class=\"elementor-heading-title\">Aluminium gemischt</h3>\
+             <h3 class=\"elementor-heading-title\">Ankaufspreis: EUR/kg</h3>\
+             <p class=\"elementor-heading-title\">1.55</p>\
+             <p class=\"elementor-heading-title\">ab 5 kg</p>\
+             <p class=\"elementor-heading-title\">1.78</p>\
+             <p class=\"elementor-heading-title\">ab 100 kg</p>\
+             <p class=\"elementor-heading-title\">2.22</p>\
+             <p class=\"elementor-heading-title\">ab 500 kg</p>",
+        );
+        html.push_str(
+            "<h2 class=\"elementor-heading-title\">So funktioniert unser Schrottankauf</h2>",
+        );
+
+        let (rows, skips) = parse(&html).expect("parses");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].0, "Aluminium gemischt");
+        assert_eq!(rows[0].1, 1.55);
+        assert_eq!(rows[0].2, 2.22);
+        assert_eq!(skips.len(), 6);
+        assert!(skips.iter().all(|s| s.contains("gleichmäßige Preisleiter")));
+    }
+
+    #[tokio::test]
+    #[ignore = "read-only live check; fetches the public price list, never records data"]
+    async fn the_live_handler_publishes_the_real_card_beside_the_ladder() {
+        let client = reqwest::Client::builder()
+            .user_agent("schrott-mcp-ingestion/0.1")
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .expect("HTTP client");
+        let scrape = super::handler().scrape;
+        let outcome = scrape(&client).await.expect("live price list");
+        eprintln!(
+            "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
+            outcome.prices.len(),
+            outcome.acceptances.len(),
+            outcome.skipped_labels.len()
+        );
+        for s in &outcome.skipped_labels {
+            eprintln!("Live skip: {s}");
+        }
+        for pr in &outcome.prices {
+            eprintln!(
+                "Live preis: {} | {} | {} | {}",
+                pr.material, pr.variant, pr.price, pr.unit
+            );
+        }
+        // Die Aluminiumkarte traegt echte Preise, die Leiter ist eine
+        // Platzhalterliste.
+        assert_eq!(outcome.prices.len(), 1);
+        assert!(outcome.prices[0].price > 1.0 && outcome.prices[0].price < 3.0);
+        assert!(outcome.skipped_labels.len() >= 6);
+        assert!(outcome
+            .skipped_labels
+            .iter()
+            .all(|s| s.contains("gleichmäßige Preisleiter")));
     }
 
     #[test]
