@@ -137,18 +137,21 @@ fn parse(html: &str) -> Result<Vec<String>, IngestError> {
 }
 
 /// Bespoke contact extraction. Block 1+2 (THIS impressum only): address
-/// lines sit as bare `<br>` text between `<h4>Angaben gemäß § 5 TMG:</h4>`
-/// and `<h4>Kontakt</h4>` ("Ali Harbi" / firm / street / "13587 Berlin"),
-/// the phone on the "Handy:" line after Kontakt. Block 3 (homepage, own
-/// anchored block): the header `mailto:` — the impressum has no e-mail.
+/// lines sit as bare `<br>` text between the heading "Angaben gemäß § 5 DDG"
+/// (the site rewrote the law reference from TMG to DDG on 04.12.2026) and
+/// the heading "Kontakt" ("Ali Harbi" / firm / street / "13587 Berlin"),
+/// the phone on the "Telefon:" line after Kontakt (it read "Handy:" before
+/// the rewrite). Block 3 (homepage, own anchored block): the header
+/// `mailto:` — the impressum has no e-mail.
 /// Missing impressum anchors → loud error, never guessed.
 fn extract_info(imp: &str, home: &str) -> Result<TraderInfo, IngestError> {
-    let (_, after_tmg) =
-        imp.split_once("Angaben gemäß § 5 TMG:")
-            .ok_or_else(|| IngestError::Parse {
-                url: IMPRESSUM_URL.to_owned(),
-                detail: "TMG-Block fehlt".to_owned(),
-            })?;
+    let (_, after_tmg) = imp
+        .split_once("Angaben gemäß § 5 DDG")
+        .or_else(|| imp.split_once("Angaben gemäß § 5 TMG:"))
+        .ok_or_else(|| IngestError::Parse {
+            url: IMPRESSUM_URL.to_owned(),
+            detail: "DDG-/TMG-Block fehlt".to_owned(),
+        })?;
     let (addr_raw, after_kontakt) =
         after_tmg
             .split_once("Kontakt")
@@ -183,7 +186,11 @@ fn extract_info(imp: &str, home: &str) -> Result<TraderInfo, IngestError> {
     let ls = text_lines(after_kontakt);
     let phone = ls
         .iter()
-        .find_map(|line| line.strip_prefix("Handy:").map(|v| v.trim().to_owned()))
+        .find_map(|line| {
+            line.strip_prefix("Telefon:")
+                .or_else(|| line.strip_prefix("Handy:"))
+                .map(|v| v.trim().to_owned())
+        })
         .unwrap_or_default();
     // Homepage header mailto — its own rule (a phone-style token filter
     // would stop at the first letter). Missing → empty, never fatal: the
@@ -309,6 +316,43 @@ mod tests {
         .is_err());
         assert!(extract_info("<p>Neu hier</p>", HOME).is_err());
         assert!(extract_info("<h4>Angaben gemäß § 5 TMG:</h4><br>X<br>", HOME).is_err());
+    }
+
+    #[tokio::test]
+    #[ignore = "read-only live check; fetches the homepage and the impressum"]
+    async fn live_handler_reads_the_contact_after_the_rewrite() {
+        let client = reqwest::Client::builder()
+            .user_agent("schrott-mcp-ingestion/0.1")
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .expect("HTTP client");
+        let scrape = super::handler().scrape;
+        let outcome = scrape(&client)
+            .await
+            .expect("live homepage and impressum");
+        assert_eq!(outcome.status_code, 200);
+        assert_eq!(outcome.trader_info.street, "Rauchstraße 43");
+        assert_eq!(outcome.trader_info.postcode, "13587");
+        assert_eq!(outcome.trader_info.city, "Berlin");
+        assert_eq!(outcome.trader_info.phone, "01795950837");
+        assert!(outcome.acceptances.len() >= 1);
+    }
+
+    #[test]
+    fn impressum_after_the_ddg_rewrite() {
+        // Die Seite hat am 04.12.2026 "§ 5 TMG" durch "§ 5 DDG" ersetzt und
+        // die Rufnummer von "Handy:" auf "Telefon:" umgestellt ✓✓
+        let imp = "<h1 class=\"text-center\">Impressum</h1>\
+            <h3>Angaben gemäß § 5 DDG</h3>\
+            <br> Ali Harbi<br>Harbi Katalysatoren Recycling<br>Rauchstraße 43<br>13587 Berlin <br><br>\
+            <h3>Kontakt</h3><br>E-Mail: harbi.kats@gmail.com<br>\
+            Telefon: 01795950837<br> <br>Steuernummer 119/331/00637<br> <br>";
+        let info = extract_info(imp, HOME).expect("parses");
+        assert_eq!(info.street, "Rauchstraße 43");
+        assert_eq!(info.postcode, "13587");
+        assert_eq!(info.city, "Berlin");
+        assert_eq!(info.phone, "01795950837");
+        assert_eq!(info.email, "info@harbi-kats.de");
     }
 
     #[test]
