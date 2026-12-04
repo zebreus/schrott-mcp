@@ -138,12 +138,20 @@ class ReleaseDeltaStateTests(unittest.TestCase):
         # Die Geo-Pruefung setzt ein vorhandenes Koordinatenpaar voraus: ein
         # Dossier ohne Koordinaten (lat/lon NULL) kann keine Abweichung
         # erzeugen. Fuer den Geo-Teil wird deshalb ein Slug **mit** Paar
-        # gewaehlt, damit die Pruefung tatsaechlich greift.
+        # gewaehlt, damit die Pruefung tatsaechlich greift. Ein Release,
+        # der ausschliesslich Punkte zuruecknimmt (alle erwarteten Paare
+        # NULL), nimmt den ersten Slug des Scopes.
         geo_slug = next(
             (e["slug"] for e in self.expected
              if e.get("geo") and e["geo"][0] is not None and e["geo"][1] is not None),
             slug,
         )
+        # Das Paar wird auf **konkrete** Werte gesetzt, die vom erwarteten
+        # abweichen. "lat = lat + 0.5" greift nicht, wenn das erwartete
+        # Paar NULL ist - NULL + 0.5 bleibt NULL (Befund aus dem
+        # Vertragstest des Kandidaten 0376c23e).
+        geo_expected = list(next(e["geo"] for e in self.expected if e["slug"] == geo_slug))
+        mutation = (48.5, 10.5) if geo_expected != [48.5, 10.5] else (-1.0, -2.0)
         with closing(VERIFIER.connect(self.path)) as public:
             self.db.execute("UPDATE traders SET notes=notes||' changed' WHERE slug=?", (slug,))
             self.db.commit()
@@ -157,11 +165,13 @@ class ReleaseDeltaStateTests(unittest.TestCase):
                           VERIFIER.verify(public, self.manifest)["failures"])
             self.db.execute("UPDATE traders SET extra_json=? WHERE slug=?",
                             (json.dumps({"seed_hash": self.expected[0]["seed_hash"]}), slug))
-            self.db.execute("UPDATE traders SET lat=lat+0.5 WHERE slug=?", (geo_slug,))
+            self.db.execute("UPDATE traders SET lat=?, lon=? WHERE slug=?",
+                            (mutation[0], mutation[1], geo_slug))
             self.db.commit()
             self.assertIn(f"{geo_slug}: coordinate pair mismatch",
                           VERIFIER.verify(public, self.manifest)["failures"])
-            self.db.execute("UPDATE traders SET lat=NULL, lon=NULL WHERE slug=?", (geo_slug,))
+            self.db.execute("UPDATE traders SET lat=?, lon=? WHERE slug=?",
+                            (geo_expected[0], geo_expected[1], geo_slug))
             self.db.execute("UPDATE traders SET dropoff_json='{\"allowed\": true}' WHERE slug=?", (slug,))
             self.db.commit()
             self.assertIn(f"{slug}: service JSON mismatch",
