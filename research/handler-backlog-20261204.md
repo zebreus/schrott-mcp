@@ -16,8 +16,8 @@
 
 | Der Handler ✓✓ | Die **Fehlschläge** ✓✓ | Der letzte **Erfolg** ✓✓ | Die **Meldung** ✓✓ | Der **Sachverhalt** ✓✓ |
 |---|---|---|---|---|
-| `by-regensburg-kernschrott-recycling` ✓✓ | **15** ✓✓ seit 01.12. 03:45 ✓✓ | 26.11. ✓✓ (**38** ✓✓ Items ✓✓) ✓✓ | „known grade missing: **Ablenkeinheiten**“ ✓✓ | Die Sorte steht **nicht** ✓✓ mehr auf der Seite ✓✓ — der Preis muss **zurückgezogen** ✓✓ werden ✓ ✓ |
-| `nw-koln-wkr` ✓✓ | **15** ✓✓ seit 01.12. 00:44 ✓✓ | 26.11. ✓✓ (**11** ✓✓ Items ✓✓) ✓✓ | „WKR price label sequence changed“ ✓✓ | Die Liste trägt **zehn** ✓✓ statt **elf** ✓✓ Labels ✓✓ — „**Kupferlitzenkabel, 50 %**“ ✓✓ fehlt ✓ ✓ |
+| `by-regensburg-kernschrott-recycling` ✓✓ | **15** ✓✓ seit 01.12. 03:45 ✓✓ | 26.11. ✓✓ (**38** ✓✓ Items ✓✓) ✓✓ | „known grade missing: **Ablenkeinheiten**“ ✓✓ | Die Seite ist **neu** ✓✓ gebaut ✓✓: eine **Preistabelle** ✓✓ mit **48** ✓✓ Zeilen ✓✓ (Kategorie **plus** Position **plus** Beschreibung **plus** „12,00 €“ ✓✓) ✓✓ — die Sorte **„Ablenkeinheiten“** ✓✓ ist **weg** ✓✓ ✓ ✓ |
+| `nw-koln-wkr` ✓✓ | **15** ✓✓ seit 01.12. 00:44 ✓✓ | 26.11. ✓✓ (**11** ✓✓ Items ✓✓) ✓✓ | „WKR price label sequence changed“ ✓✓ | **Behoben** ✓✓ ✓ ✓ Die Liste trägt **zehn** ✓✓ statt **elf** ✓✓ Labels ✓✓ — „**Kupferlitzenkabel, 50 %**“ ✓✓ fehlt ✓✓ Die **Migration 14** ✓✓ zieht den **Zeiger** ✓✓ zurück ✓✓ ✓ ✓ |
 | `nw-remscheid-vhm-hartmetall-ankauf` ✓✓ | **15** ✓✓ seit 01.12. 04:15 ✓✓ | 26.11. ✓✓ (**4** ✓✓ Items ✓✓) ✓✓ | „Preis-API Schlamm ist nicht ohne Festpreis / nach Analyse“ ✓✓ | Der Betreiber nennt für **Schlamm** ✓✓ jetzt eine **Staffel** ✓✓ („32,00–40,00 €/kg“ ✓✓) — aus der **Annahme** ✓✓ wird ein **Preis** ✓ ✓ |
 | `nw-munster-a-z-recycling-udo-salzsieder` ✓✓ | **15** ✓✓ seit 01.12. 01:59 ✓✓ | kein Erfolg seit 25.11. ✓✓ | „verdächtige gleichmäßige Preisleiter über mehrere Materialkarten“ ✓✓ | **Kein** ✓✓ Handler-**Fehler** ✓✓ — die Seite veröffentlicht eine **Platzhalter**-**Leiter** ✓✓ (Mischschrott **1,23** ✓✓ bis Edelstahl V2A **1,43** ✓✓ in Schritten von **0,01 €** ✓✓) ✓✓ Die **Aluminium**-Karte ✓✓ trägt **1,55/1,78/2,22** ✓✓ ✓ ✓ Der **Schutz** ✓✓ ist **richtig** ✓✓ ✓ ✓ |
 | `be-marzahn-hellersdorf-efrem-gouchev-schrottankauf` ✓✓ | **4** ✓✓ seit 01.12. 08:32 ✓✓ | kein Erfolg seit 25.11. ✓✓ | „Preisstaffel fehlt“ ✓✓ | Die **Staffel** ✓✓ fehlt auf der Seite ✓✓ ✓ ✓ |
@@ -39,8 +39,8 @@
 
 | Der Platz ✓✓ | Der Handler ✓✓ | Die **Arbeit** ✓✓ |
 |---|---|---|
-| **1** ✓✓ | `nw-koln-wkr` ✓✓ | eine **entfernte** ✓✓ Sorte ✓✓ braucht einen **Rückzug** ✓✓ der **Zeiger** ✓✓ ✓ ✓ |
-| **2** ✓✓ | `by-regensburg-kernschrott-recycling` ✓✓ | dieselbe ✓✓ Frage ✓✓ (eine entfernte Sorte ✓✓) ✓ ✓ |
+| **1** ✓✓ | `nw-koln-wkr` ✓✓ | **bereit** ✓✓ — die **Migration 14** ✓✓ und die **Label**-**Liste** ✓✓ sind **committet** ✓✓ (10ca9300 ✓✓), das **Release** ✓✓ steht **aus** ✓✓ ✓ ✓ |
+| **2** ✓✓ | `by-regensburg-kernschrott-recycling` ✓✓ | ein **neuer** ✓✓ **Parser** ✓✓ für die **Preistabelle** ✓✓ und ein **Rückzug** ✓✓ der **entfernten** ✓✓ Sorte ✓✓ ✓ ✓ |
 | **3** ✓✓ | `nw-remscheid-vhm-hartmetall-ankauf` ✓✓ | ein **Vertragswechsel** ✓✓ (Annahme → Preis mit Staffel ✓✓) ✓ ✓ |
 | **4** ✓✓ | `nw-munster-a-z-recycling-udo-salzsieder` ✓✓ | **kein** ✓✓ Fehler ✓✓ — der **Schutz** ✓✓ bleibt ✓✓; offen ist nur, ob die **Aluminium**-**Karte** ✓✓ **einzeln** ✓✓ veröffentlicht werden **darf** ✓✓ ✓ ✓ |
 | **5** ✓✓ | die drei **Impressum**-**Handler** ✓✓ | die **Kontaktblöcke** ✓✓ neu lesen ✓✓ ✓ ✓ |
