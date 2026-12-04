@@ -1,9 +1,15 @@
-//! WKR GmbH (Köln-Longerich/Rodenkirchen/Niehl): `/preise/` renders eleven
+//! WKR GmbH (Köln-Longerich/Rodenkirchen/Niehl): `/preise/` renders ten
 //! counter modules with zero placeholders; its first-party page-layout JS
 //! carries and animates the displayed price values. Read that linked asset
 //! without executing it, bind settings to each module ID, exact label and
 //! unit, and fail closed on source drift. The page states prices apply from
 //! 50 kg per grade but gives no quote date, so `published_at` stays `None`.
+//!
+//! The label list is the reviewed scope: on 04.12.2026 the operator
+//! removed "Kupferlitzenkabel, 50%" from the list, so the module count
+//! fell from eleven to ten and the price of that grade is no longer
+//! published. The stale current pointer of the removed grade is retired by
+//! the store's migration 14; its observation stays in the history.
 
 use std::collections::{HashMap, HashSet};
 
@@ -25,7 +31,7 @@ const LAYOUT_SCRIPT_PATH: &str = "/wp-content/uploads/bb-plugin/cache/240-layout
 const LAYOUT_SCRIPT_PREFIX: &str =
     "https://www.wkr-schrott.de/wp-content/uploads/bb-plugin/cache/240-layout.js?ver=";
 
-const PRICE_LABELS: [&str; 11] = [
+const PRICE_LABELS: [&str; 10] = [
     "Alu Geschirr 10%",
     "V2A",
     "V4A",
@@ -35,7 +41,6 @@ const PRICE_LABELS: [&str; 11] = [
     "Kupferschwer",
     "Kupferkabel 40% ohne Stecker",
     "Kupferschälkabel, 50%",
-    "Kupferlitzenkabel, 50%",
     "Messing",
 ];
 
@@ -642,7 +647,7 @@ fn strip_fragment(s: &str) -> String {
 mod tests {
     use super::{extract_info, grade_for, parse, parse_js_prices};
 
-    const MODULES: [(&str, &str, &str); 11] = [
+    const MODULES: [(&str, &str, &str); 10] = [
         ("61a5eb4e45517", "Alu Geschirr 10%", "kg"),
         ("61a5e85f9b4c5", "V2A", "kg"),
         ("61a5e8825d698", "V4A", "kg"),
@@ -652,7 +657,6 @@ mod tests {
         ("61a5ea6ebb614", "Kupferschwer", "kg"),
         ("61a5eac7d949f", "Kupferkabel 40% ohne Stecker", "kg"),
         ("61a5eaea336a4", "Kupferschälkabel, 50%", "kg"),
-        ("61a5eb07ed714", "Kupferlitzenkabel, 50%", "kg"),
         ("61a5eb38b92be", "Messing", "kg"),
     ];
 
@@ -667,7 +671,6 @@ mod tests {
         "new UABBNumber({id:'61a5ea6ebb614',layout:'default',type:'standard',number:9.50,numberFormat:'none',locale:'de_DE',max:9.50});",
         "new UABBNumber({id:'61a5eac7d949f',layout:'default',type:'standard',number:3.80,numberFormat:'none',locale:'de_DE',max:3.80});",
         "new UABBNumber({id:'61a5eaea336a4',layout:'default',type:'standard',number:4.60,numberFormat:'none',locale:'de_DE',max:4.60});",
-        "new UABBNumber({id:'61a5eb07ed714',layout:'default',type:'standard',number:4.10,numberFormat:'none',locale:'de_DE',max:4.10});",
         "new UABBNumber({id:'61a5eb38b92be',layout:'default',type:'standard',number:5.70,numberFormat:'none',locale:'de_DE',max:5.70});",
         "new UABBNumber({id:'61a5eb4e45517',layout:'default',type:'standard',number:1.20,max:1.20});"
     );
@@ -711,7 +714,6 @@ mod tests {
                 ("Kupferschwer", 9.50, "EUR/kg"),
                 ("Kupferkabel 40% ohne Stecker", 3.80, "EUR/kg"),
                 ("Kupferschälkabel, 50%", 4.60, "EUR/kg"),
-                ("Kupferlitzenkabel, 50%", 4.10, "EUR/kg"),
                 ("Messing", 5.70, "EUR/kg"),
             ]
         );
@@ -768,8 +770,8 @@ mod tests {
             .expect("HTTP client");
         let scrape = super::handler().scrape;
         let outcome = scrape(&client).await.expect("live WKR scrape");
-        assert_eq!(outcome.prices.len(), 11);
-        assert_eq!(outcome.acceptances.len(), 11);
+        assert_eq!(outcome.prices.len(), 10);
+        assert_eq!(outcome.acceptances.len(), 10);
         assert!(outcome.skipped_labels.is_empty());
         assert!(outcome.published_at.is_none());
         assert!(outcome.skip_price_acceptances);
@@ -788,10 +790,10 @@ mod tests {
     fn static_counter_markup_yields_reviewed_price_labels() {
         let html = client_price_html();
         let labels = parse(&html).expect("parses");
-        assert_eq!(labels.len(), 11);
+        assert_eq!(labels.len(), 10);
         assert_eq!(labels[0], "Alu Geschirr 10%");
         assert_eq!(labels[4], "Mischschrott");
-        assert_eq!(labels[10], "Messing");
+        assert_eq!(labels[9], "Messing");
         // Redesign or missing published conditions fail loudly.
         assert!(parse("<div>Redesign ohne Block</div>").is_err());
         assert!(parse(&html.replace("ab 50 kg je Sorte", "ab 25 kg je Sorte")).is_err());
@@ -824,6 +826,9 @@ mod tests {
             grade_for("Kupferschälkabel, 50%"),
             Some(vec![("kabel-kupfer", "Schälkabel 50%")])
         );
+        // Die Zuordnung des Litzenkabels bleibt erhalten - die Seite traegt
+        // die Sorte seit dem 04.12.2026 nicht mehr, die Zuordnung selbst
+        // ist aber keine Behauptung ueber die Seite.
         assert_eq!(
             grade_for("Kupferlitzenkabel, 50%"),
             Some(vec![("kabel-kupfer", "Litzenkabel 50%")])

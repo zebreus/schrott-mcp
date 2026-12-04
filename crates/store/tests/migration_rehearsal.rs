@@ -34,6 +34,9 @@ const STALE_CURRENT_PRICES_12: &str = include_str!("../src/public/stale_current_
 /// The reviewed list of the stale current prices of 24.11.2026 (migration 13).
 const STALE_CURRENT_PRICES_13: &str = include_str!("../src/public/stale_current_prices_13.tsv");
 
+/// The reviewed list of the stale current price of 04.12.2026 (migration 14).
+const STALE_CURRENT_PRICES_14: &str = include_str!("../src/public/stale_current_prices_14.tsv");
+
 fn paare() -> usize {
     STALE_CURRENT_PRICES
         .lines()
@@ -44,6 +47,10 @@ fn paare() -> usize {
             .filter(|zeile| !zeile.trim().is_empty())
             .count()
         + STALE_CURRENT_PRICES_13
+            .lines()
+            .filter(|zeile| !zeile.trim().is_empty())
+            .count()
+        + STALE_CURRENT_PRICES_14
             .lines()
             .filter(|zeile| !zeile.trim().is_empty())
             .count()
