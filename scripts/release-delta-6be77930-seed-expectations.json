@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "6be779303394c03596c0e74259573f63ef735478",
+  "release_tree": "b108f23e9300e987dfa4dc68878be6e127d93959",
+  "rehearsal_manifest_sha256": "a8696a0cec56134fc1995f2b1b6bcec6b1c6b9aa223e44af96fc8588ceff776a",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "nw-munster-a-z-recycling-udo-salzsieder"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-6be77930. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "nw-munster-a-z-recycling-udo-salzsieder",
+      "values": {
+        "name": "A-Z Recycling (Udo Salzsieder)",
+        "city": "Münster",
+        "street": "Coermühle 4a",
+        "postcode": "48157",
+        "phone": "0251 277098 / 0172 5219649",
+        "email": "udo-salzsieder@web.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://schrottplatz-münster.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "b3f3c7310f651790ac35f3403db3b4a2b24c7b02e5845ecfc3eec1857d5a8b38",
+      "seed_hash": "3719f0bdca6627d7",
+      "geo": [
+        52.0043467,
+        7.6172354
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
