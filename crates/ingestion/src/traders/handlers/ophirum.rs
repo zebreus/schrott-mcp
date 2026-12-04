@@ -3,21 +3,29 @@
 //! Ankaufseite, Kontaktblöcke gleicher Bauart).
 //!
 //! Preisquelle für alle drei Filialen ist die zentrale Goldankaufseite
-//! (`PRICE_URL`): sechs `div.price-box-wrapper`-Karten ("333
-//! Goldlegierung" … "999 Goldlegierung" mit `h4.realtime-price` wie
-//! "32,41 € pro Gramm") zwischen der Überschrift "Unsere aktuellen
-//! Legierungspreise" und dem `further-services`-Teaserblock, plus
-//! `<div class="date">Stand: 28.09.2026 …</div>` als Seitendatum. Die
-//! Filialseiten (`/filialen/…`) zeigen Shop-Verkaufspreise je Stück
-//! (Division durchs Gewicht wäre verbotene Umrechnung) und tragen daher
-//! keine Ankaufpreise bei — sie liefern nur den Kontakt je Filiale.
+//! (`PRICE_URL`): der **Altgoldrechner** ✓✓ (`form.purchaseoverview-calculator`
+//! ✓✓) mit seinem **Goldblock** ✓✓ (`div#oldgold-metal-au` ✓✓) und dessen
+//! **sechs** ✓✓ Zeilen ✓✓ (`div.purchaseoverview-calculator-row` ✓✓): je
+//! Zeile das **Label** ✓✓ („333 Goldlegierung“ ✓✓) und der **sichtbare**
+//! ✓✓ Preis ✓✓ („8 Karat · 30,82 € pro Gramm“ ✓✓) ✓ ✓ Das `data-price`
+//! -**Attribut** ✓✓ des Eingabefeldes ✓✓ muss **denselben** ✓✓ Wert nennen
+//! ✓✓ — sonst fällt der Lauf **laut** ✓✓ ✓ ✓
+//! Der **Silberblock** ✓✓ (`div#oldgold-metal-ag` ✓✓) ist ein
+//! **Bootstrap**-**Collapse** ✓✓ (erst **nach** ✓✓ Klick sichtbar ✓✓) —
+//! seine Preise stehen **nicht** ✓✓ sichtbar ✓✓ auf der Seite ✓✓ und
+//! bleiben deshalb **außen** ✓✓ vor ✓ ✓
+//! Das Seitendatum ✓✓ (`<time>` ✓✓ neben „Stand: “ ✓✓) → Outcome-`published_at`
+//! ✓✓; ohne Datum → `None` ✓ ✓ Die Filialseiten (`/filialen/…`) zeigen
+//! Shop-Verkaufspreise je Stück (Division durchs Gewicht wäre verbotene
+//! Umrechnung) und tragen daher keine Ankaufpreise bei — sie liefern nur
+//! den Kontakt je Filiale ✓ ✓
 //!
 //! Katalogeinheit für `gold` ist EUR/g (keine Umrechnung irgendwo);
 //! der Feingehalt fährt in der Variante ("333 Goldlegierung" →
 //! `gold`/`333`). `0,00 €`-Karten (kein Ankauf) skippen laut.
 //! Das Seitendatum → Outcome-`published_at`; ohne Datum → `None`.
 
-use scraper::{Html, Selector};
+use scraper::{ElementRef, Html, Selector};
 
 use super::super::{
     fetch_text, parse_de_date, parse_eur, Handler, HandlerOutcome, Schedule, ScrapedPrice,
@@ -186,53 +194,98 @@ fn fineness(l: &str) -> &'static str {
     ""
 }
 
-/// Sechs Legierungskarten im Fenster zwischen der Listenüberschrift und
-/// dem Teaserblock. Gibt (Zeilen, Skips) mit (Label, Preis, Einheit);
-/// `0,00 €` (kein Ankauf) skippt laut. Null Karten → `Err` (ein
-/// Redesign darf nie wie Erfolg aussehen).
+/// Die **sechs** ✓✓ geprüften Goldlegierungen ✓✓ des Rechners ✓✓ (live
+/// 04.12.2026 ✓✓) ✓ ✓ Eine **andere** ✓✓ Menge ✓✓ oder ein **anderes**
+/// ✓✓ Label ✓✓ ist ein **Redesign** ✓✓ und **kein** ✓✓ Erfolg ✓✓ ✓ ✓
+const BEPRUEFTE_LEGIERUNGEN: [&str; 6] = [
+    "333 Goldlegierung",
+    "585 Goldlegierung",
+    "750 Goldlegierung",
+    "900 Goldlegierung",
+    "916 Goldlegierung",
+    "999 Goldlegierung",
+];
+
+/// Die **sechs** ✓✓ Legierungszeilen ✓✓ des **Goldblocks** ✓✓ des
+/// Altgoldrechners ✓✓ ✓ ✓ Gibt (Zeilen, Skips) mit (Label, Preis, Einheit)
+/// ✓✓; `0,00 €` ✓✓ (kein Ankauf) ✓✓ skippt **laut** ✓✓ ✓ ✓
+/// **Keine** ✓✓ Zeile ✓✓ ist ein **Fehler** ✓✓ ✓ ✓ (ein Redesign darf nie
+/// wie Erfolg aussehen ✓✓) ✓ ✓
+/// Der **sichtbare** ✓✓ Preis ✓✓ muss **denselben** ✓✓ Wert nennen wie das
+/// `data-price`-**Attribut** ✓✓ des Eingabefeldes ✓✓ — eine **Abweichung**
+/// ✓✓ ist ein **Fehler** ✓✓, keine Wahl ✓ ✓
 fn parse(html: &str) -> Result<(Vec<(String, f64, &'static str)>, Vec<String>), IngestError> {
-    let start = html
-        .find("Unsere aktuellen Legierungspreise")
-        .ok_or_else(|| IngestError::Parse {
-            url: PRICE_URL.to_owned(),
-            detail: "Legierungspreise: Listen-Anker fehlt".to_owned(),
-        })?;
-    let tail = &html[start..];
-    let end = tail
-        .find("further-services")
-        .ok_or_else(|| IngestError::Parse {
-            url: PRICE_URL.to_owned(),
-            detail: "Legierungspreise: Ende-Anker fehlt".to_owned(),
-        })?;
-    let window = &tail[..end];
-    let frag = Html::parse_fragment(&format!("<div>{window}</div>"));
-    let box_sel = Selector::parse("div.price-box-wrapper").expect("valid selector");
-    let title_sel = Selector::parse("h3").expect("valid selector");
-    let price_sel = Selector::parse("h4.realtime-price").expect("valid selector");
+    let doc = Html::parse_document(html);
+    let form_sel = Selector::parse("form.purchaseoverview-calculator").expect("valid selector");
+    let gold_sel = Selector::parse("div#oldgold-metal-au").expect("valid selector");
+    let row_sel = Selector::parse("div.purchaseoverview-calculator-row").expect("valid selector");
+    let label_sel = Selector::parse("label").expect("valid selector");
+    let quote_sel = Selector::parse("label span").expect("valid selector");
+    let input_sel = Selector::parse("input[data-price]").expect("valid selector");
+    let fehler = |detail: String| IngestError::Parse {
+        url: PRICE_URL.to_owned(),
+        detail,
+    };
+
+    let form = doc
+        .select(&form_sel)
+        .next()
+        .ok_or_else(|| fehler("Legierungspreise: Rechner-Anker fehlt".to_owned()))?;
+    let gold = form
+        .select(&gold_sel)
+        .next()
+        .ok_or_else(|| fehler("Legierungspreise: Goldblock fehlt".to_owned()))?;
+    let karten: Vec<_> = gold.select(&row_sel).collect();
+    if karten.len() != BEPRUEFTE_LEGIERUNGEN.len() {
+        return Err(fehler(format!(
+            "Legierungspreise: {} statt {} Legierungszeilen",
+            karten.len(),
+            BEPRUEFTE_LEGIERUNGEN.len()
+        )));
+    }
     let mut rows = Vec::new();
     let mut skips = Vec::new();
-    for card in frag.select(&box_sel) {
-        let label = card
-            .select(&title_sel)
-            .next()
-            .map(|el| el.text().collect::<String>())
-            .unwrap_or_default()
+    for karte in &karten {
+        let Some(label_el) = karte.select(&label_sel).next() else {
+            skips.push("(Preiszeile ohne Label)".to_owned());
+            continue;
+        };
+        // Das **Label** ✓✓ ist der Text **ohne** ✓✓ den Preisspan ✓✓
+        // („333 Goldlegierung“ ✓✓) ✓ ✓
+        let mut teile: Vec<String> = Vec::new();
+        for node in label_el.children() {
+            if let Some(child) = ElementRef::wrap(node) {
+                if child.value().name() == "span" {
+                    continue;
+                }
+                teile.push(child.text().collect::<String>());
+            } else if let Some(text) = node.value().as_text() {
+                teile.push(text.text.to_string());
+            }
+        }
+        let label = teile
+            .join(" ")
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
         if label.is_empty() || label.len() > 120 {
-            skips.push("(Preiskarte ohne Titel)".to_owned());
+            skips.push("(Preiszeile ohne Label)".to_owned());
             continue;
         }
-        let quote = card
-            .select(&price_sel)
+        if !BEPRUEFTE_LEGIERUNGEN.contains(&label.as_str()) {
+            return Err(fehler(format!(
+                "Legierungspreise: ungeprüfte Legierung '{label}'"
+            )));
+        }
+        let quote = karte
+            .select(&quote_sel)
             .next()
             .map(|el| el.text().collect::<String>())
             .unwrap_or_default();
-        // `&nbsp;` normalisieren (`"pro Gramm"` enthält sonst kein
-        // `"pro gramm"` und jede Karte skippte fälschlich die Einheit).
+        // `&nbsp;` normalisieren (`"pro Gramm"` enthält sonst kein
+        // `"pro gramm"` und jede Zeile skippte fälschlich die Einheit).
         let quote_norm = quote.split_whitespace().collect::<Vec<_>>().join(" ");
-        let Some(price) = parse_eur(&quote_norm) else {
+        let Some(price) = preis_vor_euro(&quote_norm) else {
             skips.push(format!("{label} (Preis unverständlich: {})", quote.trim()));
             continue;
         };
@@ -249,18 +302,37 @@ fn parse(html: &str) -> Result<(Vec<(String, f64, &'static str)>, Vec<String>), 
             ));
             continue;
         };
+        // Das **Maschinen**-**Attribut** ✓✓ muss **denselben** ✓✓ Wert nennen
+        // ✓✓ — eine Abweichung ist ein Fehler, keine Wahl ✓ ✓
+        let Some(raw) = karte
+            .select(&input_sel)
+            .next()
+            .and_then(|el| el.value().attr("data-price"))
+            .map(|value| value.to_owned())
+        else {
+            return Err(fehler(format!(
+                "Legierungspreise: data-price fehlt ({label})"
+            )));
+        };
+        let Ok(value) = raw.trim().parse::<f64>() else {
+            return Err(fehler(format!(
+                "Legierungspreise: data-price unlesbar ({label})"
+            )));
+        };
+        if !value.is_finite() || (value - price).abs() > 0.005 {
+            return Err(fehler(format!(
+                "Legierungspreise: sichtbarer Preis und data-price weichen ab ({label})"
+            )));
+        }
         rows.push((label, price, unit));
     }
     if rows.is_empty() {
-        return Err(IngestError::Parse {
-            url: PRICE_URL.to_owned(),
-            detail: "Legierungspreise: keine Preiskarten".to_owned(),
-        });
+        return Err(fehler("Legierungspreise: keine Preise".to_owned()));
     }
     Ok((rows, skips))
 }
 
-/// Bespoke Unit-Matcher DIESER Karten (live: "32,41 € pro Gramm").
+/// Bespoke Unit-Matcher DIESER Zeilen (live: "30,82 € pro Gramm").
 /// Nur g existiert hier — alles andere skippt laut am Call-Site.
 fn unit_of(cell: &str) -> Option<&'static str> {
     let lower = cell.to_lowercase();
@@ -271,9 +343,29 @@ fn unit_of(cell: &str) -> Option<&'static str> {
     }
 }
 
-/// Seitendatum aus `<div class="date">Stand: 28.09.2026 …</div>` →
-/// RFC 3339 (Mitternacht UTC) via `parse_de_date`. Kein Datum → `None`
-/// (Alter = `observed_at`); ein Datum scheitert hier nie den Step.
+/// Der **Preis** ✓✓ ist die Zahl **unmittelbar vor** ✓✓ dem Eurozeichen ✓✓
+/// — im Rechner steht **davor** ✓✓ die **Karat**-**Angabe** ✓✓ („8 Karat ·
+/// 30,82 € pro Gramm“ ✓✓) ✓ ✓ Die erste Zahl des Textes wäre die
+/// Karatangabe ✓✓ und **kein** ✓✓ Preis ✓✓ ✓ ✓
+fn preis_vor_euro(text: &str) -> Option<f64> {
+    let at = text.find("€")?;
+    let kopf = &text[..at];
+    let token: String = kopf
+        .chars()
+        .rev()
+        .skip_while(|c| !c.is_ascii_digit() && *c != ',' && *c != '.')
+        .take_while(|c| c.is_ascii_digit() || *c == ',' || *c == '.')
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    parse_eur(token.trim_matches(['.', ',']))
+}
+
+/// Seitendatum aus dem **Stand**-**Satz** ✓✓ des Rechners ✓✓ („Stand:
+/// 04.12.2026 18:01:22 Uhr“ ✓✓) → RFC 3339 (Mitternacht UTC) via
+/// `parse_de_date` ✓ ✓ Kein Datum → `None` ✓✓ (Alter = `observed_at` ✓✓);
+/// ein Datum scheitert hier **nie** ✓✓ den Step ✓✓ ✓ ✓
 fn published_at_of(html: &str) -> Option<String> {
     let at = html.find("Stand:")?;
     let tail = &html[at + "Stand:".len()..];
@@ -383,68 +475,138 @@ fn extract_info(html: &str, street_guard: &str, info_url: &str) -> Result<Trader
 mod tests {
     use super::{extract_info, fineness, grade_for, parse, published_at_of, unit_of};
 
-    // Realer Live-Ausschnitt der Goldankaufseite (Karten-Bauart h3 +
-    // dimension + h4.realtime-price, Stand-Datum, Teaser-Terminator),
-    // auf alle sechs Legierungen bestückt, Preise = Stand 28.09.2026.
-    const FIXTURE: &str = "Unsere aktuellen Legierungspreise</h2></div></div>\
-        <div class=\"col-12 col-md-4 col-lg-3\"><div class=\"goldprice-realtime\">\
-        <div class=\"price-box-wrapper\"><h3 class=\"h3 text-uppercase\">333 Goldlegierung</h3>\
-        <div class=\"dimension\">333/1000</div><div class=\"mobile-wrapper\">\
-        <h4 class=\"h4 realtime-price text-uppercase\">32,41&nbsp;€&nbsp;\
-        <span style=\"font-size:14px\">pro&nbsp;Gramm</span></h4></div></div></div></div>\
-        <div class=\"col-12 col-md-4 col-lg-3\"><div class=\"goldprice-realtime\">\
-        <div class=\"price-box-wrapper\"><h3 class=\"h3 text-uppercase\">585 Goldlegierung</h3>\
-        <div class=\"dimension\">585/1000</div><div class=\"mobile-wrapper\">\
-        <h4 class=\"h4 realtime-price text-uppercase\">56,88&nbsp;€&nbsp;\
-        <span style=\"font-size:14px\">pro&nbsp;Gramm</span></h4></div></div></div></div>\
-        <div class=\"col-12 col-md-4 col-lg-3\"><div class=\"goldprice-realtime\">\
-        <div class=\"price-box-wrapper\"><h3 class=\"h3 text-uppercase\">750 Goldlegierung</h3>\
-        <div class=\"dimension\">750/1000</div><div class=\"mobile-wrapper\">\
-        <h4 class=\"h4 realtime-price text-uppercase\">72,92&nbsp;€&nbsp;\
-        <span style=\"font-size:14px\">pro&nbsp;Gramm</span></h4></div></div></div></div>\
-        <div class=\"col-12 col-md-4 col-lg-3\"><div class=\"goldprice-realtime\">\
-        <div class=\"price-box-wrapper\"><h3 class=\"h3 text-uppercase\">900 Goldlegierung</h3>\
-        <div class=\"dimension\">900/1000</div><div class=\"mobile-wrapper\">\
-        <h4 class=\"h4 realtime-price text-uppercase\">89,65&nbsp;€&nbsp;\
-        <span style=\"font-size:14px\">pro&nbsp;Gramm</span></h4></div></div></div></div>\
-        <div class=\"col-12 col-md-4 col-lg-3\"><div class=\"goldprice-realtime\">\
-        <div class=\"price-box-wrapper\"><h3 class=\"h3 text-uppercase\">916 Goldlegierung</h3>\
-        <div class=\"dimension\">916/1000</div><div class=\"mobile-wrapper\">\
-        <h4 class=\"h4 realtime-price text-uppercase\">91,24&nbsp;€&nbsp;\
-        <span style=\"font-size:14px\">pro&nbsp;Gramm</span></h4></div></div></div></div>\
-        <div class=\"col-12 col-md-4 col-lg-3\"><div class=\"goldprice-realtime\">\
-        <div class=\"price-box-wrapper\"><h3 class=\"h3 text-uppercase\">999 Goldlegierung</h3>\
-        <div class=\"dimension\">999/1000</div><div class=\"mobile-wrapper\">\
-        <h4 class=\"h4 realtime-price text-uppercase\">108,42&nbsp;€&nbsp;\
-        <span style=\"font-size:14px\">pro&nbsp;Gramm</span></h4></div></div></div></div>\
-        <div class=\"date\">Stand: 28.09.2026 18:50:41</div>\
-        <div class=\"further-services no-margin\">";
+    // Realer Live-Auszug der Goldankaufseite vom 04.12.2026: der
+    // Altgoldrechner mit dem Goldblock (sechs Legierungszeilen), dem
+    // Silberblock (ein Bootstrap-Collapse) und dem Stand-Datum.
+    const FIXTURE: &str = include_str!("fixtures/ophirum-goldankauf-20261204-sanitized.html");
 
     #[test]
-    fn six_cards_become_rows() {
+    fn six_rows_become_rows() {
         let (rows, skips) = parse(FIXTURE).expect("parses");
         assert!(skips.is_empty());
         assert_eq!(rows.len(), 6);
-        assert_eq!(rows[0], ("333 Goldlegierung".to_owned(), 32.41, "EUR/g"));
-        assert_eq!(rows[1], ("585 Goldlegierung".to_owned(), 56.88, "EUR/g"));
-        assert_eq!(rows[2], ("750 Goldlegierung".to_owned(), 72.92, "EUR/g"));
-        assert_eq!(rows[3], ("900 Goldlegierung".to_owned(), 89.65, "EUR/g"));
-        assert_eq!(rows[4], ("916 Goldlegierung".to_owned(), 91.24, "EUR/g"));
-        assert_eq!(rows[5], ("999 Goldlegierung".to_owned(), 108.42, "EUR/g"));
-        assert_eq!(unit_of("32,41 € pro Gramm"), Some("EUR/g"));
+        assert_eq!(rows[0], ("333 Goldlegierung".to_owned(), 30.82, "EUR/g"));
+        assert_eq!(rows[1], ("585 Goldlegierung".to_owned(), 54.09, "EUR/g"));
+        assert_eq!(rows[2], ("750 Goldlegierung".to_owned(), 69.35, "EUR/g"));
+        assert_eq!(rows[3], ("900 Goldlegierung".to_owned(), 85.26, "EUR/g"));
+        assert_eq!(rows[4], ("916 Goldlegierung".to_owned(), 86.77, "EUR/g"));
+        assert_eq!(rows[5], ("999 Goldlegierung".to_owned(), 103.10, "EUR/g"));
+        assert_eq!(unit_of("30,82 € pro Gramm"), Some("EUR/g"));
         assert_eq!(unit_of("pro Sack"), None);
+        // Ein Redesign ohne Rechner ist ein Fehler, kein Erfolg.
         assert!(parse("<div>Redesign ohne Liste</div>").is_err());
-        assert!(parse("Unsere aktuellen Legierungspreise ohne Karten").is_err());
+        assert!(parse("Altgoldrechner ohne Goldblock").is_err());
+    }
+
+    #[test]
+    fn the_silver_block_stays_out() {
+        // Der Silberblock ist ein Bootstrap-Collapse: seine Preise stehen
+        // nicht sichtbar auf der Seite und bleiben aussen vor.
+        assert!(FIXTURE.contains("Silberlegierung"), "der Auszug traegt sie");
+        let (rows, skips) = parse(FIXTURE).expect("parses");
+        assert_eq!(rows.len(), 6);
+        assert!(rows
+            .iter()
+            .all(|(label, _, _)| label.ends_with("Goldlegierung")));
+        assert!(skips.is_empty());
     }
 
     #[test]
     fn zero_price_skips_loudly() {
-        let html = FIXTURE.replace("108,42&nbsp;€", "0,00&nbsp;€");
+        let html = FIXTURE
+            .replace("103,10 € pro Gramm", "0,00 € pro Gramm")
+            .replace("data-price=\"103.10\"", "data-price=\"0.00\"");
         let (rows, skips) = parse(&html).expect("parses");
         assert_eq!(rows.len(), 5);
         assert_eq!(skips.len(), 1);
         assert!(skips[0].contains("999 Goldlegierung"));
         assert!(skips[0].contains("kein Ankaufspreis"));
+    }
+
+    #[test]
+    fn a_price_that_contradicts_itself_fails_loudly() {
+        // Der sichtbare Preis weicht vom data-price-Attribut ab: das ist
+        // kein Wert, sondern ein Widerspruch.
+        let html = FIXTURE.replace("30,82 € pro Gramm", "99,99 € pro Gramm");
+        let fehler = parse(&html).expect_err("muss laut fallen");
+        assert!(fehler.to_string().contains("data-price"));
+    }
+
+    /// Ein minimaler Rechner: je Zeile Label, sichtbarer Preis und der
+    /// Maschinenwert im `data-price`-Attribut.
+    fn rechner(zeilen: &[(&str, &str, &str)]) -> String {
+        let mut html = String::from(
+            "<form class=\"purchaseoverview-calculator\">\
+             <div class=\"purchaseoverview-calculator-metal\" id=\"oldgold-metal-au\">",
+        );
+        for (label, sichtbar, maschine) in zeilen {
+            html.push_str(&format!(
+                "<div class=\"purchaseoverview-calculator-row\"><label>{label}<span>{sichtbar}</span></label>\
+                 <div class=\"purchaseoverview-calculator-input\"><input data-price=\"{maschine}\"></div></div>"
+            ));
+        }
+        html.push_str("</div></form>");
+        html
+    }
+
+    const SECHS: [(&str, &str, &str); 6] = [
+        ("333 Goldlegierung", "8 Karat · 30,82 € pro Gramm", "30.82"),
+        ("585 Goldlegierung", "14 Karat · 54,09 € pro Gramm", "54.09"),
+        ("750 Goldlegierung", "18 Karat · 69,35 € pro Gramm", "69.35"),
+        (
+            "900 Goldlegierung",
+            "z. B. Münzgold · 85,26 € pro Gramm",
+            "85.26",
+        ),
+        ("916 Goldlegierung", "22 Karat · 86,77 € pro Gramm", "86.77"),
+        (
+            "999 Goldlegierung",
+            "24 Karat · 103,10 € pro Gramm",
+            "103.10",
+        ),
+    ];
+
+    #[test]
+    fn a_changed_legierung_set_fails_loudly() {
+        // Die geprueften sechs Zeilen laufen.
+        let (rows, skips) = parse(&rechner(&SECHS)).expect("parses");
+        assert_eq!(rows.len(), 6);
+        assert!(skips.is_empty());
+        // Eine fehlende Zeile ist ein Redesign.
+        assert!(parse(&rechner(&SECHS[..5])).is_err());
+        // Eine fremde Legierung ist ein Redesign.
+        let mut fremd = SECHS;
+        fremd[1].0 = "585 Silberlegierung";
+        let fehler = parse(&rechner(&fremd)).expect_err("muss laut fallen");
+        assert!(fehler.to_string().contains("Legierung"));
+        // Ein fehlendes oder unlesbares data-price ist ein Fehler.
+        let ohne: Vec<(&str, &str, &str)> = SECHS
+            .iter()
+            .map(|(label, sichtbar, _)| (*label, *sichtbar, ""))
+            .collect();
+        assert!(parse(&rechner(&ohne)).is_err());
+    }
+
+    #[tokio::test]
+    #[ignore = "read-only live check; fetches the central purchase page and the branch page"]
+    async fn live_handler_reads_the_six_gold_alloys() {
+        let client = reqwest::Client::builder()
+            .user_agent("schrott-mcp-ingestion/0.1")
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .expect("HTTP client");
+        let scrape = super::handler_frankfurt().scrape;
+        let outcome = scrape(&client)
+            .await
+            .expect("live purchase page and branch page");
+        assert_eq!(outcome.status_code, 200);
+        assert_eq!(outcome.prices.len(), 6);
+        assert!(outcome
+            .prices
+            .iter()
+            .all(|price| price.unit == "EUR/g" && price.price > 0.0));
+        assert!(outcome.skipped_labels.is_empty());
+        assert!(outcome.published_at.is_some());
     }
 
     #[test]
@@ -474,7 +636,7 @@ mod tests {
     fn stand_date_becomes_published_at() {
         assert_eq!(
             published_at_of(FIXTURE),
-            Some("2026-09-28T00:00:00+00:00".to_owned())
+            Some("2026-12-04T00:00:00+00:00".to_owned())
         );
         assert_eq!(published_at_of("<div>ohne Datum</div>"), None);
     }

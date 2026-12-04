@@ -1,0 +1,115 @@
+<!-- Live-Auszug der Goldankaufseite vom 04.12.2026: der Altgoldrechner
+     (form.purchaseoverview-calculator) mit dem Goldblock (oldgold-metal-au),
+     dem Silberblock (oldgold-metal-ag, ein Bootstrap-Collapse) und dem
+     Stand-Datum. Der priceToken-Wert ist ersetzt. -->
+<form class="purchaseoverview-calculator" id="oldgold-calculator" action="/goldankauf" method="post" aria-label="Altgoldrechner" novalidate>
+              <input type="hidden" name="priceToken" value="PRUEFTOKEN">
+                            <h3 class="h3 text-uppercase">
+                                  Gold                              </h3>
+              <div class="purchaseoverview-calculator-metal" id="oldgold-metal-au">
+                                                                            <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-0">
+                    333 Goldlegierung                    <span>
+                                              8 Karat &middot;
+                                            30,82 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-0" name="weight[0]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="30.82" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                                              <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-1">
+                    585 Goldlegierung                    <span>
+                                              14 Karat &middot;
+                                            54,09 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-1" name="weight[1]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="54.09" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                                              <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-2">
+                    750 Goldlegierung                    <span>
+                                              18 Karat &middot;
+                                            69,35 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-2" name="weight[2]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="69.35" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                                              <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-3">
+                    900 Goldlegierung                    <span>
+                                              z. B. Münzgold &middot;
+                                            85,26 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-3" name="weight[3]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="85.26" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                                              <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-4">
+                    916 Goldlegierung                    <span>
+                                              22 Karat &middot;
+                                            86,77 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-4" name="weight[4]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="86.77" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                                              <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-5">
+                    999 Goldlegierung                    <span>
+                                              24 Karat &middot;
+                                            103,10 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-5" name="weight[5]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="103.10" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                                          </div>
+                            <h3 class="h3 text-uppercase purchaseoverview-calculator-silver">
+                                  <button class="purchaseoverview-calculator-toggle collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#oldgold-metal-ag" aria-expanded="false" aria-controls="oldgold-metal-ag">Silber</button>
+                              </h3>
+              <div class="purchaseoverview-calculator-metal collapse" id="oldgold-metal-ag">
+                                                                                                                                                                            <div class="purchaseoverview-calculator-row">
+                  <label for="oldgold-weight-6">
+                    999er Silberlegierung                    <span>
+                                              Feingehalt 999 &middot;
+                                            0,82 € pro Gramm
+                    </span>
+                  </label>
+                  <div class="purchaseoverview-calculator-input">
+                    <input id="oldgold-weight-6" name="weight[6]" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-price="0.82" aria-describedby="oldgold-weight-unit oldgold-weight-error">
+                    <span aria-hidden="true">g</span>
+                  </div>
+                </div>
+                                          </div>
+                            <span class="visually-hidden" id="oldgold-weight-unit">Gewicht in Gramm</span>
+              <div class="purchaseoverview-calculator-result">
+                <p>Ihre Edelmetallbewertung</p>
+                <output id="oldgold-total" aria-live="polite" aria-atomic="true" aria-describedby="oldgold-note"><span>0,00 €</span><sup aria-hidden="true">*</sup></output>
+                <p id="oldgold-weight-error" role="status" hidden>Bitte geben Sie ein gültiges Gewicht ab 0 Gramm ein, zum Beispiel 3,5.</p>
+                <p id="oldgold-empty">Geben Sie das Gewicht Ihrer Goldgegenstände in Gramm ein.</p>
+                <div id="oldgold-next" hidden>
+                  <a class="button button-round button-akzent-berry" href="/filialen">Jetzt in der Filiale verkaufen</a>
+                  <div class="purchaseoverview-calculator-actions">
+                    <button class="button button-round" id="oldgold-download" type="button" aria-label="Ergebnis herunterladen (PDF)">Ergebnis herunterladen</button>
+                    <button type="reset">Zurücksetzen</button>
+                  </div>
+                </div>
+                <p class="purchaseoverview-calculator-date">Ankaufspreise pro Gramm - Stand: <time datetime="2026-12-04T18:01:54+01:00">04.12.2026 18:01:54 Uhr</time></p>
+              </div>
+            </form>
