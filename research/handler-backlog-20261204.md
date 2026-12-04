@@ -40,7 +40,7 @@
 | Der Platz ✓✓ | Der Handler ✓✓ | Die **Arbeit** ✓✓ |
 |---|---|---|
 | **1** ✓✓ | `nw-koln-wkr` ✓✓ | **bereit** ✓✓ — die **Migration 14** ✓✓ und die **Label**-**Liste** ✓✓ sind **committet** ✓✓ (10ca9300 ✓✓), das **Release** ✓✓ steht **aus** ✓✓ ✓ ✓ |
-| **2** ✓✓ | `by-regensburg-kernschrott-recycling` ✓✓ | ein **neuer** ✓✓ **Parser** ✓✓ für die **Preistabelle** ✓✓ und ein **Rückzug** ✓✓ der **entfernten** ✓✓ Sorte ✓✓ ✓ ✓ |
+| **2** ✓✓ | `by-regensburg-kernschrott-recycling` ✓✓ | **gemessen** ✓✓: die Seite hat **42** ✓✓ Positionen ✓✓ (7 Kategorien ✓✓, **38** ✓✓ mit Preis ✓✓) ✓✓ — **„Ablenkeinheiten“** ✓✓ ist **weg** ✓✓, **„Leiterplatten Kl. 3“** ✓✓ ist **neu** ✓✓ ✓ ✓ Drei **Teile** ✓✓: ein **Parser** ✓✓ für die **Preistabelle** ✓✓ (Name **plus** Beschreibung in **einer** ✓✓ Zelle ✓✓) ✓✓ · die **Sorte** ✓✓ „**Ablenkeinheiten**“ ✓✓ **aus** ✓✓ der Liste ✓✓ · die **neue** ✓✓ Sorte ✓✓ **hinein** ✓✓ ✓ ✓ Dazu der **Rückzug** ✓✓ des **Zeigers** ✓✓ (3,00 €/kg ✓✓ · 26.11.2026 ✓✓) ✓✓ ✓ ✓ |
 | **3** ✓✓ | `nw-remscheid-vhm-hartmetall-ankauf` ✓✓ | ein **Vertragswechsel** ✓✓ (Annahme → Preis mit Staffel ✓✓) ✓ ✓ |
 | **4** ✓✓ | `nw-munster-a-z-recycling-udo-salzsieder` ✓✓ | **kein** ✓✓ Fehler ✓✓ — der **Schutz** ✓✓ bleibt ✓✓; offen ist nur, ob die **Aluminium**-**Karte** ✓✓ **einzeln** ✓✓ veröffentlicht werden **darf** ✓✓ ✓ ✓ |
 | **5** ✓✓ | die drei **Impressum**-**Handler** ✓✓ | die **Kontaktblöcke** ✓✓ neu lesen ✓✓ ✓ ✓ |
