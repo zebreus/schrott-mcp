@@ -328,9 +328,7 @@ fn unit_of(cell: &str) -> Option<&'static str> {
 /// trustworthy cross-material price list (feedback 4538).
 /// Die **Indizes** ✓✓ der **Karten** ✓✓, deren Preise eine **regelmäßige**
 /// ✓✓ **Leiter** ✓✓ über mehrere Materialien ✓✓ bilden ✓✓ ✓ ✓
-fn regular_cross_material_ladder(
-    rows: &[(String, f64, f64, &'static str)],
-) -> Vec<usize> {
+fn regular_cross_material_ladder(rows: &[(String, f64, f64, &'static str)]) -> Vec<usize> {
     const MIN_ROWS: usize = 5;
     const EPSILON: f64 = 0.000_001;
 
@@ -631,9 +629,7 @@ mod tests {
         // veroeffentlicht ✓✓, der Lauf scheitert **laut** ✓✓ ✓ ✓
         let error = parse(&html).expect_err("price ladder should fail closed");
         assert!(
-            error
-                .to_string()
-                .contains("gleichmäßige Leiter"),
+            error.to_string().contains("gleichmäßige Leiter"),
             "expected the plausibility guard, got: {error}"
         );
     }
