@@ -1,0 +1,431 @@
+{
+  "version": 1,
+  "release_commit": "8b6007ba486c630e3bcc6af6befe0a525aff9e30",
+  "release_tree": "7413f2090f65712ce929c937c1befee8bdca6265",
+  "rehearsal_manifest_sha256": "4ed6e33fc663cbfc9db4fbcf9d48a06a11a11773dfcac23b90612c868ed9db1c",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "nw-aachen-elektroschrott-aachen",
+    "nw-bergkamen-ready",
+    "nw-bochum-schrottabholung24",
+    "nw-bonn-franssen",
+    "nw-bornheim-welsch",
+    "nw-dormagen-dormagen-horrem",
+    "nw-ense-steffens",
+    "nw-essen-mre-metall-recycling-essen",
+    "nw-krefeld-hill-aloys-hill",
+    "nw-lemgo-der-schrottprofi",
+    "nw-lippstadt-mrad",
+    "nw-monchengladbach-birker",
+    "nw-rheda-wiedenbruck-m-und-o",
+    "nw-wesel-schrotthandel-manuel-hansen",
+    "nw-witten-alwidian"
+  ],
+  "scope": "exactly the 15 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-8b6007ba. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "nw-aachen-elektroschrott-aachen",
+      "values": {
+        "name": "Elektroschrott Aachen",
+        "city": "Aachen",
+        "street": "Robensstraße 20",
+        "postcode": "52070",
+        "phone": "0241 51853784",
+        "email": "",
+        "opening_hours": "",
+        "description": "Der Seed `Elektroschrott Aachen` ist am 04.12.2026 dem Betrieb Robensstraße 20, 52070 Aachen zugeordnet: Das archivierte Betreiberportal elektroschrott-aachen.de (Snapshot 02.12.2021) trug den Titel `Kostenlos Schrott abholen Aachen` und nennt den Kontakt Mubashar Inayat, Robensstraße 20, 52070 Aachen, Telefon 0241 51 85 37 84, Mobil 0152 53 57 93 49, E-Mail mubi05@yahoo.de, Öffnungszeiten Mo bis Sa 9:00 bis 18:00 Uhr sowie die Sorten Aluminium, Blei und Bleiakkus, Bronze, Eisen, Edelstahl, Messing, Rotguss, Kupfer, Zink, Zinn, Molybdän, Monelmetall und Neusilber; der Anbieter wirbt mit kostenloser Schrottabholung und Barzahlung für Metallschrott ab einer bestimmten Menge. Der heutige Auftritt desselben Betriebs trägt die Marke `Express Entrümpelung und Umzug Aachen` und nennt im Impressum Inhaber Mubashar Inayat, Rechtsform Einzelunternehmen, dieselbe Anschrift Robensstraße 20, 52070 Aachen und dieselbe beiden Rufnummern; die Domain elektroschrott-aachen.de ist tot (kein DNS-Eintrag mehr, seit 28.01.2022 Sedo-Parkseite). Eine eigene USt-IdNr ist im aktuellen Impressum nur als Platzhalter `DE XXX XXX XXX` angegeben, ein Registereintrag existiert nicht. Preise werden nicht veröffentlicht. Quelle: Betreiberportal im Webarchiv (Snapshot 02.12.2021) und Betreiber-Impressum express-entruempelung-aachen.com, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "http://www.elektroschrott-aachen.de/",
+        "website_status": "tot"
+      },
+      "notes_sha256": "7133b0bca7181d245fd7c08900ae0c81ad3bafb36d743b315cdcc354bf4c2693",
+      "seed_hash": "0e7c66a2d9db254f",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung beim Kunden ist ausdruecklich angeboten: das archivierte Betreiberportal elektroschrott-aachen.de (Snapshot 02.12.2021) wirbt mit kostenloser Schrottabholung und damit, dass bei einer bestimmten Menge Metallschrott bares Geld fuer das Geruempel gezahlt wird; Sorten laut Betreiber: Aluminium, Blei und Bleiakkus, Bronze, Eisen, Edelstahl, Messing, Rotguss, Kupfer, Zink, Zinn, Molybdaen, Monelmetall, Neusilber. Mindestmengen, Preise und Annahmezeiten sind nicht veroeffentlicht; vor dem Auftrag klaeren.\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bergkamen-ready",
+      "values": {
+        "name": "Ready",
+        "city": "Bergkamen",
+        "street": "Hubert-Biernat-Straße 14",
+        "postcode": "59192",
+        "phone": "01575 1153497",
+        "email": "readygebaudeservice@gmail.com",
+        "opening_hours": "",
+        "description": "Gebäudeservice Ready, Hubert-Biernat-Straße 14, 59192 Bergkamen (Weddinghofen), Telefon 01575 1153497, E-Mail readygebaudeservice@gmail.com. Das Betreiberportal readygebaudeservic.wixsite.com nennt als Leistungen Haushaltsauflösung (35 EUR), Umzugshilfe (35 EUR), Reinigungsservice (35 EUR) und Rasenmähen in kleinen Gärten (25 EUR); eine Schrottannahme, ein Schrottankauf und ein Schrottpreis werden dort **nicht** angeboten. Der 11880-Eintrag fuehrt den Betrieb als `Schrotthändler` mit dem Portaltext `Als Schrotthändler übernehmen wir fachgerechte Entsorgung und Recycling` und der Markierung `vom Inhaber bestätigt` (Eintrags-/Aktualisierungsdatum 07.10.2026, Vermerk Oktober 2026 aktualisiert); dieser Schrotthandels-Charakter ist damit nur im Verzeichnis belegt, nicht durch den Betreiberauftritt. Der 11880-Eintrag nennt ausser den Leistungen Haushaltsauflösung, Umzug, Reinigung, Gartenpflege und Transport, keine Preise. Ein Zertifikat, ein Registereintrag und ein Eintrag im amtlichen Fachbetrieberegister fehlen. Quelle: Betreiberportal readygebaudeservic.wixsite.com, 11880, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://readygebaudeservic.wixsite.com/udeservice-ready",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "2abc5b3f686bae2ec67a118579b1df4437e301e1c596964b2d463d2f2029a698",
+      "seed_hash": "f9fc10843b0560f8",
+      "geo": [
+        51.6159095,
+        7.6292913
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bochum-schrottabholung24",
+      "values": {
+        "name": "schrottabholung24",
+        "city": "Bochum",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Mobiler NRW-Abholdienst Schrott Abholung 24, Telefon 0173 4961168, E-Mail info@schrott-abholung24.de. Die Kontaktseite nennt als Standort `Schrottabholung 24 in Herten` mit einem Link auf das Google-Unternehmensprofil ohne Hausnummer und ohne PLZ; eine Anschrift wird nirgends veroeffentlicht, ein Impressum existiert nicht (die Pfade /impressum und /impressum.html liefern HTTP 404, die Fusszeile verweist auf `Rechtliche Angaben anfragen` per E-Mail). Bochum ist nur eine von rund 50 Staedten der Einsatzgebietsliste. Leistungen nach eigener Angabe: Abholung von Eisen, Stahl, Aluminium, Kupfer, Messing, Edelstahl, Heizkoerper, Kabel, Maschinen und anderen Metallgegenstaenden, Demontage nach vorheriger Pruefung, kostenlose Abholung nur bei geeigneten Materialien und wirtschaftlich abholbarer Menge. Preise, Mindestmengen und Tarife werden nicht veroeffentlicht. Quelle: Betreiberportal schrott-abholung24.de, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "b8f555fd0e51338e411200f0571fd40c61f7e24b7078fcc49ad0a409f0e65a4b",
+      "seed_hash": "208669a3b42a478d",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bonn-franssen",
+      "values": {
+        "name": "Franssen",
+        "city": "Bonn",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrott und Metallhandel Franssen in Bonn-Tannenbusch, Telefon 0175 9649980. Die Verzeichnisse fuehren den Namen in mehreren Varianten und mit mehreren Hausnummern: `D. Franssen` und `Franssen Dieter Schrott` an Oppelner Str. 59, `Franssen Jürgen Schrott` an Oppelner Str. 63 (0163 1384237) und `Franssen Schrott- und Metallhandel` an Oppelner Strasse 57, dazu die Variante `Franssen Schrott & Metallhandel` an Kattowitzer Weg 1; eine Betreiberwebsite, ein Impressum und ein Registereintrag fehlen, das amtliche Fachbetrieberegister kennt den Namen in keiner Route. Beschrieben werden kostenlose Abholung und Autoverwertung mit Nachweis, Sorten und Preise werden nicht veroeffentlicht. Keine Ankaufs-, Verkaufs- oder Gebuehrenpreise belegt. Quelle: Gelbe Seiten, 11880, schrottplatz24.net, branchenportal24.de, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "c1db867451a3dc50763e95a68b849666f2b382f0a5de828514abfc3a3bf4656f",
+      "seed_hash": "77b55f2451216502",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bornheim-welsch",
+      "values": {
+        "name": "Welsch",
+        "city": "Bornheim",
+        "street": "Straufsberg 2",
+        "postcode": "53332",
+        "phone": "02227 908232",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrott- und Metallhandel P. Welsch, Straufsberg 2, 53332 Bornheim-Waldorf, Telefon 02227 908232. Das Google-Unternehmensprofil des Betriebs fuehrt als Adresse `Nur Abholung, KEIN SCHROTTPLATZ, Kerpengasse 2, 53332 Bornheim`, nennt als Leistung `Abholung`, die Oeffnungszeiten Mo bis Do 09:00 bis 17:00 Uhr und Fr 09:00 bis 15:00 Uhr bei 5,0 Sternen aus 3 Bewertungen und weist darauf hin, dass Sorten und Preise telefonisch erfragt werden muessen. Damit betreibt der Händler nach eigener Angabe keinen Hof, sondern holt nur ab; die Abweichung zur Verzeichnisanschrift Straufsberg 2 bleibt offen. Anschrift, Telefon und Zeiten stammen aus Verzeichnissen und einem gespiegelten Google-Profil, ein Betreiberauftritt mit Impressum, ein Registereintrag und eine Efb- oder AfV-Anerkennung fehlen. Keine Ankaufs-, Verkaufs- oder Gebuehrenpreise belegt. Quelle: Google-Profil ueber recyclinghof-wertstoffhof.de, 11880, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "0d6b0c45e03d57c1b274cb6ccfab16f3a3af7f08deade01a4955ea6aefb1c90c",
+      "seed_hash": "aaa92d4c9a31019c",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Der Betrieb gibt in seinem Google-Unternehmensprofil selbst an: `Nur Abholung, KEIN SCHROTTPLATZ`; als Leistung wird `Abholung` gefuehrt, Sorten und Preise sind laut demselben Eintrag telefonisch zu erfragen. Eine oeffentliche Annahmestelle ist damit nicht belegt, die Dossieranschrift Straufsberg 2 ist in OSM als Wohngebaeude ohne Betriebsbezug erfasst. Mindestmengen und Gebuehren werden nicht veroeffentlicht; vor dem Auftrag klaeren.\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-dormagen-dormagen-horrem",
+      "values": {
+        "name": "Dormagen Horrem",
+        "city": "Dormagen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Der Seed `Dormagen Horrem` benennt einen Stadtteil, keinen identifizierten Betreiber. Eine Schrottabholungswebsite nennt Horrem als Einsatzgebiet und A. Lahib in Dormagen als Anbieter; ein Bezug zum historischen Profil mit 44 Bewertungen fehlt. Am 04.12.2026 zeichnet sich ein konkreter Zuordnungskandidat ab: das Verzeichnis lokaleschrottplatz.de fuehrt `Schrotthaendler Dormagen Schrottabholung` mit 4,9 Sternen bei 44 Bewertungen, der Adresse Akazienweg 21, 41540 Dormagen (Horrem) und der Nummer 0173 9734973, also genau der Bewertungszahl, die der Seed fuehrt; das ist ein Verzeichnisbefund und kein Identitaetsbeleg. Auch Altmetalle Kraft in Dormagen ist nicht automatisch dieser Kandidat, und die dort veroeffentlichte Tagespreisliste gehoert zu einem anderen Betrieb. Keine Ankaufs-, Verkaufs- oder Gebuehrenpreise belegt. Quelle: lokaleschrottplatz.de, 11880, recyclinghof-wertstoffhof.de, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "66ecc85af1414bca86cd01bfbc30a44e60855476a852006d59d41968a4891676",
+      "seed_hash": "e72deaf56667c7a8",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-ense-steffens",
+      "values": {
+        "name": "Steffens",
+        "city": "Ense",
+        "street": "Rochollweg 22",
+        "postcode": "59469",
+        "phone": "02938 484439",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrott und Metalle Steffens, Rochollweg 22, 59469 Ense-Bremen, Telefon 02938 484439. Die Anschrift und die Nummer werden von mehreren Verzeichnissen uebereinstimmend gefuehrt (11880 mit Eintragsdaten 19.06.2026 und Portalaktualisierung 02.10.2026, schrottplatz-info.de, ruhrpott-kurier.de, schrottplatz24.net), der 11880-Eintrag fuehrt die Nummer in den strukturierten Daten als `faxNumber`, schrottplatz-info.de als Rufnummer; die Funktion bleibt offen. Eine eigene Domain, ein Impressum, Oeffnungszeiten und ein Registereintrag fehlen, das amtliche Fachbetrieberegister kennt in beiden Routen keinen Betrieb dieses Namens in Ense. Sorten, Preise und Gebuehren werden nicht veroeffentlicht. Quelle: 11880, schrottplatz-info.de, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "cd751def776b3d34ea1189c1cdc3cc2ed8cc8cb25951b390dd9fef3b7e27ea15",
+      "seed_hash": "046e44e3228aeb7e",
+      "geo": [
+        51.5063771,
+        7.9666172
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-essen-mre-metall-recycling-essen",
+      "values": {
+        "name": "MRE Metall Recycling Essen",
+        "city": "Essen",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Metall- und Schrottrecycling am Bonifaciusring 5, 45309 Essen. Betreiberangaben: MRE Metall Recycling Essen, Schrott & Metallrecycling, Geschäftsführer Zakaria El Osman, Telefon 0176 61438885 und 0201 47616418, E-Mail zmre@outlook.de, Steuernummer 111/5062/5152 (Finanzamt Essen) laut Impressum; der Auftritt ist kein Registereingetrag mit HRB, die Kontaktdaten bleiben daher Einzelbeleg und stehen nicht im Frontmatter. Das Unternehmen ist ein Familienbetrieb in zweiter Generation, gegründet 2011 von Ibrahim El Osman; die Firmengeschichte nennt einen Generationswechsel nach mehr als 10 Jahren Tätigkeit als Entsorgungsfachbetrieb am Gewerbestandort Essen, womit das amtliche Fachbetrieberegister bei MRE jedoch keinen Eintrag führt. Leistungen laut Betreiber: Ankauf und Verkauf von Schrott und NE-Metallen, Annahme am Standort mit sofortiger Barauszahlung zu Tageshöchstpreisen, Abholungen, Containerbereitstellung von 5 bis 40 cbm, Entladehilfen, Demontage und Verschrottung von Industrieanlagen, analyse und Sortierung der Materialien, Erstellung von Kundenentsorgungsnachweisen und Abfallkonzepten, deutschlandweiter Containerdienst. Ankaufspreise werden ausschließlich telefonisch zu den aktuellen Tagespreisen genannt; eine Preislistenseite existiert, veröffentlicht aber keine Zahlen. Quelle: Betreiber-Website mre-essen.de.tl, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://mre-essen.de.tl/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "f963d3052a7ee93c28a12fbb13633f0bc5054054607c35e9cfe3df23f579d0f5",
+      "seed_hash": "aec6e4a208ae36af",
+      "geo": [
+        51.4761186,
+        7.087934
+      ],
+      "dropoff_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"conditions\": \"Anlieferung am Standort ist ausdruecklich belegt: \\\"Sie liefern bei uns an und erhalten sofort Bargeld zu Tageshoechstpreisen!\\\"; die Startseite bewirbt zusaetzlich eine Aluminium-Schrottannahme und den Ankauf von Kabelschrott und Edelstahl zu Tageshoechstpreisen. Abholung oder Containerstellung sind nicht beschrieben. Mindestmengen und Annahmezeiten sind nicht veroeffentlicht (Betreiber-Website mre-essen.de.tl, Abruf 07.11.2026).\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Die Leistungsseite des Betreibers nennt ausdruecklich `Demontagearbeiten, Abholungen, Containerbereitstellung, Entladehilfen auf unserem Betriebsgelande`, das Navigationsangebot fuehrt `Schrottabholung` und `Deutschlandweiter Containerdienst`; Abholung, Container von 5 bis 40 cbm und Waagen (LKW-Waage bis 40 t, digitale Plattformwaage bis 1500 kg) sind damit belegt. Mindestmengen, Annahmezeiten, Preise und Abholkosten werden nicht veroeffentlicht; vor dem Auftrag klaeren.\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-krefeld-hill-aloys-hill",
+      "values": {
+        "name": "Hill (Aloys Hill)",
+        "city": "Krefeld",
+        "street": "Moerser Landstr. 220",
+        "postcode": "47802",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "35ab2c4f61624ed0d3f05b00235b0e52da52709ee41b78e0ab580744231299c0",
+      "seed_hash": "88036ebdb9899e8a",
+      "geo": [
+        51.3752287,
+        6.5843685
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-lemgo-der-schrottprofi",
+      "values": {
+        "name": "Der Schrottprofi",
+        "city": "Lemgo",
+        "street": "Reinertstr. 35",
+        "postcode": "32657",
+        "phone": "05261 217366",
+        "email": "ingo.kretschmar@gmx.net",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://derschrottprofi.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "644cbe3eda545c51deb44240cd537e76315dca3c70b9a8e8654a4485043d6c76",
+      "seed_hash": "53f05c98dfb75a01",
+      "geo": [
+        52.0271016,
+        8.8978815
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-lippstadt-mrad",
+      "values": {
+        "name": "Mrad",
+        "city": "Lippstadt",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrotthandel und Metallhandel Mrad in Lippstadt, Mobil 01511 9600333, ohne veroeffentlichte Strassenanschrift. Das Verzeichnisprofil lokaleschrottplatz.de fuehrt den Betrieb als `Mrad schrott und Metallhandel (SCHROTTSAMMLER)` mit 11 Bewertungen, einer Bewertung von 5,0 und den Mindestmengen `Annahme von Eisenmetallen ab 100 kg, Nichteisenmetallen ab 1 kg`; ein weiteres Verzeichnis fuehrt denselben Namen und dieselbe Nummer ohne Adresse, und auf Kleinanzeigen.de ist unter `Schrott` in Lippstadt kein Inserat des Betriebs auffindbar. Die einzige betreiberseitige Spur bleibt das Facebook-Profil `Mrad Schrotthandel Metallhandel` (@sena.sena.564), dessen Inhalt nicht abrufbar ist. Eine Preisaussage gibt es nicht: die auf der Suchseite desselben Portals publizierte Kupfer-Spanne von 8,50 bis 9,95 EUR je kg ist laut Portal selbst eine NRW-Regionalschaetzung und keine Mrad-Quote. Keine Ankaufs-, Verkaufs- oder Gebuehrenpreise belegt. Quelle: lokaleschrottplatz.de, schrottpreisheute.de, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "6e13c0cbef017527a81b152678ab1c2c70aeb9c54438e1e141bb6d3b8219ae09",
+      "seed_hash": "19aa796cbfb154c2",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-monchengladbach-birker",
+      "values": {
+        "name": "Birker",
+        "city": "Mönchengladbach",
+        "street": "",
+        "postcode": "",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrott- und Metallhandel unter dem Familiennamen Birker an Friedrich-Ebert-Str. 198, 41236 Mönchengladbach-Rheydt, portalweise mit den Rufnummern 02166 23385 (Karl-Wilhelm Birker) und 02166 23341 (Veronika Birker) geführt; ein Branchenverzeichnis führt beide Vornamen in einem Betriebseintrag (Veronika u. Karl- Wilh. Birker, Gewerk Metallbauer). Adresse und Rufnummern stammen ausschliesslich aus Verzeichnissen, ein Betreiberauftritt, ein Impressum und ein Registereintrag fehlen; das 11880-Profil von Karl-Wilhelm Birker wird dort als geschlossen angezeigt, was ein Portalhinweis ohne amtlichen Beleg bleibt. Keine Ankaufs-, Verkaufs- oder Gebuehrenpreise belegt. Quelle: 11880, branchenbuchdeutschland.de, metallbau.com, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "57f5ea7f52539ad6130be0d8c4b88afebe037db3b3a65109d08c435bd15e6ad5",
+      "seed_hash": "f547f90196f4702e",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-rheda-wiedenbruck-m-und-o",
+      "values": {
+        "name": "Schrotthandel M und O",
+        "city": "Rheda-Wiedenbrück",
+        "street": "Bismarckstr. 25",
+        "postcode": "33378",
+        "phone": "0176 61577818",
+        "email": "Schrotthandelmo@gmail.com",
+        "opening_hours": "Mo-Sa 08:00-17:00",
+        "description": "Schrotthandel M und O (Inhaber Mohammed Ossman), Bismarckstr. 25, 33378 Rheda-Wiedenbrück, Telefon 0176 61577818, E-Mail Schrotthandelmo@gmail.com, USt-IdNr DE198583173 (am 04.12.2026 über den amtlichen EU-Dienst VIES als gültig bestätigt). Der Betreiber unterhält ein gewerbliches Profil auf Kleinanzeigen (Schrotthandel M&O, aktiv seit 29.01.2013, 5 Anzeigen online, 174 Anzeigen gesamt, 94 Follower, Antwortzeit unter 3 h) mit den Betreiberangaben Rechtliche Angaben (Name, Anschrift, USt-IdNr, E-Mail); dort sind Anzeigen vom 13.11.2026 bis 19.11.2026 online. Leistungen laut Betreiber: Metallschrott-Abholung im Umkreis von 40 km, Entkernung, Demontage, Aufräumarbeiten, Gewerbe- und Haushaltsauflösung, Entrümpelung sowie Abholung und Entsorgung von Abfällen und Grünschnitt. Sorten laut Betreiber: Metallschrott Z, B, Heizkörper, Metallstangen, Gitter, Baustahl, Metallgestelle. Preise werden nicht veröffentlicht, alle Anzeigen stehen ohne Betrag. Quelle: Betreiberprofil Kleinanzeigen, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "358d42a13b1332844208b6e2685a03e39ff9da9998410c575f882f74e1d0e1c0",
+      "seed_hash": "10f2449966c2a3d2",
+      "geo": [
+        51.846247,
+        8.28405
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-wesel-schrotthandel-manuel-hansen",
+      "values": {
+        "name": "Schrotthandel Manuel Hansen",
+        "city": "Wesel",
+        "street": "Friedenstr. 9a",
+        "postcode": "46485",
+        "phone": "0152/53363913",
+        "email": "",
+        "opening_hours": "Mo,Di,Mi,Fr 08:30-17:00, Do 08:30-17:30, Sa 08:30-14:00, So geschlossen",
+        "description": "Einzelunternehmen Schrotthandel Manuel Hansen in Wesel, Telefon 0152 53363913, Anschrift Friedenstr. 9a, 46485 Wesel; betreibt Schrottabholung, Containerstellung, Ankauf und Industrierückbau (betreiberseitige Facebook- und Instagram-Profile, TikTok-Auftritt \"Manuel Hansen aus Wesel\", Posts von 2021 bis 2024). Das Google-Unternehmensprofil des Betriebs fuehrt dieselbe Anschrift und Nummer, die Zeiten Mo bis Fr 08:30 bis 17:00 Uhr, Do bis 17:30 Uhr, Sa 08:30 bis 14:00 Uhr bei So geschlossen sowie 91 Bewertungen mit 4,9 von 5 Sternen und das Google-Attribut, dass kostenlose Produkte oder Dienstleistungen angeboten werden; die Bewertungstexte nennen eine Abgabe von Eisenschrott an der Anschrift. Preise, Gebühren und Annahmezeiten werden nicht veröffentlicht, eine Betreiberwebsite existiert nicht; die Preis-Erwähnungen in den Bewertungen sind Kundenaussagen und keine Preisliste. Quelle: betreiberseitige Social-Profile, Google-Profil ueber kirner-abbruch.de, 11880, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "8e62c87bb2831f3ced906059e12367ce8742b3603e3c48866faa206c85a4d2f9",
+      "seed_hash": "71f837c582250849",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Schrottabholung, Containerstellung, Ankauf und Industrierueckbau werden vom Betreiber auf seinem Facebook-Profil Hansen Manuel Schrotthandel und in der Instagram-Bio (0152/53363913, LKW mit Kran) angeboten (Posts von 2021 bis 2024, Abruf 28.10.2026). Das Google-Unternehmensprofil des Betriebs (ueber kirner-abbruch.de gespiegelt, Abruf 04.12.2026) fuehrt 91 Bewertungen mit 4,9 von 5 Sternen, das Attribut kostenlose Produkte oder Dienstleistungen und die Zeiten Mo bis Fr 08:30 bis 17:00 Uhr, Do bis 17:30 Uhr, Sa 08:30 bis 14:00 Uhr; Bewertungstexte nennen eine Abgabe von Eisenschrott an der Anschrift Friedenstr. 9a. Eine oeffentliche Annahme- oder Lageradresse, Annahmezeiten, Mengengerenzen, Preise oder Gebuehren sind nicht veroeffentlicht; Konditionen vor Auftrag klaeren.\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-witten-alwidian",
+      "values": {
+        "name": "Alwidian",
+        "city": "Witten",
+        "street": "Kesselstr. 24",
+        "postcode": "58452",
+        "phone": "0152 27616010",
+        "email": "",
+        "opening_hours": "Mo-Sa 07:00-20:00",
+        "description": "Mobiler Schrotthaendler Alwidian an Kesselstr. 24, 58452 Witten-Mitte, Telefon 0152 27616010. Das Google-Unternehmensprofil des Betriebs firmiert unter dem Namen `Alwidian Schrotthandel - Kostenlose Abholung - 10 Jahre Erfahrung` mit den Oeffnungszeiten Mo bis Sa 00:00 bis 24:00 Uhr (Stand Oktober 2026) und einer Bewertung von 5,0 Sternen bei 33 bis 35 Bewertungen; die Gelbe-Seiten-Seite nennt die Oeffnungszeiten Mo bis Sa 07:00 bis 20:00 Uhr, die Zeitangaben widersprechen sich also. Sorten und Leistungen werden vom Betrieb online nicht benannt; eine eigene Domain, ein Impressum und ein Registereintrag fehlen, das amtliche Fachbetrieberegister kennt den Namen nicht. Keine Ankaufs-, Verkaufs- oder Gebuehrenpreise belegt. Quelle: Google-Profil ueber recyclinghof-wertstoffhof.de, Gelbe Seiten, Abruf 04.12.2026.",
+        "status": "pruefung",
+        "trader_type": "mobil",
+        "website": "",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "94fa35fa952e1f46690c23ac1eb7f9003992aac5648d54041c59f0f4a97aa60f",
+      "seed_hash": "43d21f96cb38e6cb",
+      "geo": [
+        51.4452012,
+        7.3315865
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Der Betrieb wirbt in seinem eigenen Google-Unternehmensnamen `Alwidian Schrotthandel - Kostenlose Abholung - 10 Jahre Erfahrung` ausdruecklich mit der kostenlosen Abholung (Google-Eintrag, Stand Oktober 2026); eine oeffentliche Annahmestelle ist nicht belegt, die Dossieradresse Kesselstr. 24 ist in OSM als Wohngebäude erfasst. Sorten, Mindestmengen, Preise und Gebuehren werden nicht veroeffentlicht; vor dem Auftrag klaeren.\"}",
+      "certifications": "[]"
+    }
+  ]
+}
