@@ -62,10 +62,23 @@ unverändert ✓✓ · **genau zwei** ✓✓ Zeiger ✓✓ zurückgezogen ✓✓
 Nach dem Ausschluss aller **versionierten** ✓✓ Scopes ✓✓ bleibt **kein**
 ✓✓ Dossier ✓✓ ohne Recherche ✓✓ übrig ✓✓ ✓ ✓
 
-## 5) Die **Nächste** ✓✓ **Stunde** ✓✓ ✓ ✓
+## 5) Der Stand um 23:03 UTC ✓✓ — die **Läufe** ✓✓ ✓ ✓
+
+| Der Handler ✓✓ | Der **Lauf** ✓✓ | Das Ergebnis ✓✓ |
+|---|---|---|
+| `rp-ludwigshafen-mkm-metals` ✓✓ | 22:04:32 ✓✓ | `ok` ✓✓ — **47** ✓✓ Preise ✓✓ · der **Verifier** ✓✓ **grün** ✓✓ ✓ ✓ |
+| `he-frankfurt-60311-ophirum` ✓✓ | 21:34:19 ✓✓ | `ok` ✓✓ — **6** ✓✓ Preise ✓✓ ✓ ✓ |
+| `he-hanau-63450-goldfuxx-hanau-ophirum` ✓✓ | 21:49:29 ✓✓ | `ok` ✓✓ — **6** ✓✓ Preise ✓✓ ✓ ✓ |
+| `hb-bremen-28203-ophirum-bremen-by-goldfuxx` ✓✓ | 22:34:46 ✓✓ | `ok` ✓✓ — **6** ✓✓ Preise ✓✓ ✓ ✓ |
+| `nw-koln-wkr` ✓✓ | 19:33:53 ✓✓ | `ok` ✓✓ — **10** ✓✓ Preise ✓✓ ✓ ✓ |
+| `by-regensburg-kernschrott-recycling` ✓✓ | 22:34:45 ✓✓ | `warning` ✓✓ — **37** ✓✓ Preise ✓✓ · **1** ✓✓ **Quarantäne** ✓✓ ✓ ✓ |
+| `nw-remscheid-vhm-hartmetall-ankauf` ✓✓ | **ausstehend** ✓✓ | der **Sechsstunden**-**Turnus** ✓✓ ✓ ✓ |
+
+## 6) Die **Nächsten** ✓✓ **Schritte** ✓✓ ✓ ✓
 
 | Der Zeitpunkt ✓✓ | Der Schritt ✓✓ |
 |---|---|
-| **~21:26 – 21:56** ✓✓ | die **Ophirum**-**Filialen** ✓✓ · der **MKM** ✓✓ · der **Kernschrott** ✓✓ · der **VHM** ✓✓ ✓ ✓ |
-| **danach** ✓✓ | die **Prüfungen** ✓✓ dieser **Läufe** ✓✓ **read**-**only** ✓✓ ✓ ✓ |
-| **danach** ✓✓ | der **Gouchev**-**Parser** ✓✓ und die **Migration** ✓✓ für die **gestrichenen** ✓✓ Staffeln ✓✓ ✓ ✓ |
+| **jetzt** ✓✓ | der **VHM**-**Lauf** ✓✓ ✓ ✓ |
+| **~07:30 UTC** ✓✓ | der **Gouchev**-**Tageslauf** ✓✓ ✓ ✓ |
+| **danach** ✓✓ | die **neun** ✓✓ **neuen** ✓✓ Gouchev-**Sorten** ✓✓ mit Material prüfen ✓✓ ✓ ✓ |
+| **danach** ✓✓ | die **Restfälle** ✓✓: der **Münster**-**Schutz** ✓✓ · der **Wahl**-**Preisstand** ✓✓ · der **AMR** ✓✓ ✓ ✓ |
