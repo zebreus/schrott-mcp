@@ -327,9 +327,7 @@ mod tests {
             .build()
             .expect("HTTP client");
         let scrape = super::handler().scrape;
-        let outcome = scrape(&client)
-            .await
-            .expect("live homepage and impressum");
+        let outcome = scrape(&client).await.expect("live homepage and impressum");
         assert_eq!(outcome.status_code, 200);
         assert_eq!(outcome.trader_info.street, "Rauchstraße 43");
         assert_eq!(outcome.trader_info.postcode, "13587");

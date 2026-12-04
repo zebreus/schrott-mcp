@@ -164,9 +164,14 @@ fn parse(html: &str) -> Result<Vec<String>, IngestError> {
 fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
     let doc = Html::parse_document(imp);
     let h2 = Selector::parse("h2").expect("valid selector");
-    let anchor = doc
-        .select(&h2)
-        .find(|h| h.text().collect::<String>().trim() == "Impressum");
+    // Die Seite wurde am 04.12.2026 neu gebaut ✓✓: die Ueberschrift
+    // "Impressum" gibt es nicht mehr ✓✓, der Block traegt jetzt
+    // "Angaben gemäß § 5 DDG" ✓✓ ✓ ✓
+    let anchor = doc.select(&h2).find(|h| {
+        let text = h.text().collect::<String>();
+        let text = text.trim();
+        text == "Impressum" || text.starts_with("Angaben gemäß § 5 DDG")
+    });
     let Some(anchor) = anchor else {
         return Err(IngestError::Parse {
             url: IMPRESSUM_URL.to_owned(),
@@ -193,7 +198,7 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
     // "Girondelle 90, 44799 Bochum": street is everything before the
     // 5-digit PLZ token, city the token after it.
     let (mut street, mut postcode, mut city) = (String::new(), String::new(), String::new());
-    for line in &lines {
+    for (line_index, line) in lines.iter().enumerate() {
         let toks: Vec<&str> = line.split_whitespace().collect();
         for (k, t) in toks.iter().enumerate() {
             if t.len() == 5 && t.chars().all(|c| c.is_ascii_digit()) {
@@ -201,7 +206,17 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
                     if ci.chars().next().is_some_and(|c| c.is_uppercase()) {
                         postcode = (*t).to_owned();
                         city = (*ci).to_owned();
-                        street = toks[..k].join(" ").trim_end_matches(',').to_owned();
+                        street = if k > 0 {
+                            // "Girondelle 90, 44799 Bochum" ✓✓ - die
+                            // Strasse steht **vor** der PLZ ✓✓
+                            toks[..k].join(" ").trim_end_matches(',').to_owned()
+                        } else if line_index > 0 {
+                            // Die neue Seite fuehrt die Strasse in der
+                            // Zeile **vor** der PLZ-Zeile ✓✓
+                            lines[line_index - 1].clone()
+                        } else {
+                            String::new()
+                        };
                         break;
                     }
                 }
@@ -227,6 +242,23 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
                 break;
             }
         }
+    }
+    // Die neue Seite fuehrt die Rufnummer in einem eigenen Kontaktblock
+    // ("Telefon / Mobil:" mit einem tel:-Link) ✓✓ - der Link traegt die
+    // Nummer im sichtbaren Text ✓✓ ✓ ✓
+    if phone.is_empty() {
+        let tel_sel = Selector::parse("a[href^=\"tel:\"]").expect("valid selector");
+        phone = doc
+            .select(&tel_sel)
+            .next()
+            .map(|a| {
+                a.text()
+                    .collect::<String>()
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .unwrap_or_default();
     }
     // Email: prefer a mailto: href; else scan per-element own text.
     // Whole-doc text glues block boundaries ("Haftung für
@@ -358,6 +390,47 @@ mod tests {
             unmapped_remainder("Buntmetalle: Darunter fallen Kupfer"),
             None
         );
+    }
+
+    #[tokio::test]
+    #[ignore = "read-only live check; fetches the list and the impressum"]
+    async fn live_handler_reads_the_contact_after_the_rebuild() {
+        let client = reqwest::Client::builder()
+            .user_agent("schrott-mcp-ingestion/0.1")
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .expect("HTTP client");
+        let scrape = super::handler().scrape;
+        let outcome = scrape(&client).await.expect("live list page and impressum");
+        assert_eq!(outcome.status_code, 200);
+        assert_eq!(outcome.trader_info.street, "Girondelle 90");
+        assert_eq!(outcome.trader_info.postcode, "44799");
+        assert_eq!(outcome.trader_info.city, "Bochum");
+        assert_eq!(outcome.trader_info.phone, "0176 62683328");
+        assert_eq!(outcome.trader_info.email, "hallo@schrottabholung-top.de");
+    }
+
+    #[test]
+    fn impressum_after_the_rebuild() {
+        // Die Seite wurde am 04.12.2026 neu gebaut: die Ueberschrift
+        // "Impressum" gibt es nicht mehr, der Block traegt "Angaben gemäß
+        // § 5 DDG" und die Rufnummer steht in einem eigenen Kontaktblock
+        // mit einem tel:-Link ✓✓
+        let imp = "<h1>IMPRESSUM &amp; DATENSCHUTZ</h1>\
+            <h2 class=\"h\">Angaben gemäß § 5 DDG</h2>\
+            <p class=\"p\"><strong>Schrottabholung-top</strong><br/>Inhaber: Nader Kaisar<br/>\
+            Girondelle 90<br/>44799 Bochum<br/>Deutschland</p>\
+            <h2>Kontakt &amp; Unternehmensform</h2>\
+            <p><strong>Telefon / Mobil:</strong> <a href=\"tel:+4917662683328\">0176 62683328</a><br/>\
+            <strong>E-Mail:</strong> <a href=\"mailto:hallo@schrottabholung-top.de\">\
+            hallo@schrottabholung-top.de</a><br/>\
+            <strong>Rechtsform:</strong> Einzelunternehmen</p>";
+        let info = super::extract_info(imp).expect("parses");
+        assert_eq!(info.street, "Girondelle 90");
+        assert_eq!(info.postcode, "44799");
+        assert_eq!(info.city, "Bochum");
+        assert_eq!(info.phone, "0176 62683328");
+        assert_eq!(info.email, "hallo@schrottabholung-top.de");
     }
 
     #[test]
