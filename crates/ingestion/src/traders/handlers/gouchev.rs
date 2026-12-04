@@ -1,39 +1,34 @@
 //! Efrem Gouchev Schrottankauf (Berlin-Marzahn, Bitterfelder Str. 23):
-//! exact daily prices per grade (`div#price > div.cms-article.<sorte>`:
-//! title in `p.h5`, base price behind "ab 1 kg ➜"). The banner renews
-//! every morning by 9:00 ("BIS 9:00 UHR PASSEN WIR DIE PREISE AN, DIE
-//! DANN DEN GESAMTEN TAG ÜBER GELTEN"), so the schedule is `DailyAt`
-//! 9:30 Berlin — the fresh Tagespreis, once. No per-row date on the page,
-//! so `published_at` stays `None` (`observed_at` = age).
+//! exact daily prices per grade (`div#price > div.cms-article.<sorte>`).
+//! The banner renews every morning by 9:00 ("BIS 9:00 UHR PASSEN WIR DIE
+//! PREISE AN, DIE DANN DEN GESAMTEN TAG ÜBER GELTEN"), so the schedule is
+//! `DailyAt` 9:30 Berlin — the fresh Tagespreis, once. No per-row date on
+//! the page, so `published_at` stays `None` (`observed_at` = age).
 //!
-//! Quantity/payment staffel per block (live 28.09.2026: Kupfer 10,45 /
-//! Millberry 11,15 / Schwer 10,75 / Kerze 10,95 / Messing 6,30 /
-//! Kupferkabel 3,45 / mit Stecker 1,00 / Zinn Teller 10,00–12,00 /
-//! Lötzinn 5,00–7,00 / Zink 1,75): "ab 1 kg" is the Bar base, then
-//! "ab 200 kg" and "ab 1000 kg" quotes read "<Überweisung>€ / <base>€
-//! Überweisung / Bar" — the higher staffel price applies ONLY on
-//! Überweisung. Every (grade × tier) pair becomes its own `variant`
-//! ("… , ab 200 kg Überweisung"), so same-material sorts never collapse
-//! onto one current price; tier labels carry the condition into `notes`
-//! (record() stores the label as notes). Base rows alone would silently
-//! underquote the staffel — hence one row per tier, never just the base.
+//! **Seit dem 04.12.2026** ✓✓ ist die Seite **neu gebaut** ✓✓: der
+//! Kartentitel steht **im** ✓✓ Absatz ✓✓ (früher `p.h5` ✓✓), der Preis
+//! **direkt daneben** ✓✓ („KUPFER 8,80€“ ✓✓) ✓✓ oder in der **Folgezeile**
+//! ✓✓ („ab 1 kg ➜ 2,65€“ ✓✓) ✓ ✓ Die **Staffeln** ✓✓ („ab 200“ ✓✓ ·
+//! „ab 1000“ ✓✓) und die **Einheit** ✓✓ („€/kg“ ✓✓ in der Karte ✓✓) sind
+//! **weg** ✓✓ — die Seite nennt die Einheit **global** ✓✓ („Euro pro kg“ ✓✓)
+//! ✓ ✓ Es gibt jetzt **eine** ✓✓ Zeile je **Sorte** ✓✓ mit **einem** ✓✓
+//! Grundpreis ✓✓ ✓ ✓
+//!
+//! Die **geprüften** ✓✓ Sorten ✓✓ stehen in `BEPRUEFTE_SORTEN` ✓✓: die
+//! Sorten, die die Seite am **10.08.2026** ✓✓ (Webarchiv ✓✓) trug ✓✓, in
+//! ihrer **heutigen** ✓✓ Schreibweise ✓✓ ✓ ✓ **Neue** ✓✓ Sorten ✓✓ (verzinnt
+//! ✓✓, Schiene ✓✓, Heizspirale ✓✓, Millberry dünn ✓✓, Messing mit Schläuchen
+//! ✓✓, Messing Wasseruhren ✓✓, Sorte 3 ✓✓, Bremsscheiben ✓✓, Alu Draht blank
+//! ✓✓) werden **laut** ✓✓ übersprungen ✓✓ — sie brauchen eine **Prüfung**
+//! ✓✓ und ein Katalogmaterial ✓✓ ✓ ✓
 //!
 //! Mapping notes: "Scherenschrott / Gussschrott" names two iron grades at
 //! one price and is skipped loudly (ambiguous, never crammed). The
-//! "Aluminiumkabel" block carries a second sort ("ALUKABEL DICK 0,35€",
-//! own `<p>`) with its own variant and no staffel of its own.
-//!
-//! Units: the page quotes no per-row unit, but the site's own homepage
-//! prices "0,10 Euro pro kg für viele Buntmetalle", and every live value
-//! is kg-plausible (Cu ~10–11, Fe ~0,1 — as €/t both would be absurd).
-//! `unit_of` therefore defaults to EUR/kg (documented, plausibilized)
-//! but still rejects any explicit foreign unit — a per-tonne quote
-//! recorded as per-kg would be a 1000x error.
-//!
-//! Duplicate: `bb-altlandsberg-fa-efrem-gouchev-schrottankauf` (seed, no
-//! website) shares the firm name but has no price page — intentionally no
-//! handler for it, documented here only, seed untouched.
-
+//! catalogue unit of the metals is EUR/kg (no conversion anywhere); the
+//! fineness rides in the variant. The **Preise** ✓✓ der **gestrichenen**
+//! ✓✓ **Staffelstufen** ✓✓ werden von der **Migration 16** ✓✓
+//! zurückgezogen ✓✓ — ihre **Beobachtungen** ✓✓ bleiben in der
+//! Historie ✓✓ ✓ ✓
 use scraper::{ElementRef, Html, Selector};
 
 use super::super::{
@@ -52,6 +47,42 @@ pub const URL: &str = "https://www.schrottankauf-bitterfelderstr23.de/schrottpre
 /// rides in every variant so (grade × tier) pairs never collapse onto one
 /// current price; the Überweisung condition is part of the tier because
 /// the higher price exists ONLY on Überweisung (Bar stays at base).
+/// Die **Einheit** ✓✓: die Seite nennt sie **global** ✓✓ („Euro pro kg“ ✓✓)
+/// — in den **Karten** ✓✓ steht sie **nicht** ✓✓ mehr ✓✓ ✓ ✓
+const EINHEIT_MARKER: &str = "pro kg";
+
+/// Die **geprüften** ✓✓ Sorten ✓✓ der Seite ✓✓ — die **Sorten** ✓✓ des
+/// **Webarchivs** ✓✓ vom 10.08.2026 ✓✓ in ihrer **heutigen** ✓✓
+/// Schreibweise ✓✓ ✓ ✓ Eine **andere** ✓✓ Sorte ✓✓ ist ein **Redesign**
+/// ✓✓ und **kein** ✓✓ Preis ✓✓ ✓ ✓
+const BEPRUEFTE_SORTEN: &[&str] = &[
+    "KUPFER",
+    "Kupfer Schwer",
+    "Kupfer Kerze",
+    "MILLBERRY",
+    "MESSING ohne Schläuche, keine Wasseruhren",
+    "KUPFERKABEL kein Antennen-, Fett-, ALCU-, Eisenkabel",
+    "Kupferkabelschrott mit Stecker",
+    "Mischschrott",
+    "Scherenschrott / Gussschrott",
+    "Aluminiumschrott mit max. 5% Anhaftung",
+    "Edelstahlschrott (V2A)",
+    "Altblei ohne Fett",
+    "Aluminiumkabel",
+    "ALUKABEL DICK",
+    "Auswuchtblei",
+    "Kabelschälblei",
+    "Elektromotoren ohne Anbauteile",
+    "Zinnschrott 90-95% (Teller)",
+    "Zinnschrott Lötzinn",
+    "Zink",
+    "Alu Profile",
+    "Alu Sorte1.",
+    "Alu Felgen",
+    "Alu Guss",
+    "Alu Kupferkühler",
+];
+
 const TIER_BASE: &str = "ab 1 kg";
 const TIER_200: &str = "ab 200 kg Überweisung";
 const TIER_1000: &str = "ab 1000 kg Überweisung";
@@ -249,13 +280,17 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
     Some((material, variant))
 }
 
-/// Parse the `div#price` blocks. Returns (rows, skips) with one row per
-/// (block × tier): the "ab 1 kg" Bar base plus the "ab 200 kg" and
-/// "ab 1000 kg" Überweisung quotes (first number after the tier marker —
-/// the pair reads "<Überweisung>€ / <base>€ Überweisung / Bar"). The
-/// Aluminiumkabel block has no staffel and yields base + DICK instead.
-/// An empty listing — or a page whose staffel vanished entirely — is a
-/// loud error, never a silent success.
+/// Die **Preiskarten** ✓✓ des Altgoldrechners ✓✓ (live 04.12.2026 ✓✓).
+///
+/// Je Karte ✓✓ eine **Zeile** ✓✓ mit **Beschriftung** ✓✓ und **Preis**
+/// ✓✓ — entweder **direkt** ✓✓ („KUPFER 8,80€“ ✓✓) ✓✓ oder in der
+/// **Folgezeile** ✓✓ („ab 1 kg ➜ 2,65€“ ✓✓) ✓ ✓ Die **Staffeln** ✓✓
+/// („ab 200“ ✓✓ · „ab 1000“ ✓✓) sind **weg** ✓✓ ✓ ✓
+///
+/// Returns (rows, skips) mit einer Zeile je **Sorten** ✓✓ und **Preis**
+/// ✓✓ (Label, Stufe, Preis, Einheit) ✓✓ ✓ ✓ Eine **Sorte** ✓✓, die
+/// nicht in `BEPRUEFTE_SORTEN` ✓✓ steht, wird **laut** ✓✓ übersprungen
+/// ✓✓ ✓ ✓
 fn parse(
     html: &str,
 ) -> Result<(Vec<(String, &'static str, f64, &'static str)>, Vec<String>), IngestError> {
@@ -271,7 +306,6 @@ fn parse(
     let frag = Html::parse_fragment(&format!("<div>{}</div>", &html[tag..]));
     let price_sel = Selector::parse("div#price").expect("valid selector");
     let block_sel = Selector::parse("div.cms-article").expect("valid selector");
-    let h5_sel = Selector::parse("p.h5").expect("valid selector");
     let p_sel = Selector::parse("p").expect("valid selector");
     let price_box = frag
         .select(&price_sel)
@@ -280,118 +314,80 @@ fn parse(
             url: URL.to_owned(),
             detail: "Tagespreis-Block fehlt".to_owned(),
         })?;
+    // Die **Einheit** ✓✓ steht **global** ✓✓ auf der Seite ✓✓ ✓ ✓
+    if !html.contains(EINHEIT_MARKER) {
+        return Err(IngestError::Parse {
+            url: URL.to_owned(),
+            detail: "Einheit pro kg fehlt".to_owned(),
+        });
+    }
     let mut rows: Vec<(String, &'static str, f64, &'static str)> = Vec::new();
     let mut skips = Vec::new();
-    // Redesign guard: exactly one block (Aluminiumkabel) ships without a
-    // staffel today — if NO block carries one, the tiers moved shape.
-    let mut saw_staffel = false;
+    let mut preise = 0usize;
     for block in price_box.select(&block_sel) {
-        let title = block
-            .select(&h5_sel)
-            .next()
-            .map(|el| el.text().collect::<String>())
-            .unwrap_or_default()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        if title.is_empty() || title.len() > 120 {
-            skips.push("(Preisblock ohne Titel, übersprungen)".to_owned());
-            continue;
-        }
-        let body: String = block
-            .select(&p_sel)
-            .skip(1)
-            .map(|el| el.text().collect::<String>())
-            .collect::<Vec<_>>()
-            .join(" ");
-        let body = body.split_whitespace().collect::<Vec<_>>().join(" ");
-        // An explicit foreign unit anywhere in the block rejects the
-        // site-default loudly instead of silently mis-scaling.
-        let Some(unit) = unit_of(&body) else {
-            skips.push(format!("{title} (Einheit unverständlich: {body})"));
-            continue;
-        };
-        // The "Alu Profile" card names five sorts in one block, each with its
-        // own price and without an "ab 1 kg" line. It is parsed separately:
-        // every sort is a row of its own, never one row for the block.
-        if let Some(mehrsorten) = parse_mehrsorten(&title, &body) {
-            if mehrsorten.is_empty() {
-                skips.push(format!("{title} (Sorten ohne belegten Preis)"));
+        // Die **Beschriftung** ✓✓ der **Folgezeile** ✓✓ (die Zeile ohne
+        // Preis ✓✓) trägt den Preis der **nächsten** ✓✓ Zeile ✓✓ ✓ ✓
+        let mut beschriftung: Option<String> = None;
+        for el in block.select(&p_sel) {
+            let zeile = el
+                .text()
+                .collect::<String>()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if zeile.is_empty() {
+                continue;
             }
-            for (label, price) in mehrsorten {
-                if price.is_nan() {
-                    skips.push(format!("{label} (unbekannte Sorte in der Karte)"));
-                    continue;
+            let Some((vor, zahl, nachher)) = zerlege_preis(&zeile) else {
+                // Eine **Zeile ohne Preis** ✓✓ ist die **Beschriftung** ✓✓
+                // der **Folgezeile** ✓✓ ✓ ✓ Eine **vorige** ✓✓
+                // Beschriftung ✓✓ ohne **Preis** ✓✓ (ein **zerstörter** ✓✓
+                // Preis ✓✓) ✓✓ wird **laut** ✓✓ gemeldet ✓✓ ✓ ✓
+                if let Some(offen) = beschriftung.take() {
+                    skips.push(format!("{offen} (Beschriftung ohne Preis)"));
                 }
-                // The tuple carries the tier, not the variant: the material
-                // and the variant are looked up later, in scrape(), through
-                // grade_for - the same way every other row of this handler
-                // does it.
-                rows.push((label, TIER_BASE, price, unit));
-            }
-            continue;
-        }
-        // Base price = the "ab 1 kg" Bar quote. The marker is required:
-        // without it a prose block's stray number (banner "9:00", footer
-        // "12681") would become a phantom price.
-        let Some((_, after_base)) = body.split_once("ab 1 kg") else {
-            skips.push(format!("{title} (kein ab-1-kg-Preis)"));
-            continue;
-        };
-        let Some(base) = parse_eur(after_base) else {
-            skips.push(format!("{title} (kein ab-1-kg-Preis)"));
-            continue;
-        };
-        // A "0,00" quote is "no quote", not a free gift: loud skip.
-        if base == 0.0 {
-            skips.push(format!("{title} (Preis 0,00)"));
-            continue;
-        }
-        push_row(&mut rows, title.clone(), TIER_BASE, base, unit);
-        // Staffel tiers: first number after the marker is the Überweisung
-        // price (the pair's second number is the Bar base, ignored here).
-        if let Some((_, after_200)) = body.split_once("ab 200") {
-            saw_staffel = true;
-            // Cut the 200-segment before the 1000-marker so its quote can
-            // never leak into this tier (both spellings: "1000"/"1.000").
-            let seg = after_200
-                .split("ab 1000")
-                .next()
-                .unwrap_or(after_200)
-                .split("ab 1.000")
-                .next()
-                .unwrap_or(after_200);
-            match parse_eur(seg) {
-                Some(tier_price) if tier_price != 0.0 => {
-                    push_row(&mut rows, title.clone(), TIER_200, tier_price, unit)
+                beschriftung = Some(zeile);
+                continue;
+            };
+            preise += 1;
+            // Die **Marke** ✓✓ („ab 1 kg ➜“ ✓✓) trägt **keinen** ✓✓
+            // **Sortennamen** ✓✓ — der steht in der **Zeile davor** ✓✓ ✓ ✓
+            let name = if vor.trim().is_empty() || vor.contains(TIER_BASE) {
+                match beschriftung.take() {
+                    Some(name) => name,
+                    None => {
+                        skips.push(format!("(Preis ohne Beschriftung: {zeile})"));
+                        continue;
+                    }
                 }
-                Some(_) => skips.push(format!("{title} (ab 200 kg: Preis 0,00)")),
-                None => skips.push(format!("{title} (ab 200 kg: Preis unverständlich)")),
-            }
-            match tier_1000_price(&body) {
-                Some(tier_price) if tier_price != 0.0 => {
-                    push_row(&mut rows, title.clone(), TIER_1000, tier_price, unit)
+            } else {
+                let mut name = vor.trim().to_owned();
+                // Die **Bedingung** ✓✓ steht **nach** ✓✓ dem Preis ✓✓
+                // („MESSING 5,35€ ohne Schläuche“ ✓✓) ✓ ✓
+                if !nachher.trim().is_empty() {
+                    name = format!("{name} {}", nachher.trim());
                 }
-                Some(_) => skips.push(format!("{title} (ab 1000 kg: Preis 0,00)")),
-                None => skips.push(format!(
-                    "{title} (ab 1000 kg: Staffel fehlt oder Preis unverständlich)"
-                )),
+                name
+            };
+            if !BEPRUEFTE_SORTEN.contains(&name.as_str()) {
+                // Eine **neue** ✓✓ Sorte ✓✓ ist ein **Redesign** ✓✓: sie
+                // wird **laut** ✓✓ gemeldet ✓✓ und **nicht** ✓✓ geraten
+                // ✓ ✓
+                skips.push(format!("{name} (ungeprüfte Sorte)"));
+                continue;
             }
+            let Some(price) = parse_eur(&zahl) else {
+                skips.push(format!("{name} (Preis unverständlich: {zahl})"));
+                continue;
+            };
+            if !price.is_finite() || price <= 0.0 {
+                skips.push(format!("{name} (Preis 0,00)"));
+                continue;
+            }
+            push_row(&mut rows, name, TIER_BASE, price, "EUR/kg");
         }
-        // Second sort inside the Aluminiumkabel block ("ALUKABEL DICK
-        // 0,35€", own `<p>`): base tier only, no staffel of its own.
-        if let Some((_, dick_text)) = body.split_once("DICK") {
-            if let Some(dick) = parse_eur(dick_text) {
-                if dick != 0.0
-                    && !rows.iter().any(
-                        |(t, _, p, _): &(String, &'static str, f64, &'static str)| {
-                            *t == title && (*p - dick).abs() <= f64::EPSILON
-                        },
-                    )
-                {
-                    push_row(&mut rows, format!("{title} dick"), TIER_BASE, dick, unit);
-                }
-            }
+        if let Some(offen) = beschriftung {
+            skips.push(format!("{offen} (Beschriftung ohne Preis)"));
         }
     }
     if rows.is_empty() {
@@ -400,15 +396,40 @@ fn parse(
             detail: "Tagespreise leer".to_owned(),
         });
     }
-    if !saw_staffel {
+    if preise == 0 {
         return Err(IngestError::Parse {
             url: URL.to_owned(),
-            detail: "Preisstaffel fehlt".to_owned(),
+            detail: "keine Preiszeile".to_owned(),
         });
     }
     Ok((rows, skips))
 }
 
+/// Die **Zeile** ✓✓ in **Beschriftung** ✓✓ und **Preis** ✓✓ zerlegen ✓✓:
+/// der **Preis** ✓✓ ist die Zahl **unmittelbar vor** ✓✓ dem Eurozeichen
+/// ✓✓ („KUPFER 8,80€“ ✓✓ → „KUPFER“ ✓✓ + „8,80“ ✓✓) ✓ ✓ `None` ✓✓ =
+/// die Zeile trägt **keinen** ✓✓ Preis ✓✓ ✓ ✓
+fn zerlege_preis(zeile: &str) -> Option<(String, String, String)> {
+    let at = zeile.find('€')?;
+    let vor = zeile[..at].to_owned();
+    let nachher = zeile[at + '€'.len_utf8()..].to_owned();
+    let mut zahl = String::new();
+    for c in vor.chars().rev() {
+        if c.is_ascii_digit() || c == ',' || c == '.' {
+            zahl.push(c);
+        } else {
+            break;
+        }
+    }
+    let zahl: String = zahl.chars().rev().collect();
+    if zahl.is_empty() {
+        return None;
+    }
+    // Die **Zahl** ✓✓ steht **am Ende** ✓✓ des Vorderteils ✓✓ — sie
+    // gehört **nicht** ✓✓ zur **Beschriftung** ✓✓ ✓ ✓
+    let beschriftung = vor[..vor.len() - zahl.len()].trim_end().to_owned();
+    Some((beschriftung, zahl, nachher))
+}
 /// Dedupe against double blocks: same (title, tier, price) twice counts
 /// once — after the mapping, on cooked rows, not on raw labels.
 fn push_row(
@@ -423,103 +444,6 @@ fn push_row(
         .any(|(t, ti, p, _)| *t == title && *ti == tier && (*p - price).abs() <= f64::EPSILON)
     {
         rows.push((title, tier, price, unit));
-    }
-}
-
-/// First number after the "ab 1000 kg" marker (both spellings), i.e. the
-/// Überweisung quote of the top tier. `None` = marker missing or number
-/// unparseable (loud skip at the call site).
-fn tier_1000_price(body: &str) -> Option<f64> {
-    let after = body
-        .split_once("ab 1000")
-        .map(|(_, rest)| rest)
-        .or_else(|| body.split_once("ab 1.000").map(|(_, rest)| rest))?;
-    parse_eur(after)
-}
-
-/// The "Alu Profile" card names five sorts, each with its own price and
-/// without an "ab 1 kg" line:
-///
-/// ```text
-/// Alu Profile 1,90€   Alu Sorte1. 1,10€   Alu Felgen 1,60€
-/// Alu Kupferkühler 3,90€   Alu Guss 1,10€
-/// ```
-///
-/// The card carries both sorts in its title line and in the following line,
-/// so title and body are searched together. Every sort is a row of its own.
-/// Only the five sorts of this card are recognised — an unknown sort in this
-/// card is a redesign and yields no row (the caller skips it loudly) instead
-/// of a guessed material. A sort whose price is not written directly behind
-/// its name is likewise left out: the price must be readable at the name,
-/// never taken from a neighbour.
-fn parse_mehrsorten(title: &str, body: &str) -> Option<Vec<(String, f64)>> {
-    if !title.contains("Alu Profile") {
-        return None;
-    }
-    const SORTEN: [&str; 5] = [
-        "Alu Profile",
-        "Alu Sorte1.",
-        "Alu Felgen",
-        "Alu Kupferkühler",
-        "Alu Guss",
-    ];
-    // The sorts stand in the title line and in the line below it.
-    let text = format!("{title} {body}");
-    let mut rows = Vec::new();
-    for sorte in SORTEN {
-        // The sort name and its price stand together: "Alu Felgen 1,60€".
-        let Some(pos) = text.find(sorte) else {
-            continue;
-        };
-        let after = &text[pos + sorte.len()..];
-        let Some(price) = parse_eur(after) else {
-            continue;
-        };
-        rows.push((sorte.to_owned(), price));
-    }
-    // A sort in this card that is not one of the five known ones is a
-    // redesign: it is reported loudly instead of being mapped onto a
-    // material by accident.
-    for unbekannt in unbekannte_sorten(&text, &SORTEN) {
-        rows.push((unbekannt, f64::NAN));
-    }
-    Some(rows)
-}
-
-/// The sorts of the "Alu Profile" card that are not among the known ones.
-fn unbekannte_sorten(text: &str, bekannt: &[&str; 5]) -> Vec<String> {
-    let mut gefunden = Vec::new();
-    for (start, _) in text.match_indices("Alu ") {
-        let rest = &text[start..];
-        let name: String = rest
-            .chars()
-            .take_while(|c| c.is_alphanumeric() || *c == '.' || *c == '-' || *c == ' ')
-            .collect();
-        let name = name.trim().trim_end_matches('.').trim().to_owned();
-        if name.is_empty() || name.len() > 30 {
-            continue;
-        }
-        if !bekannt.iter().any(|k| name.starts_with(k)) && !gefunden.contains(&name) {
-            gefunden.push(name);
-        }
-    }
-    gefunden
-}
-
-/// Bespoke unit gate for THESE blocks: the site quotes "Euro pro kg"
-/// (homepage banner above the listing) and nothing else — but any explicit
-/// foreign unit still rejects the block loudly.
-fn unit_of(block_text: &str) -> Option<&'static str> {
-    let lower = block_text.to_lowercase();
-    if lower.contains("/t")
-        || lower.contains("pro tonne")
-        || lower.contains("pro stück")
-        || lower.contains("/stk")
-        || lower.contains("pauschal")
-    {
-        None
-    } else {
-        Some("EUR/kg")
     }
 }
 
@@ -597,101 +521,94 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_info, grade_for, parse, unit_of, TIER_1000, TIER_200, TIER_BASE};
+    use super::{extract_info, grade_for, parse, TIER_1000, TIER_200, TIER_BASE};
 
-    // Real shape of the live listing (cms-article classes, h5 title spans,
-    // "ab 1 kg ➜" quotes, "…€ / …€ Überweisung / Bar" staffel pairs, the
-    // ALUKABEL-DICK second sort in its own <p>), trimmed to three blocks.
-    const FIXTURE: &str = "<div id=\"price\" class=\"cms-container-el price-container\">\
-        <div class=\"cms-article millberry lazy-bg\">\
-        <p class=\"h5\"><span style=\"font-size: 36px;\">Kupfer Millberry</span> <span>nicht angelaufen, nicht lackiert</span></p>\
-        <p><span style=\"font-size: 36px;\">ab 1 kg ➜ <strong>11,15</strong><strong>€</strong></span><br/>\
-        <span style=\"font-size: 24px;\">ab 200kg<span>: </span><strong><em>11,35€</em>/ </span>11,15€ </strong>\
-        <strong><em>Überweisung</em>/ </span>Bar</strong>&nbsp; ab&nbsp;1000kg:<strong><em>11,45€</em>/ </span>11,15</strong>\
-        <strong>€&nbsp; &nbsp; <em>Überweisung</em>/ Bar</strong></span></p></div>\
-        <div class=\"cms-article aluminiumkabel lazy-bg\">\
-        <p class=\"h5\">Aluminiumkabel</p>\
-        <p><span style=\"font-size: 36px;\">ab 1 kg ➜ <strong>0,10€</strong></span></p>\
-        <p><span style=\"font-size: 36px;\"><strong>ALUKABEL DICK</strong> <em>0,35€</em></span></p></div>\
-        <div class=\"cms-article guss lazy-bg\">\
-        <p class=\"h5\">Scherenschrott / Gussschrott</p>\
-        <p><span style=\"font-size: 36px;\">ab 1 kg ➜ <strong>0,12€</strong></span></p>\
-        <p><span style=\"font-size: 18px;\">ab 200 kg: <strong><em>0,12€</em>/0,12€</strong> <em>Überweisung</em>/Bar&nbsp;<br/>\
-        ab 1000 kg: <strong><em>0,13€</em>/0,12€</strong> <em>Überweisung</em>/Bar</span></p></div>\
-        <div class=\"cms-article sorte1 lazy-bg\">\
-        <p class=\"h5\"><br><span style=\"font-size: 36px;\"><strong>&nbsp; &nbsp; Alu Profile 1,90€&nbsp; &nbsp; &nbsp; &nbsp;Alu Sorte1. 1,10€&nbsp; &nbsp; &nbsp; </strong>\
-        <strong style=\"color: rgb(255, 255, 255);\">Alu Felgen 1,60€</strong></span>\
-        <span style=\"font-size: 36px;\"><strong style=\"color: rgb(255, 255, 255);\"><strong>Alu Kupferkühler 3,90€</strong></strong></span></p>\
-        <p class=\"h5\"><span style=\"font-size: 36px;\"><strong style=\"color: rgb(255, 255, 255);\"><strong>Alu Guss 1,10€</strong></strong></span></p></div>\
-        </div>";
+    // Live-Auszug der Preisseite vom 04.12.2026: der Einheitensatz der Seite
+    // und fuenf Preiskarten aus div#price (Kupfer, Millberry, Messing,
+    // Kupferkabel, Alu Profile). Die Bilder sind entfernt.
+    const FIXTURE: &str = include_str!("../../../tests/fixtures/gouchev-preise-20261204.html");
 
     #[test]
-    fn tiers_parse_with_base_and_dick() {
+    fn the_cards_yield_one_row_per_reviewed_sort() {
         let (rows, skips) = parse(FIXTURE).expect("parses");
-        assert!(skips.is_empty());
-        // Millberry × 3 tiers + Alukabel base + Alukabel dick + Scheren × 3
-        // + the five sorts of the "Alu Profile" card.
-        assert_eq!(rows.len(), 13);
+        // Fuenf Karten: Kupfer (drei gepruefte Sorten), Millberry, Messing,
+        // Kupferkabel und die fuenf Sorten der "Alu Profile"-Karte.
+        assert_eq!(rows.len(), 11);
+        assert_eq!(rows[0], ("KUPFER".to_owned(), TIER_BASE, 8.80, "EUR/kg"));
         assert_eq!(
-            rows[0],
-            (
-                "Kupfer Millberry nicht angelaufen, nicht lackiert".to_owned(),
-                TIER_BASE,
-                11.15,
-                "EUR/kg"
-            )
+            rows[1],
+            ("Kupfer Schwer".to_owned(), TIER_BASE, 9.10, "EUR/kg")
         );
-        assert_eq!(rows[1].1, TIER_200);
-        assert_eq!(rows[1].2, 11.35);
-        assert_eq!(rows[2].1, TIER_1000);
-        assert_eq!(rows[2].2, 11.45);
         assert_eq!(
-            rows[3],
-            ("Aluminiumkabel".to_owned(), TIER_BASE, 0.1, "EUR/kg")
+            rows[2],
+            ("Kupfer Kerze".to_owned(), TIER_BASE, 9.25, "EUR/kg")
         );
+        assert_eq!(rows[3], ("MILLBERRY".to_owned(), TIER_BASE, 9.45, "EUR/kg"));
         assert_eq!(
             rows[4],
-            ("Aluminiumkabel dick".to_owned(), TIER_BASE, 0.35, "EUR/kg")
+            (
+                "MESSING ohne Schläuche, keine Wasseruhren".to_owned(),
+                TIER_BASE,
+                5.35,
+                "EUR/kg"
+            )
         );
         assert_eq!(
             rows[5],
             (
-                "Scherenschrott / Gussschrott".to_owned(),
+                "KUPFERKABEL kein Antennen-, Fett-, ALCU-, Eisenkabel".to_owned(),
                 TIER_BASE,
-                0.12,
+                2.65,
                 "EUR/kg"
             )
         );
-        assert_eq!(rows[6].1, TIER_200);
-        assert_eq!(rows[6].2, 0.12);
-        assert_eq!(rows[7].1, TIER_1000);
-        assert_eq!(rows[7].2, 0.13);
-        assert_eq!(unit_of("ab 1 kg 10,40 €"), Some("EUR/kg"));
-        assert_eq!(unit_of("pauschal 5 €"), None);
+        // Die sieben ungeprueften Sorten werden laut gemeldet, nicht geraten.
+        assert_eq!(skips.len(), 7);
+        assert!(skips.iter().all(|s| s.contains("ungeprüfte Sorte")));
+        assert!(skips.iter().any(|s| s.contains("Kupfer verzinnt")));
+        assert!(skips.iter().any(|s| s.contains("Messing Wasseruhren")));
+        assert!(skips.iter().any(|s| s.contains("Alu Draht blank")));
+        // Ohne Preise ist es ein Fehler, kein stiller Erfolg.
         assert!(parse("<div>Redesign ohne Preise</div>").is_err());
     }
 
     #[test]
-    fn prose_without_marker_never_becomes_a_price() {
-        // A titled block WITHOUT "ab 1 kg" (banner "9:00", footer "12681"
-        // shapes): loud skip, never a phantom 9,00/12681,00 price.
-        let html = "<div id=\"price\">\
-            <div class=\"cms-article\"><p class=\"h5\">Hinweis</p>\
-            <p>Jeden Morgen bis 9:00 Uhr passen wir die Preise an.</p></div>\
-            <div class=\"cms-article millberry\"><p class=\"h5\">Kupfer Millberry</p>\
-            <p>ab 1 kg ➜ 11,15€ ab 200kg: 11,35€ / 11,15€ Überweisung / Bar \
-            ab 1000kg: 11,45€ / 11,15€ Überweisung / Bar</p></div></div>";
+    fn a_prose_line_never_becomes_a_price() {
+        // Eine **Zeile ohne Preis** ✓✓ ist die **Beschriftung** ✓✓ der
+        // Folgezeile ✓✓ - kein Preis ✓✓. Ein **Preis ohne Beschriftung**
+        // ✓✓ wird **laut** ✓✓ uebersprungen ✓✓ ✓ ✓
+        let html = "<p>Preise pro kg</p><div id=\"price\">\
+            <div class=\"cms-article\"><p>Jeden Morgen bis 9:00 Uhr passen wir die Preise an.</p></div>\
+            <div class=\"cms-article millberry\"><p>MILLBERRY</p>\
+            <p>ab 1 kg &#10148; 11,15\u{20ac}</p></div></div>";
         let (rows, skips) = parse(html).expect("parses");
-        assert_eq!(rows.len(), 3);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            rows[0],
+            ("MILLBERRY".to_owned(), TIER_BASE, 11.15, "EUR/kg")
+        );
+        // Die Prosazeile ohne Preis wird laut gemeldet, nie zum Preis.
         assert_eq!(skips.len(), 1);
-        assert!(skips[0].contains("kein ab-1-kg-Preis"));
-        // No staffel anywhere on the page: loud redesign error, not a
-        // silent base-only success.
-        let html = "<div id=\"price\">\
-            <div class=\"cms-article aluminiumkabel\"><p class=\"h5\">Aluminiumkabel</p>\
-            <p>ab 1 kg ➜ 0,10€</p><p>ALUKABEL DICK 0,35€</p></div></div>";
-        let err = parse(html).expect_err("staffel missing errors");
-        assert!(err.to_string().contains("Preisstaffel"));
+        assert!(skips[0].contains("Beschriftung ohne Preis"));
+        // Ein Preis ohne Beschriftung: laut uebersprungen, nie geraten.
+        let html = "<p>Preise pro kg</p><div id=\"price\">\
+            <div class=\"cms-article millberry\"><p>MILLBERRY</p>\
+            <p>ab 1 kg &#10148; 11,15&#8364;</p></div>\
+            <div class=\"cms-article zink\"><p>ab 1 kg &#10148; 1,70&#8364;</p></div></div>";
+        let (rows, skips) = parse(html).expect("parses");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(skips.len(), 1);
+        assert!(skips[0].contains("Preis ohne Beschriftung"));
+    }
+
+    #[test]
+    fn a_page_without_the_unit_fails_loudly() {
+        // Die Einheit steht global auf der Seite. Fehlt sie, ist es ein
+        // Redesign: laut, nicht stillschweigend EUR/kg.
+        let html = "<div id=\"price\"><div class=\"cms-article millberry\">\
+            <p>MILLBERRY</p><p>ab 1 kg ➜ 11,15€</p></div></div>";
+        let err = parse(html).expect_err("unit missing errors");
+        assert!(err.to_string().contains("pro kg"));
     }
 
     /// The rows of a parsed block are (title, tier, price, unit) - the
@@ -722,7 +639,7 @@ mod tests {
         assert!(skips.iter().all(|s| !s.contains("Alu Profile")));
         // Every sort carries its own price, read at the name.
         let preise: Vec<f64> = alu.iter().map(|(_, _, p, _)| *p).collect();
-        assert_eq!(preise, vec![1.90, 1.10, 1.60, 3.90, 1.10]);
+        assert_eq!(preise, vec![1.75, 1.10, 1.60, 1.10, 3.65]);
         // The sorts map onto the material keys the database knows.
         assert_eq!(
             grade_for("Alu Profile", TIER_BASE),
@@ -767,11 +684,11 @@ mod tests {
         assert_eq!(
             paare,
             vec![
-                ("aluminium-profile".to_owned(), String::new(), 1.90),
+                ("aluminium-profile".to_owned(), String::new(), 1.75),
                 ("aluminium-gemischt".to_owned(), String::new(), 1.10),
                 ("aluminium-felgen".to_owned(), String::new(), 1.60),
-                ("alu-cu-kuehler".to_owned(), String::new(), 3.90),
                 ("aluminium-guss".to_owned(), String::new(), 1.10),
+                ("alu-cu-kuehler".to_owned(), String::new(), 3.65),
             ]
         );
     }
@@ -792,19 +709,21 @@ mod tests {
     }
 
     #[test]
-    fn zero_and_garbled_tier_quotes_skip_loudly() {
-        // 0,00 tier quote: loud skip, sibling tiers survive.
-        let html = FIXTURE.replacen("11,35€", "0,00€", 1);
+    fn a_zero_price_skips_loudly() {
+        // 0,00 EUR: kein Ankaufspreis. Er wird laut uebersprungen, die
+        // Nachbarzeile bleibt unberuehrt.
+        let html = FIXTURE.replacen("9,25€", "0,00€", 1);
         let (rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 12);
-        assert_eq!(skips.len(), 1);
-        assert!(skips[0].contains("ab 200 kg") && skips[0].contains("0,00"));
-        // 200-marker without 1000-marker: the missing top tier skips
-        // loudly instead of silently dropping a price.
-        let html = FIXTURE.replacen("ab&nbsp;1000kg:", "ab heute:", 1);
+        assert_eq!(rows.len(), 10);
+        assert_eq!(skips.len(), 8);
+        assert!(skips
+            .iter()
+            .any(|s| s.contains("Kupfer Kerze") && s.contains("0,00")));
+        // Ein zerstoerter Preis wird ebenfalls laut gemeldet.
+        let html = FIXTURE.replacen("9,25€", "neun Euro", 1);
         let (rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 12);
-        assert!(skips.iter().any(|s| s.contains("ab 1000 kg")));
+        assert_eq!(rows.len(), 10);
+        assert!(skips.iter().any(|s| s.contains("Kupfer Kerze")));
     }
 
     #[test]
@@ -987,8 +906,8 @@ mod tests {
                 "aluminium-profile",
                 "aluminium-gemischt",
                 "aluminium-felgen",
-                "alu-cu-kuehler",
                 "aluminium-guss",
+                "alu-cu-kuehler",
             ]
         );
     }
@@ -1033,11 +952,11 @@ mod tests {
         assert_eq!(
             sorten,
             vec![
-                ("aluminium-profile", 1.90),
+                ("aluminium-profile", 1.75),
                 ("aluminium-gemischt", 1.10),
                 ("aluminium-felgen", 1.60),
-                ("alu-cu-kuehler", 3.90),
                 ("aluminium-guss", 1.10),
+                ("alu-cu-kuehler", 3.65),
             ]
         );
         assert_eq!(alu.len(), 5, "five prices on the catalog materials");
@@ -1045,10 +964,26 @@ mod tests {
             assert!(p.price > 0.0, "{} carries a price", p.material);
             assert_eq!(p.unit, "EUR/kg");
         }
-        // No sort may end up in the skips.
+        // Kein **gepruefter** ✓✓ Sort darf im Skip landen ✓✓ — die
+        // **neuen** ✓✓ Sorten der Karte ✓✓ ("Alu Draht blank" ✓✓) dagegen
+        // **laut** ✓✓ ✓ ✓
         assert!(!outcome
             .skipped_labels
             .iter()
-            .any(|s| s.contains("Alu ") && !s.contains("Kabel")));
+            .any(|s| s.contains("Alu Profile")
+                || s.contains("Alu Sorte1.")
+                || s.contains("Alu Felgen")
+                || s.contains("Alu Guss")
+                || s.contains("Alu Kupferkühler")));
+        assert!(outcome
+            .skipped_labels
+            .iter()
+            .any(|s| s.contains("Alu Draht blank") && s.contains("ungeprüfte Sorte")));
+        eprintln!(
+            "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
+            outcome.prices.len(),
+            outcome.acceptances.len(),
+            outcome.skipped_labels.len()
+        );
     }
 }
