@@ -38,20 +38,22 @@ pub const URL: &str = "https://mkm-metals.de/metallpreise";
 const STYLESHEET_PATH: &str = "/assets/css/gesamt.min.css";
 /// The reviewed **content** of that stylesheet.
 ///
-/// The operator regenerated the file on 03.12.2026 (`?v=1796342917`, 79.875
-/// bytes, SHA-256 `98d973f8...`). The review of 04.12.2026 read the whole
-/// file: 823 rules, no `@import`, exactly one stylesheet reference and no
-/// inline `<style>`. Every class on the path to a consumed row - `btn`,
+/// The operator regenerated the file again on 05.12.2026 (`?v=1796477034`,
+/// 79.983 bytes, SHA-256 `b930e6ab...`). The review of 05.12.2026 read the
+/// whole file again: 826 rules, no `@import`, exactly one stylesheet
+/// reference and no inline `<style>` (the page carries the reviewed path
+/// and nothing else). Every rule with a hiding technique was listed and
+/// checked against every class on the path to a consumed row - `btn`,
 /// `btn--ghost`, `btn--primary`, `btn--sm`, `muted`, `num`, `qty-form`,
-/// `qty-input`, `qty-input__unit`, `small`, `table`, `visually-hidden` - was
-/// checked against every hiding rule of the file. The only rule that hides
-/// a consumed element **on screen** is `.visually-hidden`, one of the three
-/// reviewed classes in `overview.rs`; `.btn` and `.qty-form` are hidden while
-/// printing and `.btn--primary` only in windows up to 1024 px. The new
-/// `.ablage--bereit .ablage__feld` technique (1 px, `opacity: 0`) does not
-/// occur in the page at all. The content therefore stays reviewable and the
-/// hash is pinned anew.
-const STYLESHEET_SHA256: &str = "98d973f80c9f36a5fd22817e9ccb247ce1827a2833a71b339399ece083616f42";
+/// `qty-input`, `qty-input__unit`, `small`, `table`, `visually-hidden` - and
+/// against the three reviewed classes of `overview.rs`: `visually-hidden`,
+/// `sterne-wahl__feld`, `sortierleiste__wort`. All three still use the
+/// reviewed 1 px/clip technique; `.btn` and `.qty-form` are hidden while
+/// printing, `.btn--primary` only in windows up to 1024 px, and the
+/// `.ablage--bereit .ablage__feld` technique (1 px, `opacity: 0`) still does
+/// not occur in the page at all. No new rule hides a consumed element on
+/// screen, so the content stays reviewable and the hash is pinned anew.
+const STYLESHEET_SHA256: &str = "b930e6ab384f486667892d47316225d8eaaa6592754f1dd81e6e3d695f81476d";
 
 pub fn handler() -> Handler {
     Handler {
