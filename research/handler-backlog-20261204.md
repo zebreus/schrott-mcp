@@ -47,3 +47,9 @@
 | **5a** ✓✓ | `be-marzahn-hellersdorf-efrem-gouchev-schrottankauf` ✓✓ | **behoben** ✓✓ — der **neue** ✓✓ **Altgoldrechner** ✓✓ und die **Migration 16** ✓✓ ✓ ✓ |
 | **6** ✓✓ | `nw-bochum-wiemelhausen-44799-schrottabholung-top` ✓✓ | **behoben** ✓✓ — die Seite ist ein **WordPress**-**Neubau** ✓✓ ✓ ✓ |
 | **7** ✓✓ | die **Rest**-**Fälle** ✓✓ | **behoben** ✓✓ ✓ ✓ |
+
+## Der **Nachtrag** ✓✓ vom **05.12.2026** ✓✓, 03:35 UTC ✓✓
+
+| Der Handler ✓✓ | Der **Befund** ✓✓ | Die **Korrektur** ✓✓ |
+|---|---|---|
+| `by-regensburg-kernschrott-recycling` ✓✓ | **Zwei** ✓✓ **Nullpreise** ✓✓ im **Current** ✓✓: die **CDs** ✓✓ (0,100 auf 0,000 €/kg ✓✓ am 04.12. 22:34 UTC ✓✓, der **Canary** ✓✓ meldete den **Preissprung** ✓✓) und die **Lüfter** ✓✓ (0,000 €/kg ✓✓ seit 17.10. 17:50 UTC ✓✓) ✓✓ | Ein **0,00**-**Stand** ✓✓ ist **kein Angebot** ✓✓, sondern ein **Nullwert** ✓✓ ✓✓ Der **Handler** ✓✓ ueberspringt die **beiden** ✓✓ Zeilen **laut** ✓✓ (`Preis 0,00, kein Angebot` ✓✓) und schreibt **keinen** ✓✓ Preis ✓✓; die **Annahmen** ✓✓ der beiden Materialien **bleiben** ✓✓ (der Betreiber fuehrt die Positionen ✓✓) ✓✓ Die **Migration 17** ✓✓ zieht **genau** ✓✓ die **beiden** ✓✓ **Zeiger** ✓✓ zurueck ✓✓ (Population **2** ✓✓ von **2** ✓✓ gegen eine **Kopie** ✓✓ der Produktionsdatenbank ✓✓ geprueft ✓✓, **Historie** ✓✓ unveraendert ✓✓) ✓ ✓ |
