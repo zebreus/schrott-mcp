@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "27d57dbf8349b5b1b46317955093c94acdc00536",
+  "release_tree": "67370dae5cd3bb5edc220a823c7058a4c72fb0be",
+  "rehearsal_manifest_sha256": "4192a909c9458ed4a06e33e3e43ba202a275ad77fdccc848d20f08ed521785fc",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "by-regensburg-kernschrott-recycling"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-27d57dbf. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "by-regensburg-kernschrott-recycling",
+      "values": {
+        "name": "Kernschrott Recycling",
+        "city": "Regensburg",
+        "street": "Dieselstr. 7",
+        "postcode": "93053",
+        "phone": "0941 4639390",
+        "email": "info@kernschrott-recycling.de",
+        "opening_hours": "Mo-Fr 08:00-12:00+13:00-17:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "http://www.kernschrott-recycling.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "02c54ede56cc2967113a104d6514d316bb778795e1b630df58180a1dc7e66fa9",
+      "seed_hash": "c66675d226935f8f",
+      "geo": [
+        49.01781428571429,
+        12.098885714285714
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
