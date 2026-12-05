@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "4ab3a78f6ab247b174bf42dad8be5867d31fbf73",
+  "release_tree": "5dc1cd748a5def757dacdd48c726ed14f97d2eae",
+  "rehearsal_manifest_sha256": "00881599963562c18424d2a2f7ad46f348d487be0bfe9d653e60e05b196d90f3",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "nw-bochum-a-fischer-sohne"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-4ab3a78f. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "nw-bochum-a-fischer-sohne",
+      "values": {
+        "name": "A. Fischer & Söhne GmbH",
+        "city": "Bochum",
+        "street": "Altenbochumer Straße 15-21",
+        "postcode": "44803",
+        "phone": "0234 93721 0",
+        "email": "bochum@fischersoehne.de",
+        "opening_hours": "Mo-Fr 08:00-17:00",
+        "description": "Entsorgungsfachbetrieb (seit 1875): Schrott-/NE-Metall-Ankauf mit Preisliste, Container, Altpapier, Aktenvernichtung. Standorte Altenbochum + Gerthe.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.fischersoehne.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "8d10e0f5552561e804788f15bd254bc67610d617fc8408c94c585f80adf7b0c2",
+      "seed_hash": "0780932e0fbf84a1",
+      "geo": [
+        51.474088888888886,
+        7.219238888888889
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (TÜV Rheinland Cert GmbH, Am Grauen Stein, 51105 Köln, Zertifikat 01 400 1800134, Vorgangsnummer ZZET016000355009, gültig bis 30.11.2027, Prüfungsdatum 05.05.2026, Ausstellungsdatum 28.07.2026, 7 Anlagen; Anlage 1 bis 4 dem Standort A. Fischer & Söhne GmbH, Altenbochumer Straße 15, 44803 Bochum zugeordnet: Anlage 1 A. Fischer & Söhne GmbH (Fuhrpark) Sammeln, Befördern, Handeln und Makeln (Kennnummern nach § 28 NachwV E911809112 und E911M00204), Anlage 2 und Anlage 3 A. Fischer & Söhne GmbH (Altpapier- und Kunststoff-Sortieranlage) Lagern und Behandeln (E911972128), Anlage 4 A. Fischer & Söhne GmbH (Altmetallsortierung) Lagern und Behandeln (E911972137); Anlage 5 bis 7 betreffen das zweite Werk Daimlerstraße 11, 44805 Bochum; Hauptsitz HRB 113 Registergericht Bochum)\"]"
+    }
+  ]
+}
