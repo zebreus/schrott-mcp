@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "release_commit": "a1493eec6ff19a6b050a96a98e443f7d8a4c2865",
+  "release_tree": "1a5f72a1d54244039939f343f3c96a7147a24e8e",
+  "rehearsal_manifest_sha256": "c4ff8820d3a574f4b8d987004f13434062a8762ac38a020e6335344f45f7c9cc",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "bw-gaggenau-recyclang",
+    "bw-stuttgart-mhs-metallhandel",
+    "bw-stuttgart-mullex-industrie-mull-transport-mayr-ver"
+  ],
+  "scope": "exactly the 3 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-a1493eec. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "bw-gaggenau-recyclang",
+      "values": {
+        "name": "recycLANG",
+        "city": "Gaggenau",
+        "street": "Im Holderwäldele 1",
+        "postcode": "76571",
+        "phone": "07225 76599",
+        "email": "containerservice@recyclang.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://recyclang.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "afa97a69ddb8c6d02b91ed83d93c7d81d63b32aeb3c47b453dbc315a8df009ae",
+      "seed_hash": "8f31fcac3d6f33fc",
+      "geo": [
+        48.8258331,
+        8.2964737
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "bw-stuttgart-mhs-metallhandel",
+      "values": {
+        "name": "MHS Metallhandel",
+        "city": "Stuttgart",
+        "street": "Am Westkai 45",
+        "postcode": "70329",
+        "phone": "0711 9189900",
+        "email": "info@metallhandel.de",
+        "opening_hours": "Mo–Do 7–16 Uhr, Fr 7–13 Uhr",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://www.metallhandel.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "1a46e1a39ccfd17948cec54e6add485ad5fdaf279d5c510a264d2e7a66b4c421",
+      "seed_hash": "43a0855e16479770",
+      "geo": [
+        48.7556187,
+        9.261021
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "bw-stuttgart-mullex-industrie-mull-transport-mayr-ver",
+      "values": {
+        "name": "Müllex Industrie-Müll-Transport GmbH & Co. KG (Mayr-Verbund)",
+        "city": "Stuttgart",
+        "street": "Wernerstr. 120",
+        "postcode": "70469",
+        "phone": "+49 711 655102-50",
+        "email": "info@muellex-entsorgung.de",
+        "opening_hours": "Mo-Do 7.00-16.30, Fr 7.00-16.00 Uhr",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "wertstoffhaendler",
+        "website": "https://www.muellex-entsorgung.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "63f0fcd68b32968435fe7e9d484cd314c8f6791aadd071699630eccac870aad5",
+      "seed_hash": "b8b60c35348d8185",
+      "geo": [
+        null,
+        null
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
