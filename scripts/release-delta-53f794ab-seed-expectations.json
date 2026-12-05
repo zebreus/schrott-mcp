@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "53f794abd34a4b93bcfa0dfb47a1440785384fba",
+  "release_tree": "2c5d922817fb295c9d353704cf400fe0aa40070c",
+  "rehearsal_manifest_sha256": "a52eda6a642852480dde7b9a23dbaa88479cb4a1f3b80a5bfe1c52c4c7c35eb0",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "nw-dusseldorf-hartmetallschrott24"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-53f794ab. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "nw-dusseldorf-hartmetallschrott24",
+      "values": {
+        "name": "Hartmetallschrott24",
+        "city": "Düsseldorf",
+        "street": "Bamberger Str. 3",
+        "postcode": "40599",
+        "phone": "0172 4111 920 / Festnetz 0211 5666 3464",
+        "email": "info@hartmetallschrott24.de",
+        "opening_hours": "Mo-Fr 8:30-16:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://hartmetallschrott24.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "8be13c560fa84b72598760fe6f242d03bdc00893747e741db6c9f9f46ef718aa",
+      "seed_hash": "b74fbbd53cecdb75",
+      "geo": [
+        51.1704452,
+        6.8724568
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
