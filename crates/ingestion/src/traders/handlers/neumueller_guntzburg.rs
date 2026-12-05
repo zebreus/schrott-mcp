@@ -172,9 +172,7 @@ fn parse(html: &str) -> Result<(Vec<Kachel>, Vec<String>), IngestError> {
         let beschreibung = text(&kurz_sel);
         let preis = text(&preis_sel);
         let einheit = text(&einheit_sel);
-        let schwelle = text(&staffel_sel)
-            .parse::<u64>()
-            .unwrap_or(0);
+        let schwelle = text(&staffel_sel).parse::<u64>().unwrap_or(0);
         // Nur das **Attribut** ✓✓ zählt ✓✓ - der Text „Derzeit kein
         // Ankauf“ ✓✓ steht in **jeder** ✓✓ Kachel ✓✓ und ist per CSS
         // **versteckt** ✓✓ ✓ ✓
@@ -356,8 +354,7 @@ fn extract_info(html: &str) -> Result<TraderInfo, IngestError> {
 mod tests {
     use super::*;
 
-    const FIXTURE: &str =
-        include_str!("../../../tests/fixtures/neumueller-preise-20261205.html");
+    const FIXTURE: &str = include_str!("../../../tests/fixtures/neumueller-preise-20261205.html");
 
     #[test]
     fn the_tiles_yield_one_row_per_sort() {
@@ -389,18 +386,36 @@ mod tests {
             ("Leichtes Kupfer", Some(("kupfer-leicht", ""))),
             ("Kupfer Wicu", Some(("kupfer-wicu", ""))),
             ("Messing Rotguss", Some(("bronze-rotguss", "Rotguss"))),
-            ("Messing Rotguss Spähne", Some(("bronze-rotguss", "Rotguss Spähne"))),
+            (
+                "Messing Rotguss Spähne",
+                Some(("bronze-rotguss", "Rotguss Spähne")),
+            ),
             ("Messing MS 63", Some(("messing", "MS 63"))),
             ("Messing Mix", Some(("messing", "Mix"))),
             ("Messing MS 58", Some(("messing", "MS 58"))),
-            ("Messing Patronenhülsen", Some(("messing", "Patronenhülsen"))),
+            (
+                "Messing Patronenhülsen",
+                Some(("messing", "Patronenhülsen")),
+            ),
             ("Messing Spähne", Some(("messing", "Spähne"))),
-            ("Alu-Kupfer Kühler sauber", Some(("alu-cu-kuehler", "sauber"))),
-            ("Alu-Kupfer Kühler verdreckt", Some(("alu-cu-kuehler", "verdreckt"))),
+            (
+                "Alu-Kupfer Kühler sauber",
+                Some(("alu-cu-kuehler", "sauber")),
+            ),
+            (
+                "Alu-Kupfer Kühler verdreckt",
+                Some(("alu-cu-kuehler", "verdreckt")),
+            ),
             ("Aluminium Profile", Some(("aluminium-profile", ""))),
             ("Alu Felgen sauber", Some(("aluminium-felgen", "sauber"))),
-            ("Alu Felgen verschmutzt", Some(("aluminium-felgen", "verschmutzt"))),
-            ("Aluminium Profil lackiert", Some(("aluminium-profile-beschichtet", ""))),
+            (
+                "Alu Felgen verschmutzt",
+                Some(("aluminium-felgen", "verschmutzt")),
+            ),
+            (
+                "Aluminium Profil lackiert",
+                Some(("aluminium-profile-beschichtet", "")),
+            ),
             ("Alu Guss sauber", Some(("aluminium-guss", "sauber"))),
             ("Aluminium Geschirr", Some(("aluminium-blech", "Geschirr"))),
             ("Alu Kühler sauber", None),
@@ -423,7 +438,10 @@ mod tests {
             ("Nickel", Some(("nickel", ""))),
             ("Elektromotoren / Trafos", Some(("elektromotoren", ""))),
             ("VHM Bohrer", Some(("hartmetall", "Bohrer"))),
-            ("Widia Wendeschneideplatten", Some(("hartmetall", "Widia Wendeschneideplatten"))),
+            (
+                "Widia Wendeschneideplatten",
+                Some(("hartmetall", "Widia Wendeschneideplatten")),
+            ),
             ("Wolfram", Some(("wolfram", ""))),
         ];
         assert_eq!(leiste.len(), 46);
@@ -443,15 +461,27 @@ mod tests {
             ("Messing Patronenhülsen", ("messing", "Patronenhülsen")),
             ("Messing Spähne", ("messing", "Spähne")),
             ("Messing Rotguss", ("bronze-rotguss", "Rotguss")),
-            ("Messing Rotguss Spähne", ("bronze-rotguss", "Rotguss Spähne")),
+            (
+                "Messing Rotguss Spähne",
+                ("bronze-rotguss", "Rotguss Spähne"),
+            ),
             ("Alu-Kupfer Kühler sauber", ("alu-cu-kuehler", "sauber")),
-            ("Alu-Kupfer Kühler verdreckt", ("alu-cu-kuehler", "verdreckt")),
+            (
+                "Alu-Kupfer Kühler verdreckt",
+                ("alu-cu-kuehler", "verdreckt"),
+            ),
             ("Alu Felgen sauber", ("aluminium-felgen", "sauber")),
-            ("Alu Felgen verschmutzt", ("aluminium-felgen", "verschmutzt")),
+            (
+                "Alu Felgen verschmutzt",
+                ("aluminium-felgen", "verschmutzt"),
+            ),
         ];
         let mut gesehen = std::collections::HashSet::new();
         for (name, (material, variante)) in paare {
-            assert!(gesehen.insert((material, variante)), "{material} {variante}");
+            assert!(
+                gesehen.insert((material, variante)),
+                "{material} {variante}"
+            );
             assert_eq!(grade_for(name), Some((material, variante)), "{name}");
         }
     }
@@ -515,7 +545,10 @@ mod tests {
         assert_eq!(out.status_code, 200);
         assert_eq!(out.fetch_url, URL);
         assert!(out.website_alive);
-        assert!(out.published_at.is_none(), "die Preisseite nennt kein Datum");
+        assert!(
+            out.published_at.is_none(),
+            "die Preisseite nennt kein Datum"
+        );
         eprintln!(
             "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
             out.prices.len(),
