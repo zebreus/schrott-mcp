@@ -13,6 +13,7 @@ pub mod amr_schrottplatz;
 pub mod antikart;
 pub mod asn_norderstedt;
 pub mod beller;
+pub mod bergheim_rohhstoff;
 pub mod bio_goldankauf;
 pub mod boehner_altmetalle;
 pub mod bruno_welz;
@@ -164,6 +165,7 @@ pub fn all() -> Vec<Handler> {
         antikart::handler(),
         asn_norderstedt::handler(),
         beller::handler(),
+        bergheim_rohhstoff::handler(),
         bio_goldankauf::handler(),
         boehner_altmetalle::handler(),
         bruno_welz::handler(),
