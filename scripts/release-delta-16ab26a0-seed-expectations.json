@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "16ab26a0cd5e36ca5a7f0a119f825814fbaa8b58",
+  "release_tree": "14ab139d2073081106410c2becb755e2f4bda1ae",
+  "rehearsal_manifest_sha256": "e25c7e4f2db893c2754c0b865fac7ceef4cf09a7fb652fd031470cbbe3418d99",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "by-aschaffenburg-63739-metallorum-edelmetallhandels"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-16ab26a0. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "by-aschaffenburg-63739-metallorum-edelmetallhandels",
+      "values": {
+        "name": "Metallorum Edelmetallhandels GmbH",
+        "city": "Aschaffenburg",
+        "street": "Weißenburger Str. 18",
+        "postcode": "63739",
+        "phone": "06021 4542399",
+        "email": "info@edelmetallshop-aschaffenburg.de",
+        "opening_hours": "Mo-Fr 9:30-13:00 und 14:00-18:00, Sa (1. und 3. im Monat) 9:30-13:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://metallorum.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "d9953942ae2f3a8f89ab6ee16f3b64b5dd28404896aa0af7528977299d617088",
+      "seed_hash": "8685a761505c4a35",
+      "geo": [
+        49.9776743,
+        9.1462504
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
