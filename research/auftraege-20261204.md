@@ -91,3 +91,18 @@ Nach dem Ausschluss aller **versionierten** ✓✓ Scopes ✓✓ bleibt **kein**
 | Die **Gouchev**-**Sorten** ✓✓ | `Kupfer verzinnt` ✓✓ wird **veröffentlicht** ✓✓ (der **Katalog** ✓✓ kennt die Fraktion ✓✓ schon ✓✓) ✓✓; `Kupfer Schiene` ✓✓ und `Kupfer Heizspirale` ✓✓ bleiben **laut** ✓✓ **Skips** ✓✓ (keine **Katalogfraktion** ✓✓) ✓ ✓ |
 | Der **Pool** ✓✓ | **leer** ✓✓ ✓ ✓ |
 | Die **Restfälle** ✓✓ | der **Münster**-**Schutz** ✓✓ · der **Wahl**-**Preisstand** ✓✓ · der **AMR** ✓✓ (**502** ✓✓) ✓ ✓ |
+
+## 8) Die **Welle** ✓✓ vom **05.12.2026** ✓✓, 05:45 UTC ✓✓; der **Preis**-**Pool** ✓✓
+
+Der **Pool** ✓✓ der **Anleitung** ✓✓ (`website=''` ✓✓ oder `street=''` ✓✓)
+ist **leer** ✓✓: alle **1662** ✓✓ Kandidaten ✓✓ liegen **bereits** ✓✓ in
+einer der **69** ✓✓ **Scope**-**Dateien** ✓✓ (**1860** ✓✓ Slugs ✓✓) ✓ ✓
+Der **Pool** ✓✓ ist **ohne** ✓✓ **Doppelarbeit** ✓✓ **nicht** ✓✓ zu
+füllen ✓✓ ✓ ✓
+
+Der **nächste** ✓✓ **Pool** ✓✓: **1919** ✓✓ Dossiers ✓✓ mit **lebender**
+✓✓ **Website** ✓✓, **ohne** ✓✓ **Preis** ✓✓ und **ohne** ✓✓ **Annahme**
+✓✓; von **1919** ✓✓ hatte nur **eines** ✓✓ je einen **Handler**-**Lauf**
+✓✓ ✓ ✓ Daraus **60** ✓✓ **frische** ✓✓ Dossiers ✓✓ in **drei** ✓✓
+**bundesland-disjunkten** ✓✓ **Shards** ✓✓ (**NW** ✓✓ · **BW** ✓✓ · **BY**
+✓✓) ✓✓ ✓ ✓
