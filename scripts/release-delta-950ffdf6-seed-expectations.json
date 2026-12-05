@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "950ffdf6f271c53d5f05abac74c6a4c2a00443b6",
+  "release_tree": "82cf0b3a736eb97903793320909d22735b552b97",
+  "rehearsal_manifest_sha256": "9532e96e1a4d292449fe173ff9b41da212cd2fe0fcd1203755c67e12cf048a83",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "ni-hannover-p-u-richter-umweltdienste-rheinland"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-950ffdf6. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "ni-hannover-p-u-richter-umweltdienste-rheinland",
+      "values": {
+        "name": "P. U. Richter Umweltdienste Rheinland GmbH",
+        "city": "Hannover",
+        "street": "Entenfangweg 7-9",
+        "postcode": "30419",
+        "phone": "0511 27929-800",
+        "email": "hannover@pur-umwelt.com",
+        "opening_hours": "Mo-Fr 07:00-17:00",
+        "description": "Hannoverer Außenstelle mit reinem Fokus auf Containerdienst; laut Betreiber keine Schrottannahme in Hannover.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.pur-umwelt.com/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "992d04712e72e42bb0c53baedef38dc09c737f2a5cb70b1f7efe5d0f8a1194a7",
+      "seed_hash": "b91653922cea2fa4",
+      "geo": [
+        52.37646896551724,
+        9.746341379310344
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
