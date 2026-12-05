@@ -16,11 +16,18 @@
 //!
 //! Die **geprüften** ✓✓ Sorten ✓✓ stehen in `BEPRUEFTE_SORTEN` ✓✓: die
 //! Sorten, die die Seite am **10.08.2026** ✓✓ (Webarchiv ✓✓) trug ✓✓, in
-//! ihrer **heutigen** ✓✓ Schreibweise ✓✓ ✓ ✓ **Neue** ✓✓ Sorten ✓✓ (verzinnt
-//! ✓✓, Schiene ✓✓, Heizspirale ✓✓, Millberry dünn ✓✓, Messing mit Schläuchen
-//! ✓✓, Messing Wasseruhren ✓✓, Sorte 3 ✓✓, Bremsscheiben ✓✓, Alu Draht blank
-//! ✓✓) werden **laut** ✓✓ übersprungen ✓✓ — sie brauchen eine **Prüfung**
-//! ✓✓ und ein Katalogmaterial ✓✓ ✓ ✓
+//! ihrer **heutigen** ✓✓ Schreibweise ✓✓ ✓ ✓ **Neue** ✓✓ Sorten ✓✓ (Schiene
+//! ✓✓, Heizspirale ✓✓, Millberry dünn ✓✓, Messing mit Schläuchen ✓✓, Messing
+//! Wasseruhren ✓✓, Sorte 3 ✓✓, Bremsscheiben ✓✓, Alu Draht blank ✓✓) werden
+//! **laut** ✓✓ übersprungen ✓✓ — sie brauchen eine **Prüfung** ✓✓ und ein
+//! Katalogmaterial ✓✓ ✓ ✓ **Kupfer verzinnt** ✓✓ ist seit dem **05.12.2026**
+//! ✓✓ **geprüft** ✓✓: der **Katalog** ✓✓ trägt die Fraktion ✓✓ schon
+//! ✓✓ (`kupfer-verzinnt` ✓✓, „Verzinntes Kupfer (nicht verwechseln mit
+//! Berry/Litze)“ ✓✓) ✓✓ — der **Sortenname** ✓✓ der Seite deckt sich damit
+//! ✓✓ **deckungsgleich** ✓✓ ✓ ✓ **Kupfer Schiene** ✓✓ und **Kupfer
+//! Heizspirale** ✓✓ bleiben **laut** ✓✓ übersprungen ✓✓ — für sie gibt es
+//! **keine** ✓✓ Katalogfraktion ✓✓, und eine zu **erfinden** ✓✓ wäre **keine**
+//! ✓✓ belegte Angabe ✓✓ ✓ ✓
 //!
 //! Mapping notes: "Scherenschrott / Gussschrott" names two iron grades at
 //! one price and is skipped loudly (ambiguous, never crammed). The
@@ -59,6 +66,7 @@ const BEPRUEFTE_SORTEN: &[&str] = &[
     "KUPFER",
     "Kupfer Schwer",
     "Kupfer Kerze",
+    "Kupfer verzinnt",
     "MILLBERRY",
     "Millberry dünn",
     "MESSING ohne Schläuche, keine Wasseruhren",
@@ -204,6 +212,20 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
         } else {
             ("kabel-alu", "")
         }
+    } else if l.contains("verzinnt") && l.contains("kupfer") {
+        // Verzinntes Kupfer traegt den Katalognamen schon heute
+        // ("kupfer-verzinnt", "Verzinntes Kupfer (nicht verwechseln mit
+        // Berry/Litze)") - der Sortenname der Seite deckt sich mit der
+        // Katalogfraktion, also wird nichts erfunden. Vor dem allgemeinen
+        // Kupferzweig, sonst landet die Sorte in "kupfer-gemischt".
+        ("kupfer-verzinnt", "")
+    } else if l.contains("schiene") || l.contains("heizspirale") {
+        // Diese beiden Kupfersorten tragen **keine** ✓✓ Katalogfraktion ✓✓:
+        // sie duerfen **nicht** ✓✓ in das Sammelmaterial „kupfer-gemischt“
+        // ✓✓ fallen ✓✓ - dort waere eine Schiene als Mischkupfer
+        // veroeffentlicht ✓✓ Der **Preis** ✓✓ bleibt als **Beleg** ✓✓ im
+        // Skip ✓✓ ✓ ✓
+        return None;
     } else if l.contains("kupfer") {
         // Generic copper ("Kupfer ohne Eisen- oder Messinganhaftungen"):
         // placed before lead/brass — the label names what is EXCLUDED,
@@ -571,10 +593,10 @@ mod tests {
     #[test]
     fn the_cards_yield_one_row_per_reviewed_sort() {
         let (rows, skips) = parse(FIXTURE).expect("parses");
-        // Fuenf Karten: Kupfer (drei gepruefte Sorten), Millberry (zwei),
+        // Fuenf Karten: Kupfer (vier gepruefte Sorten), Millberry (zwei),
         // Messing (drei), Kupferkabel und die sechs Sorten der
         // "Alu Profile"-Karte.
-        assert_eq!(rows.len(), 15);
+        assert_eq!(rows.len(), 16);
         assert_eq!(rows[0], ("KUPFER".to_owned(), TIER_BASE, 8.80, "EUR/kg"));
         assert_eq!(
             rows[1],
@@ -584,13 +606,21 @@ mod tests {
             rows[2],
             ("Kupfer Kerze".to_owned(), TIER_BASE, 9.25, "EUR/kg")
         );
-        assert_eq!(rows[3], ("MILLBERRY".to_owned(), TIER_BASE, 9.45, "EUR/kg"));
+        // Das verzinnte Kupfer traegt den Katalognamen schon heute.
+        assert_eq!(
+            rows[3],
+            ("Kupfer verzinnt".to_owned(), TIER_BASE, 8.90, "EUR/kg")
+        );
         assert_eq!(
             rows[4],
-            ("Millberry dünn".to_owned(), TIER_BASE, 9.40, "EUR/kg")
+            ("MILLBERRY".to_owned(), TIER_BASE, 9.45, "EUR/kg")
         );
         assert_eq!(
             rows[5],
+            ("Millberry dünn".to_owned(), TIER_BASE, 9.40, "EUR/kg")
+        );
+        assert_eq!(
+            rows[6],
             (
                 "MESSING ohne Schläuche, keine Wasseruhren".to_owned(),
                 TIER_BASE,
@@ -599,7 +629,7 @@ mod tests {
             )
         );
         assert_eq!(
-            rows[6],
+            rows[7],
             (
                 "Messing mit Schläuchen".to_owned(),
                 TIER_BASE,
@@ -608,11 +638,11 @@ mod tests {
             )
         );
         assert_eq!(
-            rows[7],
+            rows[8],
             ("Messing Wasseruhren".to_owned(), TIER_BASE, 1.80, "EUR/kg")
         );
         assert_eq!(
-            rows[8],
+            rows[9],
             (
                 "KUPFERKABEL kein Antennen-, Fett-, ALCU-, Eisenkabel".to_owned(),
                 TIER_BASE,
@@ -620,10 +650,9 @@ mod tests {
                 "EUR/kg"
             )
         );
-        // Die drei ungeprueften Sorten werden laut gemeldet, nicht geraten.
-        assert_eq!(skips.len(), 3);
+        // Die zwei ungeprueften Sorten werden laut gemeldet, nicht geraten.
+        assert_eq!(skips.len(), 2);
         assert!(skips.iter().all(|s| s.contains("ungeprüfte Sorte")));
-        assert!(skips.iter().any(|s| s.contains("Kupfer verzinnt")));
         assert!(skips.iter().any(|s| s.contains("Kupfer Schiene")));
         assert!(skips.iter().any(|s| s.contains("Kupfer Heizspirale")));
         // Ohne Preise ist es ein Fehler, kein stiller Erfolg.
@@ -681,6 +710,26 @@ mod tests {
                 (material.to_owned(), variant.to_owned(), *price)
             })
             .collect()
+    }
+
+    #[test]
+    fn the_tinned_copper_reaches_its_catalog_material() {
+        // Das verzinnte Kupfer traegt den Katalognamen schon heute: die
+        // Sorte wird nicht geraten, sondern dem vorhandenen Material
+        // zugeordnet - und nur das.
+        assert_eq!(
+            grade_for("Kupfer verzinnt", TIER_BASE),
+            Some(("kupfer-verzinnt", ""))
+        );
+        // Die beiden anderen Kupfersorten tragen keine Katalogfraktion und
+        // duerfen nicht in das Sammelmaterial fallen.
+        assert_eq!(grade_for("Kupfer Schiene", TIER_BASE), None);
+        assert_eq!(grade_for("Kupfer Heizspirale", TIER_BASE), None);
+        // Das allgemeine Kupfer bleibt im Sammelmaterial.
+        assert_eq!(
+            grade_for("KUPFER", TIER_BASE),
+            Some(("kupfer-gemischt", ""))
+        );
     }
 
     #[test]
@@ -777,15 +826,15 @@ mod tests {
         // Nachbarzeile bleibt unberuehrt.
         let html = FIXTURE.replacen("9,25€", "0,00€", 1);
         let (rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 14);
-        assert_eq!(skips.len(), 4);
+        assert_eq!(rows.len(), 15);
+        assert_eq!(skips.len(), 3);
         assert!(skips
             .iter()
             .any(|s| s.contains("Kupfer Kerze") && s.contains("0,00")));
         // Ein zerstoerter Preis wird ebenfalls laut gemeldet.
         let html = FIXTURE.replacen("9,25€", "neun Euro", 1);
         let (rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 14);
+        assert_eq!(rows.len(), 15);
         assert!(skips.iter().any(|s| s.contains("Kupfer Kerze")));
     }
 
@@ -1040,12 +1089,28 @@ mod tests {
                 || s.contains("Alu Felgen")
                 || s.contains("Alu Guss")
                 || s.contains("Alu Kupferkühler")));
-        // Die **drei** ✓✓ Kupfersorten ✓✓ ohne Katalogmaterial ✓✓ bleiben
+        // Die **zwei** ✓✓ Kupfersorten ✓✓ ohne Katalogmaterial ✓✓ bleiben
         // **laut** ✓✓ ✓ ✓
         assert!(outcome
             .skipped_labels
             .iter()
-            .any(|s| s.contains("Kupfer verzinnt") && s.contains("ungeprüfte Sorte")));
+            .any(|s| s.contains("Kupfer Schiene") && s.contains("ungeprüfte Sorte")));
+        assert!(outcome
+            .skipped_labels
+            .iter()
+            .any(|s| s.contains("Kupfer Heizspirale") && s.contains("ungeprüfte Sorte")));
+        // Das **verzinnte** ✓✓ Kupfer ✓✓ traegt den **Katalognamen** ✓✓ und
+        // wird **veroeffentlicht** ✓✓ ✓ ✓
+        assert!(!outcome
+            .skipped_labels
+            .iter()
+            .any(|s| s.contains("Kupfer verzinnt")));
+        let verzinnt = outcome
+            .prices
+            .iter()
+            .find(|p| p.material == "kupfer-verzinnt")
+            .expect("das verzinnte Kupfer traegt einen Preis");
+        assert_eq!((verzinnt.price, verzinnt.unit), (8.90, "EUR/kg"));
         eprintln!(
             "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
             outcome.prices.len(),

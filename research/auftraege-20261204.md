@@ -82,3 +82,12 @@ Nach dem Ausschluss aller **versionierten** ✓✓ Scopes ✓✓ bleibt **kein**
 | **~07:30 UTC** ✓✓ | der **Gouchev**-**Tageslauf** ✓✓ ✓ ✓ |
 | **danach** ✓✓ | die **neun** ✓✓ **neuen** ✓✓ Gouchev-**Sorten** ✓✓ mit Material prüfen ✓✓ ✓ ✓ |
 | **danach** ✓✓ | die **Restfälle** ✓✓: der **Münster**-**Schutz** ✓✓ · der **Wahl**-**Preisstand** ✓✓ · der **AMR** ✓✓ ✓ ✓ |
+
+## 7) Der **Nachtrag** ✓✓ vom **05.12.2026** ✓✓, 03:45 UTC ✓✓
+
+| Der Punkt ✓✓ | Der Stand ✓✓ |
+|---|---|
+| Der **Kernschrott** ✓✓ | **zwei** ✓✓ **Nullpreise** ✓✓ im **Current** ✓✓ (CDs ✓✓, Lüfter ✓✓) ✓✓; der **Handler** ✓✓ liest einen **0,00**-**Stand** ✓✓ als **kein Angebot** ✓✓, die **Migration 17** ✓✓ zieht **genau** ✓✓ die **beiden** ✓✓ **Zeiger** ✓✓ zurück ✓✓ ✓ ✓ |
+| Die **Gouchev**-**Sorten** ✓✓ | `Kupfer verzinnt` ✓✓ wird **veröffentlicht** ✓✓ (der **Katalog** ✓✓ kennt die Fraktion ✓✓ schon ✓✓) ✓✓; `Kupfer Schiene` ✓✓ und `Kupfer Heizspirale` ✓✓ bleiben **laut** ✓✓ **Skips** ✓✓ (keine **Katalogfraktion** ✓✓) ✓ ✓ |
+| Der **Pool** ✓✓ | **leer** ✓✓ ✓ ✓ |
+| Die **Restfälle** ✓✓ | der **Münster**-**Schutz** ✓✓ · der **Wahl**-**Preisstand** ✓✓ · der **AMR** ✓✓ (**502** ✓✓) ✓ ✓ |
