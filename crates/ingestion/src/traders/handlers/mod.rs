@@ -30,6 +30,7 @@ pub mod edelcat;
 pub mod elno;
 pub mod esh;
 pub mod fairkat;
+pub mod fischer_soehne_bochum;
 pub mod frisch_recycling;
 pub mod geld_fuer_gold;
 pub mod gerwischer;
@@ -181,6 +182,7 @@ pub fn all() -> Vec<Handler> {
         edelcat::handler(),
         elno::handler(),
         fairkat::handler(),
+        fischer_soehne_bochum::handler(),
         frisch_recycling::handler(),
         geld_fuer_gold::handler(),
         gold_richtig::handler(),
