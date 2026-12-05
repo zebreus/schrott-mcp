@@ -226,6 +226,16 @@ fn grade_for(metal: &str, product: &str) -> Option<(&'static str, &'static str)>
                 } else {
                     None
                 }
+            } else if l.contains("münzbarren") || l.contains("muenzbarren") {
+                // Der **Münzbarren** ✓✓ (250 g ✓✓) ist ein **Barren** ✓✓ aus
+                // **Münzen** ✓✓ — der Feingehalt ✓✓ ist derselbe wie bei den
+                // **Gussbarren** ✓✓ (1,27916 gegen 1,27914 €/g ✓✓) ✓✓, die
+                // **Form** ✓✓ aber eine eigene ✓✓ ✓ ✓
+                if l.contains("250") {
+                    Some(("silber", "999-silbermuenzbarren-250g"))
+                } else {
+                    None
+                }
             } else if l.contains("maple leaf") {
                 if l.contains("diff") {
                     Some(("silber", "999-maple-leaf-1oz-diff"))
@@ -565,8 +575,9 @@ mod tests {
 
     #[test]
     fn every_live_product_maps_to_its_own_variant() {
-        // Alle 44 Ankauf-Produkte der Live-Seite (28.09.2026): kein Label
-        // bleibt ungemappt, keine zwei teilen (Material, Variante).
+        // Alle 45 Ankauf-Produkte der Live-Seite (28.09.2026, der
+        // Münzbarren kam am 05.12.2026 dazu): kein Label bleibt ungemappt,
+        // keine zwei teilen (Material, Variante).
         let live: &[(&str, &str, &str)] = &[
             (
                 "gold",
@@ -746,6 +757,11 @@ mod tests {
             ),
             (
                 "silver",
+                "250 Gramm Silbermünzbarren (Diff.- besteuert, diverse Hersteller)",
+                "999-silbermuenzbarren-250g",
+            ),
+            (
+                "silver",
                 "500g Silberbarren ( diverse Hersteller)",
                 "999-silberbarren-500g",
             ),
@@ -785,7 +801,7 @@ mod tests {
                 "999-maple-leaf-1oz-diff",
             ),
         ];
-        assert_eq!(live.len(), 44);
+        assert_eq!(live.len(), 45);
         let mut seen = std::collections::HashSet::new();
         for (metal, product, variant) in live {
             let got = grade_for(metal, product);
