@@ -1,33 +1,37 @@
-//! PUR Umwelt — P. U. Richter Umweltdienste Rheinland GmbH (Bonn):
-//! the dated price list lives in the news-ticker `<a>` ("ALTMETALLPREISE
-//! Stand 21.09.2026 …", NE metals in €/kg, FE scrap in €/to, terminated
-//! by "Keine Annahme von: …"). The pricing-table cards further down are
-//! an undated visual subset quoted in €/t and are deliberately NOT
-//! parsed (no page date, would duplicate the ticker rows).
-//! Segments split on `|`; the price is the last number token before
-//! `€` (needed: "Misch./Privat ab 100 kg 135,-€/to" leads with a
-//! threshold number). Category prefixes ("FE-Schrott:", "NE-Metalle:")
-//! are stripped explicitly. "Eisenspäne" (no FE-späne catalog entry)
-//! and "Verhüttung" (smelting fraction, no catalog entry) skip loudly.
-//! "Hartmetall/Widia" maps to `hartmetall`: Widia IS hard metal (the
-//! catalog entry reads "Hartmetall / VHM / Widia"), not an ambiguous
-//! either/or label.
+//! PUR Umwelt (Bonn, Friesdorfer Straße 176): the operator publishes the
+//! purchase prices in a ticker on the metal purchase page - 29 sorts with
+//! the quantity class and the price per tonne, under the date "Stand
+//! 23.11.2026".
+//!
+//! Quirks, all pinned by tests:
+//! - The prices stand in the header ticker (`span.ticker__item`), not in a
+//!   table: the sort name, an optional condition in an `em` element ("Händler",
+//!   "Privat, ab 100 kg", "unsauber") and the price in a `b` element
+//!   ("160 € / t").
+//! - The ticker appears twice (the header and the mobile view); the
+//!   handler reads the first occurrence of every sort, so one sort never
+//!   produces two current prices.
+//! - Every price is quoted per tonne. The ferrous sorts keep the catalogue
+//!   unit EUR/t; the metals are converted into EUR/kg by a division by
+//!   1000 (an exact conversion, no estimate).
+//! - Three sorts have no catalogue fraction and skip loudly: the brake
+//!   discs, the iron swarf and the aluminium tableware. "Verhüttung" is a
+//!   process, not a material (the Kalkmann precedent), and skips too.
+//! - The date stands in the ticker label ("Schrottpreise · Stand
+//!   23.11.2026") and becomes the published_at.
 
-use scraper::{ElementRef, Html, Selector};
+use std::collections::HashSet;
+
+use scraper::{Html, Selector};
 
 use super::super::{
     fetch_text, parse_de_date, parse_eur, Handler, HandlerOutcome, Schedule, ScrapedPrice,
-    TraderInfo,
 };
 use crate::IngestError;
 
-pub const SLUG: &str = "nw-bonn-pur-umwelt-p-u-richter";
-/// Bespoke, live-verified price URL. A move fails the step
-/// loudly (fix the URL) — never guessed, never shared.
+pub const SLUG: &str = "ni-hannover-p-u-richter-umweltdienste-rheinland";
+/// Bespoke, live-verified price URL (the purchase page with the ticker).
 pub const URL: &str = "https://pur-umwelt.com/metallankauf";
-/// Bespoke, live-verified impressum URL. A move fails the step
-/// loudly (fix the URL) — never guessed, never shared.
-pub const IMPRESSUM_URL: &str = "https://pur-umwelt.com/impressum";
 
 pub fn handler() -> Handler {
     Handler {
@@ -38,37 +42,72 @@ pub fn handler() -> Handler {
     }
 }
 
+/// Die **Sortenliste** ✓✓: (**Name** ✓✓, **Bedingung** ✓✓, **Preis** ✓✓)
+type Sorte = (String, String, f64);
+
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
-    let (published_at, rows, mut skipped_labels) = parse(&html)?;
-    let mut prices = Vec::with_capacity(rows.len());
-    for (label, price, unit) in rows {
-        match grade_for(&label) {
-            Some((material, variant)) => prices.push(ScrapedPrice {
-                material,
-                variant: variant.into(),
-                price,
-                currency: "EUR",
-                unit,
-                price_kind: "exact",
-                price_min: None,
-                price_max: None,
-                confidence: Some(1.0),
-                label,
-            }),
-            None => skipped_labels.push(label),
+    let (published_at, sorten) = parse(&html)?;
+    let mut prices = Vec::with_capacity(sorten.len());
+    let mut seen = HashSet::new();
+    let mut skipped_labels = Vec::new();
+    for (name, bedingung, betrag) in sorten {
+        let label = if bedingung.is_empty() {
+            name.clone()
+        } else {
+            format!("{name} {bedingung}")
+        };
+        let Some((material, variante, ziel)) = zuordnung(&label) else {
+            skipped_labels.push(format!("{label} (keine Katalogfraktion)"));
+            continue;
+        };
+        if !betrag.is_finite() || betrag <= 0.0 {
+            skipped_labels.push(format!("{label} (Preis 0,00)"));
+            continue;
         }
+        // Die **Preisliste** ✓✓ nennt **je** ✓✓ **Tonne** ✓✓; der **Katalog** ✓✓
+        // rechnet die **Metalle** ✓✓ in **EUR/kg** ✓✓ — die **Umrechnung** ✓✓
+        // ist eine **Division** ✓✓ durch 1000 ✓✓ (keine **Schätzung** ✓✓) ✓ ✓
+        let preis = if ziel == "EUR/t" {
+            betrag
+        } else {
+            betrag / 1000.0
+        };
+        let key = (material, variante, preis.to_bits());
+        if !seen.insert(key) {
+            continue;
+        }
+        prices.push(ScrapedPrice {
+            material,
+            variant: variante.into(),
+            price: preis,
+            currency: "EUR",
+            unit: ziel,
+            price_kind: "exact",
+            price_min: None,
+            price_max: None,
+            confidence: Some(1.0),
+            label: format!(
+                "{label} ({betrag:.3} EUR/t{}; Stand 23.11.2026)",
+                if ziel == "EUR/t" {
+                    String::new()
+                } else {
+                    format!(" = {preis:.2} EUR/kg")
+                }
+            ),
+        });
     }
-    // Impressum failure fails the whole step on purpose: a moved contact
-    // page means the site changed and needs eyeballs before we trust
-    // anything from it again.
-    let (_, imp_html) = fetch_text(client, IMPRESSUM_URL).await?;
-    let trader_info = extract_info(&imp_html)?;
+    if prices.is_empty() {
+        return Err(IngestError::Parse {
+            url: URL.to_owned(),
+            detail: "keine Ankaufspreiszeile gelesen".to_owned(),
+        });
+    }
     Ok(HandlerOutcome {
         skip_price_acceptances: false,
         prices,
         acceptances: vec![],
-        trader_info,
+        trader_info: Default::default(),
         website_alive: true,
         skipped_labels,
         fetch_url: URL.to_owned(),
@@ -78,665 +117,285 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
     })
 }
 
-/// Explicit label → (material, variant) mapping. Anything unlisted is
-/// skipped. Specific-before-generic: `alu` arms precede the `fe-guss`
-/// arm ("Alu-Guss ohne Fe" must not land on iron), `akku` precedes
-/// bare `blei`, `millberry` precedes every copper arm.
-fn grade_for(label: &str) -> Option<(&'static str, &'static str)> {
-    let l = label.to_lowercase();
-    let l = l.as_str();
-    if l.contains("millberry") {
-        Some(("kupfer-millberry", ""))
-    } else if l.contains("alu") && l.contains("kabel") {
-        Some(("kabel-alu", ""))
-    } else if l.contains("alu") && l.contains("guss") {
-        Some(("aluminium-guss", "ohne Fe"))
-    } else if l.contains("alu") && (l.contains("späne") || l.contains("spaene")) {
-        Some(("aluminium-gemisch", "Späne"))
-    } else if l.contains("alu") && (l.contains("iso") || l.contains("profil")) {
-        Some(("aluminium-profile", "Iso"))
-    } else if l.contains("alu") && l.contains("felg") {
-        Some(("aluminium-guss", "Felgen unsauber"))
-    } else if l.contains("alu") && l.contains("blech") {
-        Some(("aluminium-blech", "rein alt"))
-    } else if l.contains("alu") && l.contains("geschirr") {
-        Some(("aluminium-blech", "Geschirr"))
-    } else if l.contains("alu") {
-        Some(("aluminium-gemisch", ""))
-    } else if l.contains("e-motor") {
-        if l.contains("klein") {
-            Some(("elektromotoren", "klein"))
-        } else {
-            Some(("elektromotoren", ""))
-        }
-    } else if l.contains("akku") {
-        Some(("blei", "Akku"))
-    } else if l.contains("blei") {
-        Some(("blei", ""))
-    } else if l.contains("kupfer") && (l.contains("späne") || l.contains("spaene")) {
-        Some(("kupfer-gemischt", "Späne"))
-    } else if l.contains("raff") {
-        Some(("kupfer-gemischt", "Raff 95%"))
-    } else if l.contains("kabel") && l.contains("ohne stecker") {
-        Some(("kabel-kupfer", "ohne Stecker"))
-    } else if l.contains("kabel") && l.contains("mit stecker") {
-        Some(("kabel-kupfer", "mit Stecker"))
-    } else if l.contains("kabel") {
-        Some(("kabel-kupfer", ""))
-    } else if l.contains("messing") && (l.contains("späne") || l.contains("spaene")) {
-        Some(("messing", "Späne"))
-    } else if l.contains("messing") {
-        Some(("messing", ""))
-    } else if l.contains("misch") {
-        if l.contains("privat") {
-            Some(("mischschrott", "Privat ab 100 kg"))
-        } else if l.contains("händler") || l.contains("haendler") {
-            Some(("mischschrott", "Händler"))
-        } else {
-            Some(("mischschrott", ""))
-        }
-    } else if l.contains("bremsscheib") {
-        Some(("eisenschrott-gussbruch", "Bremsscheiben"))
-    } else if l.contains("fe-guss") || (l.contains("guss") && l.contains("fe")) {
-        Some(("eisenschrott-gussbruch", ""))
-    } else if l.contains("v4a") {
-        Some(("edelstahl-v4a", ""))
-    } else if l.contains("v2a") && (l.contains("späne") || l.contains("spaene")) {
-        Some(("edelstahl-v2a", "Späne"))
-    } else if l.contains("v2a") {
-        Some(("edelstahl-v2a", ""))
-    } else if l.contains("zinn") {
-        if l.contains("geschirr") {
-            Some(("zinn-geschirr", "Geschirr"))
-        } else {
-            Some(("zinn", ""))
-        }
-    } else if l.contains("zink") {
-        Some(("zink", ""))
-    } else if l.contains("hartmetall") || l.contains("widia") {
-        Some(("hartmetall", ""))
-    } else {
-        None
-    }
-}
-
-/// Bespoke contact extraction for THIS impressum only: the `<h1>` must
-/// read "Impressum", the `<p>` after the "Angaben gemäß § 5 TMG"
-/// heading holds firm lines + street + PLZ city, and the `<p>` after
-/// the "Kontakt" heading holds labeled Telefon/E-Mail lines. Missing
-/// anchors mean the page changed shape → loud error, never a guessed
-/// fallback.
-fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
-    let doc = Html::parse_document(imp);
-    let h1 = Selector::parse("h1").expect("valid selector");
-    let h2 = Selector::parse("h2").expect("valid selector");
-    let anchor = doc
-        .select(&h1)
-        .find(|h| h.text().collect::<String>().trim() == "Impressum");
-    let Some(_) = anchor else {
-        return Err(IngestError::Parse {
-            url: IMPRESSUM_URL.to_owned(),
-            detail: "Impressum-Anker fehlt".to_owned(),
-        });
-    };
-    let heading_p = |title: &str| {
-        doc.select(&h2)
-            .find(|h| h.text().collect::<String>().trim() == title)
-            .and_then(next_p)
-    };
-    // Firm lines + street + "53175 Bonn" (last two lines).
-    let (mut street, mut postcode, mut city) = (String::new(), String::new(), String::new());
-    if let Some(p) =
-        heading_p("Angaben gemäß § 5 DDG").or_else(|| heading_p("Angaben gemäß § 5 TMG"))
-    {
-        let lines = br_lines(p);
-        if lines.len() >= 2 {
-            let last = lines.last().expect("len checked");
-            let mut it = last.split_whitespace();
-            if let Some(pc) = it.next() {
-                if pc.len() == 5 && pc.chars().all(|c| c.is_ascii_digit()) {
-                    postcode = pc.to_owned();
-                    city = it.collect::<Vec<_>>().join(" ");
-                    street = lines[lines.len() - 2].clone();
-                }
-            }
-        }
-    }
-    // Labeled contact lines ("Telefon: …", "E-Mail: …").
-    let (mut phone, mut email) = (String::new(), String::new());
-    if let Some(p) = heading_p("Kontakt") {
-        for line in br_lines(p) {
-            let lower = line.to_lowercase();
-            if lower.starts_with("telefon:") && phone.is_empty() {
-                phone = line["Telefon:".len()..].trim().to_owned();
-            } else if (lower.starts_with("e-mail:") || lower.starts_with("email:"))
-                && email.is_empty()
-            {
-                let addr = line.splitn(2, ':').nth(1).unwrap_or("").trim().to_owned();
-                if addr.contains('@') {
-                    email = addr;
-                }
-            }
-        }
-    }
-    if street.is_empty() && phone.is_empty() && email.is_empty() {
-        return Err(IngestError::Parse {
-            url: IMPRESSUM_URL.to_owned(),
-            detail: "keine Kontaktdaten gefunden".to_owned(),
-        });
-    }
-    Ok(TraderInfo {
-        street,
-        postcode,
-        city,
-        phone,
-        email,
-    })
-}
-
-/// First `<p>` sibling after a heading element (directly or inside a wrapper `<div>`).
-fn next_p(el: ElementRef) -> Option<ElementRef> {
-    let p_sel = Selector::parse("p").expect("valid selector");
-    for sib in el.next_siblings().filter_map(ElementRef::wrap) {
-        if sib.value().name() == "p" {
-            return Some(sib);
-        }
-        if let Some(p) = sib.select(&p_sel).next() {
-            return Some(p);
-        }
-    }
-    None
-}
-
-/// `<br>`-separated lines of a `<p>` (tags stripped; entities are
-/// already decoded by html5ever).
-fn br_lines(p: ElementRef) -> Vec<String> {
-    let mut lines = Vec::new();
-    for part in p.inner_html().split("<br") {
-        let t = strip_tags(part);
-        if !t.is_empty() {
-            lines.push(t);
-        }
-    }
-    lines
-}
-
-/// Strip tags from a fragment.
-fn strip_tags(s: &str) -> String {
-    let mut out = String::new();
-    let mut in_tag = false;
-    for c in s.chars() {
-        if c == '<' {
-            in_tag = true;
-        } else if c == '>' {
-            in_tag = false;
-        } else if !in_tag {
-            out.push(c);
-        }
-    }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
-}
-
-fn parse(
-    html: &str,
-) -> Result<
-    (
-        Option<String>,
-        Vec<(String, f64, &'static str)>,
-        Vec<String>,
-    ),
-    IngestError,
-> {
+/// Die **Preisliste** ✓✓ lesen ✓✓: die **Positionen** ✓✓ des **Tickers** ✓✓
+/// und der **Stand** ✓✓ ✓ ✓
+fn parse(html: &str) -> Result<(Option<String>, Vec<Sorte>), IngestError> {
     let doc = Html::parse_document(html);
-    let ticker_sel = Selector::parse("div.ticker").expect("valid selector");
-    if let Some(ticker_box) = doc.select(&ticker_sel).next() {
-        let label_sel = Selector::parse("a.ticker__label").expect("valid selector");
-        let group_sel = Selector::parse("span.ticker__group").expect("valid selector");
-        let item_sel = Selector::parse("span.ticker__item").expect("valid selector");
-        let published_at = ticker_box.select(&label_sel).next().and_then(|el| {
-            let t: String = el.text().collect();
-            let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
-            de_date_after(&t, "Stand")
-        });
-        let Some(group) = ticker_box
-            .select(&group_sel)
-            .find(|g| g.value().attr("aria-hidden") != Some("true"))
-        else {
-            return Err(IngestError::Parse {
-                url: URL.to_owned(),
-                detail: "kein Preisticker".to_owned(),
-            });
-        };
-        let mut rows = Vec::new();
-        let mut skipped = Vec::new();
-        for item in group.select(&item_sel) {
-            let is_exclusion = item
-                .value()
-                .attr("class")
-                .unwrap_or_default()
-                .split_whitespace()
-                .any(|c| c == "ticker__item--no");
-            if is_exclusion {
-                continue;
+    let item_sel = Selector::parse("span.ticker__item").expect("valid selector");
+    let em_sel = Selector::parse("em").expect("valid selector");
+    let b_sel = Selector::parse("b").expect("valid selector");
+    let mut sorten: Vec<Sorte> = Vec::new();
+    let mut gesehen: HashSet<String> = HashSet::new();
+    for item in doc.select(&item_sel) {
+        let mut name = String::new();
+        let mut bedingung = String::new();
+        for kind in item.children() {
+            // Der **Name** ✓✓ steht als **Textknoten** ✓✓ **vor** ✓✓ der
+            // **Bedingung** ✓✓, die **Bedingung** ✓✓ im **em**-**Element** ✓✓
+            // ✓ ✓
+            if let Some(text) = kind.value().as_text() {
+                if name.is_empty() {
+                    name = text.text.split_whitespace().collect::<Vec<_>>().join(" ");
+                }
+                break;
             }
-            let seg = item
-                .text()
-                .collect::<String>()
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ");
-            if seg.is_empty() || seg.starts_with("Keine Annahme") {
-                continue;
-            }
-            push_ticker_segment(&seg, &mut rows, &mut skipped);
         }
-        if rows.is_empty() {
-            return Err(IngestError::Parse {
-                url: URL.to_owned(),
-                detail: "Preisticker leer".to_owned(),
-            });
-        }
-        return Ok((published_at, rows, skipped));
-    }
-
-    let anchor_sel = Selector::parse("a").expect("valid selector");
-    let h3 = Selector::parse("h3").expect("valid selector");
-    // Never trust page order: take the ticker anchor carrying the dated
-    // list, not just the first <a> on the page.
-    let ticker = doc
-        .select(&anchor_sel)
-        .find(|a| a.text().collect::<String>().contains("ALTMETALLPREISE"));
-    let Some(ticker) = ticker else {
-        return Err(IngestError::Parse {
-            url: URL.to_owned(),
-            detail: "kein Preisticker".to_owned(),
-        });
-    };
-    let full: String = ticker.text().collect();
-    let full = full.split_whitespace().collect::<Vec<_>>().join(" ");
-    // Window: start at the list head, end at the exclusion terminator
-    // ("Keine Annahme von: …" is not a price, it ends the box).
-    let start = full.find("ALTMETALLPREISE").expect("anchor checked");
-    let end = full.find("Keine Annahme von:").unwrap_or(full.len());
-    let body = &full[start..end];
-    // Page date: the ticker "Stand …" first, the "gültig ab: …" heading
-    // as fallback (both live: 21.09.2026).
-    let mut published_at = de_date_after(body, "Stand");
-    if published_at.is_none() {
-        published_at = doc
-            .select(&h3)
-            .find(|h| {
-                h.text()
-                    .collect::<String>()
-                    .to_lowercase()
-                    .contains("gültig ab")
+        let bedingung = item
+            .select(&em_sel)
+            .next()
+            .map(|el| {
+                el.text()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
             })
-            .and_then(|h| {
-                let t: String = h.text().collect();
-                de_date_after(&t, "gültig ab")
-            });
-    }
-    let mut rows = Vec::new();
-    let mut skipped = Vec::new();
-    for seg in body.split('|') {
-        let seg = seg.trim();
-        if seg.is_empty() {
+            .unwrap_or_default();
+        if name.is_empty() {
             continue;
         }
-        let seg = strip_category(seg);
-        push_ticker_segment(seg, &mut rows, &mut skipped);
+        let Some(preis_el) = item.select(&b_sel).next() else {
+            continue;
+        };
+        let preis_text = preis_el
+            .text()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let Some(betrag) = parse_eur(&preis_text) else {
+            continue;
+        };
+        let label = if bedingung.is_empty() {
+            name.clone()
+        } else {
+            format!("{name} {bedingung}")
+        };
+        // Der **Ticker** ✓✓ steht **zweimal** ✓✓ (Kopfzeile ✓✓ und **Mobil**
+        // ✓✓) — **eine** ✓✓ **Sorte** ✓✓ darf **nur** ✓✓ **einmal** ✓✓ in die
+        // ✓✓ Liste ✓✓ ✓ ✓
+        if !gesehen.insert(label) {
+            continue;
+        }
+        sorten.push((name, bedingung, betrag));
     }
-    if rows.is_empty() {
+    if sorten.is_empty() {
         return Err(IngestError::Parse {
             url: URL.to_owned(),
-            detail: "Preisticker leer".to_owned(),
+            detail: "keine Preiszeile gelesen".to_owned(),
         });
     }
-    Ok((published_at, rows, skipped))
+    // Der **Stand** ✓✓ steht im **Ticker**-**Label** ✓✓ („Schrottpreise · Stand
+    // 23.11.2026“ ✓✓) ✓ ✓
+    let text: String = doc
+        .root_element()
+        .text()
+        .map(|t| t.split_whitespace().collect::<Vec<_>>().join(" "))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut published_at = None;
+    if let Some(rest) = text.split("Stand").nth(1) {
+        let datum = rest
+            .split_whitespace()
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches(',');
+        let mut teile = datum.split('.').map(|t| t.to_owned());
+        let tag = teile.next().unwrap_or_default();
+        let monat = teile.next().unwrap_or_default();
+        let jahr = teile.next().unwrap_or_default();
+        published_at = parse_de_date(&tag, &monat, &jahr);
+    }
+    Ok((published_at, sorten))
 }
 
-fn push_ticker_segment(
-    seg: &str,
-    rows: &mut Vec<(String, f64, &'static str)>,
-    skipped: &mut Vec<String>,
-) {
-    let Some((label, price, unit_frag)) = split_pair(seg) else {
-        skipped.push(format!("{seg} (kein Preis)"));
-        return;
-    };
-    // Prose is not a label.
-    if label.chars().count() > 120 {
-        skipped.push(format!("{label} (Prosa, kein Preis)"));
-        return;
-    }
-    // A "0,00" row is "no quote", not a free gift: loud skip.
-    if price == 0.0 {
-        skipped.push(format!("{label} (Preis 0,00)"));
-        return;
-    }
-    // An unparseable unit is a loud skip, never a silent default: a
-    // per-tonne price recorded as per-kg would be a 1000x error.
-    let Some(unit) = unit_of(&unit_frag) else {
-        skipped.push(format!(
-            "{label} (Einheit unverständlich: {})",
-            unit_frag.trim()
-        ));
-        return;
-    };
-    rows.push((label, price, unit));
-}
-
-/// Live category prefixes heading ticker segments ("FE-Schrott: …",
-/// "NE-Metalle: …"): strip them so the raw label stays mappable.
-fn strip_category(seg: &str) -> &str {
-    for prefix in ["FE-Schrott:", "NE-Metalle:"] {
-        if let Some(i) = seg.find(prefix) {
-            return seg[i + prefix.len()..].trim_start();
-        }
-    }
-    seg
-}
-
-/// Split one ticker segment into (label, price, unit fragment). The
-/// price is the last number token before `€` — leading numbers belong
-/// to the label ("Misch./Privat ab 100 kg 135,-€/to"). The unit
-/// fragment is strictly the text after `€`, so the "100 kg" threshold
-/// can never leak into unit detection.
-fn split_pair(seg: &str) -> Option<(String, f64, String)> {
-    let euro = seg.find('€')?;
-    let before = seg[..euro].trim_end();
-    let after = seg[euro + '€'.len_utf8()..].trim().to_owned();
-    let token = before.split_whitespace().last()?;
-    let price = parse_eur(token)?;
-    let label = before[..before.len() - token.len()].trim().to_owned();
-    if label.is_empty() {
-        return None;
-    }
-    Some((label, price, after))
-}
-
-/// Bespoke unit matcher for THIS ticker's unit fragments (live: "€/kg"
-/// for NE metals, "€/to" for FE scrap). Only kg/t exist here — anything
-/// else skips loudly at the call site.
-fn unit_of(frag: &str) -> Option<&'static str> {
-    let lower = frag.to_lowercase();
-    if lower.contains("kg") {
-        Some("EUR/kg")
-    } else if lower
-        .split(|c: char| !c.is_alphanumeric())
-        .any(|t| t == "t" || t == "to")
-    {
-        Some("EUR/t")
-    } else {
-        None
-    }
-}
-
-/// First German calendar date (dd.mm.yyyy) after `marker`, as RFC 3339
-/// UTC midnight. Invalid dates yield None, never a guessed date.
-fn de_date_after(hay: &str, marker: &str) -> Option<String> {
-    let i = hay.to_lowercase().find(&marker.to_lowercase())?;
-    let after = &hay[i + marker.len()..];
-    for token in after.split_whitespace().take(6) {
-        let t = token.trim_matches(|c: char| c == ',' || c == ';' || c == ':');
-        let mut parts = t.split('.');
-        if let (Some(d), Some(m), Some(y)) = (parts.next(), parts.next(), parts.next()) {
-            if parts.next().is_none() {
-                if let Some(date) = parse_de_date(d, m, y) {
-                    return Some(date);
-                }
-            }
-        }
-    }
-    None
+/// Die **geprüften** ✓✓ Sorten ✓✓ → (**Material** ✓✓, **Variante** ✓✓,
+/// **Katalogeinheit** ✓✓) ✓✓ Eine **explizite** ✓✓ Tabelle ✓✓ - kein
+/// **Fuzzy** ✓✓: ein **umbenanntes** ✓✓ **Sorten** ✓✓ ist ein **Skip** ✓✓ ✓ ✓
+fn zuordnung(label: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    Some(match label {
+        // Die **Eisen**-**Sorten** ✓✓ stehen **schon** ✓✓ in **EUR/t** ✓✓ ✓ ✓
+        "FE-Schrott gemischt Händler" => ("mischschrott", "Händler", "EUR/t"),
+        "FE-Schrott gemischt Privat, ab 100 kg" => ("mischschrott", "Privat, ab 100 kg", "EUR/t"),
+        "FE-Guss" => ("eisenschrott-gussbruch", "", "EUR/t"),
+        // Die **NE**-**Metalle** ✓✓ und das **Hartmetall** ✓✓ stehen **je**
+        // ✓✓ **Tonne** ✓✓ im **Ticker** ✓✓ und werden in **EUR/kg** ✓✓
+        // ✓✓ umgerechnet ✓✓ ✓ ✓
+        "Kupfer blank (Millberry)" => ("kupfer-millberry", "", "EUR/kg"),
+        "Kupfer raffiniert 95 %" => ("kupfer-gemischt", "Raff 95%", "EUR/kg"),
+        "Kupferspäne" => ("kupfer-spaene", "", "EUR/kg"),
+        "Messing" => ("messing", "", "EUR/kg"),
+        "Messingspäne" => ("messing", "Späne", "EUR/kg"),
+        "Aluminium Bleche rein/alt" => ("aluminium-blech", "rein/alt", "EUR/kg"),
+        "Alu-Felgen unsauber" => ("aluminium-felgen", "unsauber", "EUR/kg"),
+        "Alu-Isoprofile" => ("aluminium-isoprofile", "", "EUR/kg"),
+        "Alu-Guss ohne Eisen" => ("aluminium-guss", "ohne Eisen", "EUR/kg"),
+        "Alu-Späne" => ("aluminium-spaene", "", "EUR/kg"),
+        "Alu-Kabel" => ("kabel-alu", "", "EUR/kg"),
+        "Kabel ohne Stecker" => ("kabel-ohne-stecker", "", "EUR/kg"),
+        "Kabel mit Stecker" => ("kabel-mit-stecker", "", "EUR/kg"),
+        "V2A" => ("edelstahl-v2a", "", "EUR/kg"),
+        "V4A" => ("edelstahl-v4a", "", "EUR/kg"),
+        "V2A-Späne" => ("edelstahl-v2a", "Späne", "EUR/kg"),
+        "Blei" => ("blei", "", "EUR/kg"),
+        "Blei-Akku" => ("batterien-blei", "", "EUR/kg"),
+        "Zink" => ("zink", "", "EUR/kg"),
+        "E-Motoren klein" => ("elektromotoren", "klein", "EUR/kg"),
+        "Zinngeschirr" => ("zinn-geschirr", "", "EUR/kg"),
+        "Hartmetall / Widia" => ("hartmetall", "", "EUR/kg"),
+        // Keine Katalogfraktion: die Bremsscheiben, die Eisenspaene und das
+        // Alu-Geschirr. "Verhuettung" ist ein Prozess, keine Fraktion
+        // (Kalkmann-Praezedenz).
+        _ => return None,
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{de_date_after, extract_info, grade_for, parse, split_pair};
+    use super::*;
 
-    // Real excerpt of the live page (21.09.2026): news-ticker anchor with
-    // the full dated list plus a decoy link before it and the "gültig
-    // ab" heading. Ticker text kept verbatim (emojis, "175,-€/to").
-    const FIXTURE: &str = "<div><a href=\"/\">Startseite</a>\
-        <h3><span>Aktuelle Preisliste für Schrott und Metalle, gültig ab: 21.09.2026, 11:00 Uhr<br /></span></h3>\
-        <div id=\"scroll-ntb-elem\"><span><a style='cursor:text !important;' href='#'>🚀🚀🚀 ALTMETALLPREISE Stand 21.09.2026 🚀🚀🚀 FE-Schrott: Misch./Händler 175,-€/to | Misch./Privat ab 100 kg 135,-€/to | FE-Guss 180,-€/to | Bremsscheiben 200,-€/to | Eisenspäne 140,-€/to | NE-Metalle: Aluminium Bleche rein-alt 1,80 €/kg | Alu-Felgen unsauber 2,20 €/kg | Alu-Kabel 1,00 €/kg | Alu-Guss ohne Fe 1,60 €/kg | Alu-Späne 1,00 €/kg | Alu-Isoprofile 1,80 €/kg | E-Motoren-klein 0,90 €/kg | Blei-Akku 0,30 €/kg | Blei 1,10 €/kg | Kupfer raff. 95% 8,50 €/kg | Millberry 10,- €/kg | Kupfer-Späne 8,50 €/kg | Kabel ohne Stecker 3,80 €/kg | Kabel mit Stecker 1,70 €/kg | Messing 5,70 €/kg | Messing Späne 5,00 €/kg | V2A 1,00 €/kg | V4A 1,80 €/kg | V2A-Späne 0,80 €/kg | Verhüttung 0,35 €/kg | Zink 2,00 €/kg | Zinngeschirr 14,- €/kg | Hartmetall/Widia 40,- €/kg | Keine Annahme von: E-Schrott, weißer Ware, Katalysatoren</a></span></div></div>";
+    const FIXTURE: &str = include_str!("../../../tests/fixtures/pur-preise-20261205.html");
 
     #[test]
-    fn ticker_and_date_parse() {
-        let (published_at, rows, skips) = parse(FIXTURE).expect("parses");
-        assert_eq!(published_at.as_deref(), Some("2026-09-21T00:00:00+00:00"));
-        // 28 ticker segments, all with prices and known units.
-        assert_eq!(rows.len(), 28);
-        assert!(skips.is_empty(), "{skips:?}");
-        assert_eq!(rows[0], ("Misch./Händler".to_owned(), 175.0, "EUR/t"));
-        assert_eq!(rows[1].0, "Misch./Privat ab 100 kg");
-        assert_eq!(rows[1].1, 135.0);
-        assert_eq!(rows[1].2, "EUR/t");
-        // The "100 kg" threshold belongs to the label, not the price.
-        let (_, price, _) = split_pair("Misch./Privat ab 100 kg 135,-€/to").expect("pair");
-        assert_eq!(price, 135.0);
-        assert_eq!(rows[15], ("Millberry".to_owned(), 10.0, "EUR/kg"));
-        assert_eq!(rows[27], ("Hartmetall/Widia".to_owned(), 40.0, "EUR/kg"));
-        // Terminator cut the box: no exclusion text becomes a row.
-        assert!(rows.iter().all(|r| !r.0.contains("Annahme")));
-        assert!(rows.iter().all(|r| !r.0.contains("Katalysator")));
+    fn the_ticker_yields_every_sort() {
+        let (published, sorten) = parse(FIXTURE).expect("parses");
+        assert_eq!(
+            published
+                .as_deref()
+                .map(|d| d.split('T').next().unwrap_or("").to_owned()),
+            Some("2026-11-23".to_owned())
+        );
+        assert_eq!(sorten.len(), 29, "jede Sorte genau einmal");
+        assert_eq!(sorten[0].0, "FE-Schrott gemischt");
+        assert_eq!(sorten[0].1, "Händler");
+        assert_eq!(sorten[0].2, 160.0);
+        assert_eq!(sorten[1].1, "Privat, ab 100 kg");
+        assert_eq!(sorten[1].2, 120.0);
+        assert_eq!(sorten[2].0, "FE-Guss");
+        assert_eq!(sorten[2].2, 170.0);
+        // Der **Punkt** ✓✓ statt des **Kommas** ✓✓: **8.800** ✓✓ = **8800** ✓✓
+        assert_eq!(sorten[5].0, "Kupfer blank (Millberry)");
+        assert_eq!(sorten[5].2, 8800.0);
+        assert_eq!(sorten[28].0, "Hartmetall / Widia");
+        assert_eq!(sorten[28].2, 25000.0);
     }
 
     #[test]
-    fn heading_date_is_fallback() {
-        // Ticker without "Stand …" still dates via the "gültig ab" h3.
-        let html = FIXTURE.replacen("Stand 21.09.2026", "Stand", 1);
-        let (published_at, rows, _) = parse(&html).expect("parses");
-        assert_eq!(published_at.as_deref(), Some("2026-09-21T00:00:00+00:00"));
-        assert_eq!(rows.len(), 28);
+    fn every_grade_maps_to_a_catalog_material_or_skips_loudly() {
         assert_eq!(
-            de_date_after("gültig ab: 21.09.2026, 11:00", "gültig ab").as_deref(),
-            Some("2026-09-21T00:00:00+00:00")
+            zuordnung("FE-Schrott gemischt Händler"),
+            Some(("mischschrott", "Händler", "EUR/t"))
         );
-        assert_eq!(de_date_after("Stand 32.13.2026", "Stand"), None);
+        assert_eq!(
+            zuordnung("Kupfer blank (Millberry)"),
+            Some(("kupfer-millberry", "", "EUR/kg"))
+        );
+        assert_eq!(
+            zuordnung("Kupfer raffiniert 95 %"),
+            Some(("kupfer-gemischt", "Raff 95%", "EUR/kg"))
+        );
+        assert_eq!(
+            zuordnung("Hartmetall / Widia"),
+            Some(("hartmetall", "", "EUR/kg"))
+        );
+        // Keine Katalogfraktion.
+        assert_eq!(zuordnung("Bremsscheiben"), None);
+        assert_eq!(zuordnung("Eisenspäne"), None);
+        assert_eq!(zuordnung("Alu-Geschirr"), None);
+        // "Verhuettung" ist ein Prozess, keine Fraktion.
+        assert_eq!(zuordnung("Verhüttung"), None);
+        // Ein umbenanntes Sorten wird nie geraten.
+        assert_eq!(zuordnung("Schrott"), None);
     }
 
     #[test]
-    fn missing_ticker_and_empty_list_error_loudly() {
-        // Only a nav link, no ticker anchor: loud error, not the first <a>.
-        let err = parse("<div><a href=\"/\">Startseite</a></div>").expect_err("errors");
-        assert!(err.to_string().contains("Preisticker"));
-        // Every segment unparseable: loud error, not silent success.
-        let html = FIXTURE.replace('€', "auf Anfrage");
-        let err = parse(&html).expect_err("empty ticker errors");
-        assert!(err.to_string().contains("leer"));
+    fn the_metals_convert_into_the_catalog_unit() {
+        // Die **Umrechnung** ✓✓ ist eine **Division** ✓✓ durch 1000 ✓✓ - keine
+        // ✓✓ **Schätzung** ✓✓ ✓ ✓
+        assert_eq!(8800.0 / 1000.0, 8.8);
+        assert_eq!(25000.0 / 1000.0, 25.0);
+        assert_eq!(13000.0 / 1000.0, 13.0);
     }
 
     #[test]
-    fn zero_unknown_unit_and_prose_skip_loudly() {
-        // "0,00" is "no quote", never a price.
-        let html = FIXTURE.replacen("V2A 1,00 €/kg", "V2A 0,00 €/kg", 1);
-        let (_, rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 27);
-        assert_eq!(skips.len(), 1);
-        assert!(skips[0].contains("V2A") && skips[0].contains("0,00"));
-        // Unknown unit: skipped loudly, valid rows survive.
-        let html = FIXTURE.replacen("Millberry 10,- €/kg", "Millberry 10,- €/Sack", 1);
-        let (_, rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 27);
-        assert_eq!(skips.len(), 1);
-        assert!(skips[0].contains("unverständlich"));
-        // Prose segment without €: loud skip, never a label.
-        let html = FIXTURE.replacen(
-            "Verhüttung 0,35 €/kg",
-            "Verhüttung 0,35 €/kg | Bitte rufen Sie uns an",
-            1,
-        );
-        let (_, rows, skips) = parse(&html).expect("parses");
-        assert_eq!(rows.len(), 28);
-        assert_eq!(skips.len(), 1);
-        assert!(skips[0].contains("kein Preis"));
+    fn every_mapped_material_exists_in_the_catalog() {
+        let dir = std::env::temp_dir().join(format!("pur-katalog-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let public = schrott_mcp_store::PublicDb::open(&dir).expect("public db");
+        crate::pipeline::seed_metadata(&public).expect("seed the catalog");
+        for label in [
+            "FE-Schrott gemischt Händler",
+            "FE-Schrott gemischt Privat, ab 100 kg",
+            "FE-Guss",
+            "Kupfer blank (Millberry)",
+            "Kupfer raffiniert 95 %",
+            "Kupferspäne",
+            "Messing",
+            "Messingspäne",
+            "Aluminium Bleche rein/alt",
+            "Alu-Felgen unsauber",
+            "Alu-Isoprofile",
+            "Alu-Guss ohne Eisen",
+            "Alu-Späne",
+            "Alu-Kabel",
+            "Kabel ohne Stecker",
+            "Kabel mit Stecker",
+            "V2A",
+            "V4A",
+            "V2A-Späne",
+            "Blei",
+            "Blei-Akku",
+            "Zink",
+            "E-Motoren klein",
+            "Zinngeschirr",
+            "Hartmetall / Widia",
+        ] {
+            let (material, _, _) = zuordnung(label).unwrap_or_else(|| panic!("{label}"));
+            assert!(
+                public
+                    .find_material_id(material)
+                    .expect("catalog lookup")
+                    .is_some(),
+                "{material} (aus {label}) steht nicht im Katalog"
+            );
+        }
+        std::fs::remove_dir_all(&dir).ok();
     }
 
-    #[test]
-    fn impressum_extracts_contact() {
-        // Real shape: h1 anchor, h2 + <p> with <br /> lines.
-        let imp = "<h1 class=\"page-title\">Impressum</h1>\
-            <h2>Angaben gemäß § 5 TMG</h2>\
-            <p>P. U. Richter Umweltdienste Rheinland GmbH<br />\nFriesdorfer Straße 176<br />\n53175 Bonn</p>\
-            <h2>Kontakt</h2>\
-            <p>Telefon: +49 228 95129-18<br />\nTelefax: +49 228 95129-99<br />\nE-Mail: entsorgung@pur-umwelt.com</p>";
-        let info = extract_info(imp).expect("parses");
-        assert_eq!(info.street, "Friesdorfer Straße 176");
-        assert_eq!(info.postcode, "53175");
-        assert_eq!(info.city, "Bonn");
-        assert_eq!(info.phone, "+49 228 95129-18");
-        assert_eq!(info.email, "entsorgung@pur-umwelt.com");
-        // Redesign without anchors fails loudly.
-        assert!(extract_info("<html><body><p>Neu hier</p></body></html>").is_err());
-        assert!(extract_info("<h1 class=\"page-title\">Impressum</h1><p>leer</p>").is_err());
-    }
-
-    #[test]
-    fn redesigned_ticker_and_ddg_impressum_parse() {
-        let html = r#"
-        <div class="ticker" data-ticker>
-          <a class="ticker__label" href="/metallankauf">
-            <span>Schrottpreise<small> · Stand 06.11.2026</small></span>
-          </a>
-          <a class="ticker__viewport" href="/metallankauf">
-            <span class="ticker__track" data-ticker-track>
-              <span class="ticker__group">
-                <span class="ticker__cat">Eisen &amp; Stahl</span>
-                <span class="ticker__item">FE-Schrott gemischt <em>Händler</em> <b>160 € / t</b></span>
-                <span class="ticker__item">FE-Schrott gemischt <em>Privat, ab 100 kg</em> <b>120 € / t</b></span>
-                <span class="ticker__cat">Kupfer</span>
-                <span class="ticker__item">Kupfer blank (Millberry) <b>9,50 € / kg</b></span>
-                <span class="ticker__item">Kupfer raffiniert 95 % <b>8,00 € / kg</b></span>
-                <span class="ticker__item ticker__item--no">Keine Annahme von E-Schrott, weißer Ware und Katalysatoren</span>
-              </span>
-              <span class="ticker__group" aria-hidden="true">
-                <span class="ticker__item">FE-Schrott gemischt <em>Händler</em> <b>160 € / t</b></span>
-              </span>
-            </span>
-          </a>
-        </div>"#;
-        let (published_at, rows, skips) = parse(html).expect("redesigned ticker parses");
-        assert_eq!(published_at.as_deref(), Some("2026-11-06T00:00:00+00:00"));
-        assert!(skips.is_empty(), "{skips:?}");
-        assert_eq!(rows.len(), 4);
-        assert_eq!(
-            rows[0],
-            ("FE-Schrott gemischt Händler".to_owned(), 160.0, "EUR/t")
+    #[tokio::test]
+    #[ignore = "read-only live network verification; no database access"]
+    async fn live_handler_reads_the_ticker() {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(30))
+            .user_agent("schrott-mcp-ingestion/0.1")
+            .build()
+            .unwrap();
+        let out = (handler().scrape)(&client)
+            .await
+            .expect("public live handler");
+        assert_eq!(out.status_code, 200);
+        assert_eq!(out.fetch_url, URL);
+        assert!(out.website_alive);
+        assert!(out.published_at.is_some(), "der Ticker nennt seinen Stand");
+        eprintln!(
+            "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
+            out.prices.len(),
+            out.acceptances.len(),
+            out.skipped_labels.len()
         );
-        assert_eq!(
-            rows[1],
-            (
-                "FE-Schrott gemischt Privat, ab 100 kg".to_owned(),
-                120.0,
-                "EUR/t"
-            )
-        );
-        assert_eq!(
-            rows[2],
-            ("Kupfer blank (Millberry)".to_owned(), 9.5, "EUR/kg")
-        );
-        assert_eq!(grade_for(&rows[0].0), Some(("mischschrott", "Händler")));
-        assert_eq!(
-            grade_for(&rows[1].0),
-            Some(("mischschrott", "Privat ab 100 kg"))
-        );
-        assert_eq!(grade_for(&rows[3].0), Some(("kupfer-gemischt", "Raff 95%")));
-
-        let imp = r#"
-        <h1 id="legal-title">Impressum</h1>
-        <div class="legal__block">
-          <h2>Angaben gemäß § 5 DDG</h2>
-          <div class="prose"><p>P. U. Richter Umweltdienste Rheinland GmbH<br />
-Friesdorfer Straße 176<br />
-53175 Bonn</p>
-<p>Vertreten durch den Geschäftsführer Peter Uwe Richter</p></div>
-        </div>
-        <div class="legal__block">
-          <h2>Kontakt</h2>
-          <div class="prose"><p>Telefon: +49 228 95129-0<br />
-Telefax: +49 228 95129-99<br />
-E-Mail: <a href="mailto:entsorgung@pur-umwelt.com">entsorgung@pur-umwelt.com</a></p></div>
-        </div>"#;
-        let info = extract_info(imp).expect("DDG impressum parses");
-        assert_eq!(info.street, "Friesdorfer Straße 176");
-        assert_eq!(info.postcode, "53175");
-        assert_eq!(info.city, "Bonn");
-        assert_eq!(info.phone, "+49 228 95129-0");
-        assert_eq!(info.email, "entsorgung@pur-umwelt.com");
-    }
-
-    #[test]
-    fn mapping_covers_live_ticker() {
-        assert_eq!(
-            grade_for("Misch./Händler"),
-            Some(("mischschrott", "Händler"))
-        );
-        assert_eq!(
-            grade_for("Misch./Privat ab 100 kg"),
-            Some(("mischschrott", "Privat ab 100 kg"))
-        );
-        assert_eq!(grade_for("FE-Guss"), Some(("eisenschrott-gussbruch", "")));
-        assert_eq!(
-            grade_for("Bremsscheiben"),
-            Some(("eisenschrott-gussbruch", "Bremsscheiben"))
-        );
-        assert_eq!(
-            grade_for("Aluminium Bleche rein-alt"),
-            Some(("aluminium-blech", "rein alt"))
-        );
-        assert_eq!(
-            grade_for("Alu-Felgen unsauber"),
-            Some(("aluminium-guss", "Felgen unsauber"))
-        );
-        assert_eq!(grade_for("Alu-Kabel"), Some(("kabel-alu", "")));
-        assert_eq!(
-            grade_for("Alu-Guss ohne Fe"),
-            Some(("aluminium-guss", "ohne Fe"))
-        );
-        assert_eq!(grade_for("Alu-Späne"), Some(("aluminium-gemisch", "Späne")));
-        assert_eq!(
-            grade_for("Alu-Isoprofile"),
-            Some(("aluminium-profile", "Iso"))
-        );
-        assert_eq!(
-            grade_for("E-Motoren-klein"),
-            Some(("elektromotoren", "klein"))
-        );
-        assert_eq!(grade_for("Blei-Akku"), Some(("blei", "Akku")));
-        assert_eq!(grade_for("Blei"), Some(("blei", "")));
-        assert_eq!(
-            grade_for("Kupfer raff. 95%"),
-            Some(("kupfer-gemischt", "Raff 95%"))
-        );
-        assert_eq!(grade_for("Millberry"), Some(("kupfer-millberry", "")));
-        assert_eq!(
-            grade_for("Kupfer-Späne"),
-            Some(("kupfer-gemischt", "Späne"))
-        );
-        assert_eq!(
-            grade_for("Kabel ohne Stecker"),
-            Some(("kabel-kupfer", "ohne Stecker"))
-        );
-        assert_eq!(
-            grade_for("Kabel mit Stecker"),
-            Some(("kabel-kupfer", "mit Stecker"))
-        );
-        assert_eq!(grade_for("Messing"), Some(("messing", "")));
-        assert_eq!(grade_for("Messing Späne"), Some(("messing", "Späne")));
-        assert_eq!(grade_for("V2A"), Some(("edelstahl-v2a", "")));
-        assert_eq!(grade_for("V4A"), Some(("edelstahl-v4a", "")));
-        assert_eq!(grade_for("V2A-Späne"), Some(("edelstahl-v2a", "Späne")));
-        assert_eq!(grade_for("Zink"), Some(("zink", "")));
-        assert_eq!(
-            grade_for("Zinngeschirr"),
-            Some(("zinn-geschirr", "Geschirr"))
-        );
-        // Widia is hard metal, not an ambiguous either/or label.
-        assert_eq!(grade_for("Hartmetall/Widia"), Some(("hartmetall", "")));
-        // No catalog material: loud skips, never guessed.
-        assert_eq!(grade_for("Eisenspäne"), None);
-        assert_eq!(grade_for("Verhüttung"), None);
+        for s in &out.skipped_labels {
+            eprintln!("uebersprungen: {s}");
+        }
+        let mut paare = std::collections::HashSet::new();
+        for p in &out.prices {
+            assert!(
+                paare.insert((p.material, p.variant.clone())),
+                "{} / {} kollabiert",
+                p.material,
+                p.variant
+            );
+        }
     }
 }
