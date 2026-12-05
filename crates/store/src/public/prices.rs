@@ -4807,17 +4807,8 @@ mod tests {
             let material_id = *materialien
                 .entry(f[1])
                 .or_insert_with(|| panic!("das Material {} fehlt", f[1]));
-            db.set_acceptance(
-                trader_id,
-                material_id,
-                true,
-                "",
-                None,
-                None,
-                f[2],
-                f[2],
-            )
-            .expect("annahme");
+            db.set_acceptance(trader_id, material_id, true, "", None, None, f[2], f[2])
+                .expect("annahme");
             angenommen += 1;
         }
         assert_eq!(
@@ -4849,7 +4840,10 @@ mod tests {
             .rows[0][0]
             .as_i64()
             .unwrap();
-        assert_eq!(uebrig, 0, "keine Annahme der gestrichenen Materialien bleibt");
+        assert_eq!(
+            uebrig, 0,
+            "keine Annahme der gestrichenen Materialien bleibt"
+        );
         assert_eq!(
             db.current_price_for(
                 *traders.values().next().expect("trader"),
