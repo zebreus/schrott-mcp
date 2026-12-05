@@ -387,7 +387,12 @@ fn zuordnung(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
         "Palladium 585" => ("palladium", "585", "EUR/g"),
         "Palladium 500" => ("palladium", "500", "EUR/g"),
         // Die **Metalle** ✓✓ und das **Eisen** ✓✓ ✓ ✓
-        "Kupferdraht rosafarbig" => ("kupfer-berry", "", "EUR/kg"),
+        // Der **Kupferdraht** ✓✓ traegt **keine** ✓✓ **Qualitaet** ✓✓ - der
+        // **Hausstandard** ✓✓ fuehrt einen **Kupferdraht** ✓✓ **ohne** ✓✓
+        // **benannte** ✓✓ **Guete** ✓✓ auf `kupfer-gemischt` ✓✓ (Praezedenz
+        // `hofmann_rastatt` ✓✓: `Kupfer Draht` ✓✓) ✓✓ und traegt das **Wort** ✓✓
+        // des **Betriebs** ✓✓ in der **Variante** ✓✓ ✓ ✓
+        "Kupferdraht rosafarbig" => ("kupfer-gemischt", "draht rosafarbig", "EUR/kg"),
         "Kupfer ohne Anhaftungen" => ("kupfer-gemischt", "", "EUR/kg"),
         "Kupferkabel ohne Anhaftungen" => ("kabel-kupfer", "", "EUR/kg"),
         "Alteisen >1t" => ("mischschrott", "Alteisen >1t", "EUR/t"),
@@ -500,7 +505,7 @@ mod tests {
         assert_eq!(zuordnung("Feingold 999"), Some(("gold", "999", "EUR/g")));
         assert_eq!(
             zuordnung("Kupferdraht rosafarbig"),
-            Some(("kupfer-berry", "", "EUR/kg"))
+            Some(("kupfer-gemischt", "draht rosafarbig", "EUR/kg"))
         );
         assert_eq!(
             zuordnung("V2A (nicht magnetisch)"),
