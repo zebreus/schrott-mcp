@@ -611,10 +611,7 @@ mod tests {
             rows[3],
             ("Kupfer verzinnt".to_owned(), TIER_BASE, 8.90, "EUR/kg")
         );
-        assert_eq!(
-            rows[4],
-            ("MILLBERRY".to_owned(), TIER_BASE, 9.45, "EUR/kg")
-        );
+        assert_eq!(rows[4], ("MILLBERRY".to_owned(), TIER_BASE, 9.45, "EUR/kg"));
         assert_eq!(
             rows[5],
             ("Millberry dünn".to_owned(), TIER_BASE, 9.40, "EUR/kg")
