@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "ea735c63f940ff23d137e5fde4da04576c59598a",
+  "release_tree": "6e78e64c528d276d7a002c23ddf8a1e039844854",
+  "rehearsal_manifest_sha256": "d54c7aa1b567cc30839902e19589011d14058399319af37c2bf02df5d3ed63a3",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "be-marzahn-hellersdorf-efrem-gouchev-schrottankauf"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-ea735c63. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "be-marzahn-hellersdorf-efrem-gouchev-schrottankauf",
+      "values": {
+        "name": "Efrem Gouchev Schrottankauf",
+        "city": "Marzahn-Hellersdorf",
+        "street": "Bitterfelder Str. 23",
+        "postcode": "12681",
+        "phone": "030 99 272 366",
+        "email": "info@schrottankauf-bitterfelderstr23.de",
+        "opening_hours": "Mo-Do 9:00-17:30, Fr 9:00-16:30, Sa 9:00-12:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.schrottankauf-bitterfelderstr23.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "e5a8aafa09cbca43e388856e4f086bc90fb47d59e8214703ed21c20466542fa6",
+      "seed_hash": "498e7efacc798cf3",
+      "geo": [
+        52.5553054,
+        13.5316879
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
