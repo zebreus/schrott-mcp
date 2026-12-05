@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Recyclinghof, Altmetall-Entsorgung, Container
 - Größe: klein
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden; die Website des Betriebs ist am Abrufstag nicht mehr erreichbar.** Die DNS-Auflösung über die öffentliche Google-DNS-Schnittstelle liefert am 05.12.2026 für `wieser-containerdienst.de` den Status NXDOMAIN ohne A-Record (Autoritätsantwort der de-Zone), auch `www.wieser-containerdienst.de` löst nicht auf; ein Abruf per HTTPS oder HTTP schlägt mit `Could not resolve host` fehl. Im Wayback-Archiv liegt von der Domain nur die Startseite (Momentaufnahme 23.02.2025) mit `Willkommen`, `Jetzt Anfrage stellen` und `Für weitere Informationen kontaktieren Sie uns gerne`, also ohne jede Preisangabe, ohne Ankaufspreise und ohne Containerpreise; eine Preisliste ist dort nicht archiviert. ANKAUF: kein Zahlenpreis je Sorte, keine Einheit und kein Stand belegbar. VERKAUF: keine Preise. GEBÜHREN: keine bezifferten Gebühren oder Containerpreise belegbar. Quelle(n): https://dns.google/resolve?name=wieser-containerdienst.de&type=A ; http://web.archive.org/web/20250223164231/https://wieser-containerdienst.de/ (Abruf 05.12.2026).]

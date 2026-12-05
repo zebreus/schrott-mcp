@@ -56,3 +56,7 @@ Verzeichnisse nennen Franz u. Renate Bauch Autoverwertung, Brunntalweg 10, 86641
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Registerfund ohne geprüfte Website (PLZ 86641)
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Ankaufspreisliste: nicht vorhanden; die Betreiberseite trägt heute keinen Inhalt, mit dem sich eine Preisliste prüfen ließe.** autoverwertung-bauch.de antwortet am 05.12.2026 mit HTTP 301 auf https://www.bauch.life/ (Jimdo); dort steht ausschließlich `Hallo! Diese Webseite befindet sich gerade im Aufbau und ist bald online.` (der Befund vom 27.10.2026 ist damit bestätigt). Die CDX-Suche der Domain (38 archivierte URLs, darunter Snapshots von 2009 bis 2021) enthält keine Preis-, Tarif- oder Ankaufsdatei; der letzte inhaltliche Stand liegt vor 2021. **ANKAUF:** keine Preise, keine Sorten, keine Einheit, kein Stand; **VERKAUF:** keine Verkaufspreisliste; **GEBÜHREN:** keine Abhol- oder Entsorgungstarife. Reichweite: ein leerer Auftritt ist kein Nachweis, dass der Betrieb keine Preise anbietet; belegt ist nur, dass an diesem Tag keine Preisquelle online ist. Quelle(n): https://www.autoverwertung-bauch.de/ (HTTP 301 auf https://www.bauch.life/) ; https://www.bauch.life/ ; http://web.archive.org/cdx/search/cdx?url=autoverwertung-bauch.de* (Abruf 05.12.2026).]

@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Schrott/Metall, Rückbau
 - Größe: klein–mittel
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Betreiberwebsite ist eine Ein-Seiten-Website: am 05.12.2026 wurde die Startseite vollständig gelesen, die Navigation kennt nur Sprungmarken (home, ueber-uns, rohstoffe, leistungen, news, kontakt), `sitemap.xml` und `robots.txt` liefern HTTP 404, weitere Unterseiten gibt es nicht. Die Seite listet die angenommenen Rohstoffe mit Beispielen auf (Eisen, Messing, Zink, Blei, Altbatterien, Kupfer, Aluminium, Edelstahl und V2A, Kupferkabel, Bremsscheiben, Zinn) und wirbt mit `Selbst Kleinstmengen können sich lohnen`, nennt aber zu keiner Sorte einen Ankaufspreis, eine Einheit, einen Stand oder eine Staffel. ANKAUF: keine Zahlenwerte. VERKAUF: keine Preise. GEBÜHREN: keine bezifferten Gebühren, Tarife oder Entsorgungskosten. Quelle(n): https://www.rsw-rohstoffhandel.de/ ; https://www.rsw-rohstoffhandel.de/sitemap.xml ; https://www.rsw-rohstoffhandel.de/robots.txt (Abruf 05.12.2026).]

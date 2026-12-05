@@ -68,3 +68,7 @@ Der aktuelle Betreiberauftritt identifiziert die Schrotthandel Nordheim GmbH, HR
   belegt; eine Korrektur war nicht nötig. Quelle(n): https://fachbetrieberegister.gadsys.de/fachbetrieberegister/Entsorgungsfachbetriebe/dst=10&is=1&e=1&n=Schrotthandel%20Nordheim&p=ZZHT00400173&fd=1
   ; https://fachbetrieberegister.gadsys.de/fachbetrieberegister/Altfahrzeugverwertung/dst=10&is=1&e=1&o=5&n=Schrotthandel%20Nordheim
   (Abruf 06.11.2026).]
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Ankaufspreisliste: nicht vorhanden.** Der Voll-Crawl von schrotthandel-nordheim.de erfasste alle 6 Seiten (Start, `unternehmen/`, `leistungen/`, `kontakt/`, `impressum/`, `datenschutzerklaerung/`); kein Eurobetrag und kein €/kg. Die CDX-Suche der Domain (195 archivierte URLs) findet keine Preis-, Tarif- oder Ankaufsdatei. **ANKAUF:** die Schrott- und Metallannahme von jedermann ist belegt, ein Betrag, eine Einheit und eine Staffel werden nicht genannt. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** keine Tarife; die Leistungsseite beschreibt nur `ein maßgeschneidertes Entsorgungskonzept` mit dem Ziel `eine effiziente, kostengünstige und umweltfreundliche Lösung für Ihre Abfallentsorgung` - Werbung ohne Wert. Quelle(n): https://www.schrotthandel-nordheim.de/ ; https://www.schrotthandel-nordheim.de/leistungen/ ; https://www.schrotthandel-nordheim.de/kontakt/ ; https://www.schrotthandel-nordheim.de/impressum/ (Abruf 05.12.2026).]

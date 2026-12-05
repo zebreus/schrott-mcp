@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Berg 10, nur schrottradar-Profil
 - urspr. Website-Angabe: keine gefunden
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste; die Vergütung wird zugesagt, aber nicht beziffert.** Die Startseite (https://gebruederblum.de/) nennt unter der Überschrift `Verwertung` die Vergütung `Bargeld für Metallschrott:` mit den Sorten `Stahl, Eisen, Kupfer`, `Blei, Aluminium und andere Metalle` und `Kabelreste`, dazu `keine Altauto und Elektroschrott`; ein Betrag, eine Einheit oder ein Stand stehen dort nicht. Der Containerdienst wird ohne Preisangabe geführt (`Leichte Beladung der Flachcontainer durch die vorhandenen Türen!`, `Auch Samstags werden Container angeliefert und abgeholt!`). **Stand:** kein Datum und kein Betrag. **ANKAUF:** kein Ankaufspreis je Sorte; angenommen werden Industrie-, Gewerbe- und Hausabfälle, Bauschutt, Gartenabfälle, Sondermüll und Metallschrott. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** kein Tarif- oder Entgeltverzeichnis. Quelle(n): https://gebruederblum.de/ ; https://gebruederblum.de/index.php/impressum/ (Abruf 05.12.2026).]

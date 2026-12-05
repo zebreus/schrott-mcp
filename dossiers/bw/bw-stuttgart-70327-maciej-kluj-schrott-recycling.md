@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 - Buntmetalle/Kabel, Barzahlung, Abholung
 - Adresse: Stuttgart 70327, Goldbergstr. 27
 - Adressbeleg: https://schrott-kluj.de, https://schrott-kluj.de/impressum
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Betreiberwebsite wurde am 05.12.2026 vollständig gelesen (Startseite, kostenlose Schrottabholung, Schrotthandel Stuttgart, Schrott Anlieferung Stuttgart, Kontakt, Impressum, Datenschutz). ANKAUF: die Seite nennt die Stoffgruppen (`Wir kaufen Ihre Buntmetalle wie zB. Kupfer, Kabel, Kupferkabel, Blei, Zinn, Zink, Aluminium, Messing und weitere Metalle.`), verlangt eine Mindestmenge und stellt die Preisfrage ausdrücklich zurück: `Schrottpreise sind Tagespreise. Daher bitten wir Sie, den genauen Wert bei bedarf vorab bei uns zu erfragen.` Ein Preis je Sorte, eine Einheit, ein Stand und eine Staffel fehlen. VERKAUF: keine Preise. GEBÜHREN: die Containerpreise werden nicht beziffert (`Die Preise für Container, sowie deren Anlieferung und Abholung erhalten Sie bei uns auf Anfrage`), die Containergrößen von 3 bis 40 Kubikmetern sind genannt. Quelle(n): https://schrott-kluj.de/ ; https://www.schrott-kluj.de/schrott-anlieferung-stuttgart ; https://www.schrott-kluj.de/impressum (Abruf 05.12.2026).]

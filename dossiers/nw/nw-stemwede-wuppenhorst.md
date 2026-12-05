@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Schrott, Ankauf fraglich (GS)
 - Adresse: Stemwede
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste; die Preise werden ausschliesslich über ein Anfrageformular erteilt.** Die Website (https://www.wueppenhorst.de/) verweist auf `Zur Preisanfrage` und auf das dreistufige Formular (https://www.wueppenhorst.de/preisanfrage, `Schritt 1 von 3`, `Was möchtest Du entsorgen?`); es gibt zwölf Anfragepfade je Abfallart (Altholz A1 bis A3, Altreifen, Bau- und Abbruchabfälle, Bauschutt, Eisen und Stahl, Papier und Pappe, Siedlungsabfälle und Sperrmüll, Strauch- und Gartenabfälle unter anderem), aber keinen veröffentlichten Tarif. Die Kontaktseite weist darauf hin: `Für eine Preisanfrage nutze bitte unser Formular`; die Downloadseite stellt nur Zertifikate und Abfallpapiere bereit. **Stand:** kein Datum und kein Betrag; die Preise entstehen aus dem Angebot nach der Anfrage. **ANKAUF:** kein Ankaufspreis je Sorte; die Seite Eisen und Stahl bezeichnet Schrott und Metalle als Wertstoffe (`Sortenreiner Schrott lässt ...`), nennt aber keinen Vergütungspreis. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** kein Tarif- oder Entgeltverzeichnis. Quelle(n): https://www.wueppenhorst.de/ ; https://www.wueppenhorst.de/preisanfrage ; https://www.wueppenhorst.de/kontakt ; https://www.wueppenhorst.de/downloads (Abruf 05.12.2026).]

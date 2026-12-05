@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 - Altmetall-Ankauf, E-Schrott, Katalysatoren
 - Adresse: Plüderhausen 73655, Birkenallee 95
 - Adressbeleg: https://buehler-metallhandel.de
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Betreiberwebsite wurde am 05.12.2026 vollständig gelesen (Startseite, Leistungen, Über uns, Kontakt, Impressum, Datenschutzerklärung). Die Leistungsseite nennt die Sparten Eisenschrotte, NE-Metalle, Elektronikschrott, Entsorgung von Anfällen, Batterien und Katalysatoren sowie Demontagen, aber keinen einzigen Zahlenpreis. Die Seite Über uns beschreibt die Preisbildung nur verbal: `Die Vergütung der Altmetalle richtet sich nach den jeweils gültigen Tagespreisen, die sich im Handel auf Basis der Metallbörse London ergeben.` ANKAUF: keine Preise je Sorte, keine Einheit, kein Stand und keine Staffel. VERKAUF: keine Preise. GEBÜHREN: für Elektrogeräte heißt es `Wir nehmen alte Elektrogeräte aus allen Herkunftsgebieten kostenlos im Rahmen des Rücknahmesystems`, das ist eine kostenlose Rücknahme und kein Ankaufpreis; für Demontagen gilt `Nach einer Besichtigung vor Ort unterbreiten wir Ihnen ein individuelles Angebot`, also ein Angebot ohne veröffentlichten Betrag. Quelle(n): https://buehler-metallhandel.de/leistungen/ ; https://buehler-metallhandel.de/ueber-uns/ ; https://buehler-metallhandel.de/impressum/ (Abruf 05.12.2026).]

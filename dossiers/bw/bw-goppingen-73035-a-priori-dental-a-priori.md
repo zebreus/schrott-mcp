@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 - Dentalgold/Scheidgut — Dental-Depot kauft Scheidgut, RFA, Londoner Börse (NEU)
 - Adresse: Göppingen 73035, Autenbachstr. 17
 - Adressbeleg: https://www.a-priori-dental.de/scheidgut
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Seite Scheidgut (live am 05.12.2026 gelesen) beschreibt den Ankauf ausschließlich prozedural: `Mittels einer RFA (Röntgenfluoreszenzanalyse) bestimmen wir, gemeinsam mit Ihnen, sofern Sie uns besuchen, den exakten Edelmetallgehalt. Unsere Vergütung richtet sich nach dem sich quantitativ tatsächlich in Ihrem Scheidgut befindenden Edelmetall, dem aktuellen offiziellen Edelmetallankaufkurs der Londoner Börse sowie einem geringen Scheidgut- und mengenabhängigen Abzuges für die bei uns im Haus anfallenden Scheidekosten.` Der Scheidekostenabzug ist damit als nicht beziffert beschrieben; ein Preis je Sorte, eine Einheit und ein Stand werden nicht genannt. Die Navigationszeile `Gebrauchsanweisungen/Preise` verweist auf die Seite `https://www.a-priori-dental.de/datenblaetter`; dort stehen nur Legierungsnamen (creanova, bionova, Zenturion, Aura PD4) und PDF-Datenblätter ohne Preise, und der Inhalt betrifft den Verkauf von Dentallegierungen, nicht den Ankauf. ANKAUF: keine. VERKAUF: keine bezifferten Preise. GEBÜHREN: der nicht bezifferte Scheidekostenabzug ist die einzige Kostenangabe. Quelle(n): https://www.a-priori-dental.de/scheidgut ; https://www.a-priori-dental.de/datenblaetter (Abruf 05.12.2026).]

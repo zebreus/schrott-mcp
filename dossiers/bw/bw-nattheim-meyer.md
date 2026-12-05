@@ -38,3 +38,7 @@ Der aktuelle Betreiberauftritt und das Impressum identifizieren Meyer Autofachma
 
 - Autoverwertung
 - Adresse: Nattheim
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Betreiberwebsite wurde am 05.12.2026 über die Sitemap vollständig gelesen (18 Seiten: Start, Über uns, Werkstatt mit fünf Unterseiten, Ersatzteile, Reifen, Services mit Verleih und Fahrradträger, Karriere, Kontakt, Impressum, Impressum-Konservierung, Datenschutz). ANKAUF: kein Ankaufspreis für Altfahrzeuge oder Schrott, kein Preisrechner und keine Sortenliste; beschrieben werden ausschließlich Werkstatt, Ersatzteile, Reifen und Services. VERKAUF: die Seiten Ersatzteile, Reifen und Services nennen keine Stückpreise. GEBÜHREN: der einzige bezifferte Preis ist die Dachboxmiete mit `4 € pro Tag` beziehungsweise `4 € am Tag` auf der Seite Services/Verleih, das ist eine Dienstleistungsgebühr und kein Schrottankaufpreis. Quelle(n): https://www.afm-meyer.de/ ; https://www.afm-meyer.de/sitemap.xml ; https://www.afm-meyer.de/services/verleih/ ; https://www.afm-meyer.de/ersatzteile/ ; https://www.afm-meyer.de/impressum/ (Abruf 05.12.2026).]

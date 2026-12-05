@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Schrott (GS)
 - Adresse: Werl
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste; die Preisseite des Betriebes ist eine reine Materialliste ohne Beträge.** Die Seite `Preise` (https://www.a-trapp.de/preise) listet ausschließlich Sorten auf: `Eisen`, `Kupfer (Kupfer alt, Kupfer neu, Millberry)`, `Kabel`, `Messing`, `Aluminium (u.a. Profile, Felgen, Spane, Guss)`, `Edelstahl`, `Blei`, `Zink`, `Akkus`, `Zinn`, `Bremsscheiben usw.`; ein Eurobetrag, eine Einheit oder ein Stand stehen dort nicht. **Stand:** kein Datum; die Startseite wirbt mit `faire und tagesaktuelle Preise`, die Seite `Bargeld für jedermann` mit `faire und tagesaktuelle Preise fur den Ankauf von Eisen, Kabel, Spane, Edelstahl, Blei und alle anderen Altmetalle` und `Bargeld sofort bei Abgabe`, jeweils ohne Betrag. **ANKAUF:** kein Ankaufspreis je Sorte; die Vergütung wird nach Tageskurs geführt, ist aber nicht veröffentlicht. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** kein Tarif- oder Entgeltverzeichnis; die einzige Euroangabe der Website ist die Vertragsstrafe für Textmissbrauch (`ab 10.000 EUR` aufwärts), kein Händlerpreis. Quelle(n): https://www.a-trapp.de/preise ; https://www.a-trapp.de/ ; https://www.a-trapp.de/bargeld-fur-jedermann ; https://www.a-trapp.de/agb (Abruf 05.12.2026).]

@@ -40,3 +40,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Mennrather Str. 100, Beratungsprofil (kein Handel)
 - urspr. Website-Angabe: keine geprüft
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste; die Vergütung ist an den Börsenpreis gekoppelt, die Abholung ist kostenlos.** Die Serviceseite (https://www.ebm-esser.de/service.html) weist die Leistungsdaten aus: `1 bis 35 cbm Behältergrößen`, `> 200 kg Ø Füllgewicht je Gitterbox`, `0 € Abholung !`, `Auszahlung nur per Sofortüberweisung` und `Anlieferung nur nach Absprache`. **Stand:** die Seite nennt kein Datum. **ANKAUF:** ein bezifferter Ankaufpreis wird nicht genannt; die Preisgestaltung für Kupferkabelabfälle `richtet sich` nach dem `Börsenpreis`, `d. h. bei steigendem Kupferpreis steigt auch die Vergütung für Ihre Kupferkabelabfälle`; angenommen werden Kupferkabelabfälle und NE-Metalle, eine Sorte mit Preis wird nicht geführt. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** die Abholung ist mit `0 €` ausgewiesen, das ist eine Gebühr von null; für Container, Waage und Verwiegung wird kein weiterer Betrag genannt. Quelle(n): https://www.ebm-esser.de/service.html ; https://www.ebm-esser.de/ ; https://www.ebm-esser.de/recycling.html (Abruf 05.12.2026).]

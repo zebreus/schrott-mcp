@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Börsenkurs-Ankaufspreise, ~40 kt/a (Marie-Curie-Str. 4-6)
 - Adressbeleg: metallhandel-metze.de (Fetch)
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste; die Ankaufspreise werden telefonisch nach Börsenkurs kalkuliert.** Die Startseite (https://metallhandel-metze.de/) nennt unter der Überschrift `Ankaufspreise`: `Nach Börsenkurs kalkulierte Ankaufspreise können Sie von Frau Anne Gadebusch telefonisch unter 02241 311041 erhalten.` **Stand:** kein Datum und kein Betrag; die Seite nennt als Mengengerüst `mehr als 40.000 Tonnen Metallabfälle`, die jährlich der `Metallhandel Metze e.K.` zugeführt werden. **ANKAUF:** kein bezifferter Ankaufpreis je Sorte; die Preisbildung ist an den Börsenkurs gekoppelt und nur telefonisch zu erfahren. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** kein Tarif- oder Entgeltverzeichnis. Quelle(n): https://metallhandel-metze.de/ ; https://metallhandel-metze.de/index.html (Abruf 05.12.2026).]
