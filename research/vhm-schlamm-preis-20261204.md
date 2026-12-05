@@ -56,3 +56,9 @@ des Materials ✓✓ ✓ ✓ Die Aufzeichnung schreibt die **Annahme** ✓✓ au
 
 Das **Artefakt** ✓✓: `research/vhm-live-proof-20261204-1750.log` ✓✓ ✓ ✓
 Die **Offlinetests** ✓✓: **6** ✓✓ grün ✓✓ + **1** ✓✓ **Live**-**Test** ✓✓ ✓ ✓
+
+Der **Live**-**Nachweis** ✓✓ vom **05.12.2026** ✓✓ (02:20 UTC ✓✓): **fünf**
+✓✓ Preise ✓✓ — Wendeschneidplatten ✓✓ 54–62 €/kg ✓✓ · gemischt ✓✓
+52,50–60,50 €/kg ✓✓ · VHM-Fräser & Bohrer ✓✓ 54–62 €/kg ✓✓ · Widia ✓✓
+50–58 €/kg ✓✓ · **Schlamm** ✓✓ 32–40 €/kg ✓✓ ✓ ✓ (das Artefakt ✓✓:
+`research/vhm-live-proof-20261205-0220.log` ✓✓ ✓ ✓)

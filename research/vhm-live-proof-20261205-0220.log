@@ -1,0 +1,33 @@
+warning: schrott-mcp-ingestion@0.1.0: seed codegen ok (dossiers -> $OUT_DIR/seed_traders)
+warning: duplicated attribute
+   --> crates/ingestion/src/traders/handlers/sperling.rs:506:5
+    |
+506 |     #[test]
+    |     ^^^^^^^
+    |
+    = note: `#[warn(duplicate_macro_attributes)]` on by default
+
+warning: function `keep_strict` is never used
+   --> crates/ingestion/src/seed_traders.rs:321:4
+    |
+321 | fn keep_strict(seed: &str, stored: &str, fallback: &str) -> String {
+    |    ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `complete_live_table_preserves_grades_units_and_date` is never used
+   --> crates/ingestion/src/traders/handlers/hofmann_rastatt.rs:830:8
+    |
+830 |     fn complete_live_table_preserves_grades_units_and_date() {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `schrott-mcp-ingestion` (lib test) generated 3 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs (target/debug/build/schrott-mcp-ingestion/701d7c6c7a2e8af9/out/schrott_mcp_ingestion-701d7c6c7a2e8af9)
+
+running 1 test
+Livehandler: HandlerOutcome { prices: [ScrapedPrice { material: "hartmetall", variant: "Wendeschneidplatten", price: 62.0, currency: "EUR", unit: "EUR/kg", price_kind: "range", price_min: Some(54.0), price_max: Some(62.0), confidence: Some(0.5), label: "Wendeschneidplatten" }, ScrapedPrice { material: "hartmetall", variant: "gemischt", price: 60.5, currency: "EUR", unit: "EUR/kg", price_kind: "range", price_min: Some(52.5), price_max: Some(60.5), confidence: Some(0.5), label: "Hartmetall gemischt" }, ScrapedPrice { material: "hartmetall", variant: "VHM-Fräser & Bohrer", price: 62.0, currency: "EUR", unit: "EUR/kg", price_kind: "range", price_min: Some(54.0), price_max: Some(62.0), confidence: Some(0.5), label: "VHM-Fräser & VHM-Bohrer" }, ScrapedPrice { material: "hartmetall", variant: "Widia", price: 58.0, currency: "EUR", unit: "EUR/kg", price_kind: "range", price_min: Some(50.0), price_max: Some(58.0), confidence: Some(0.5), label: "Widia" }, ScrapedPrice { material: "hartmetall", variant: "Schlamm", price: 40.0, currency: "EUR", unit: "EUR/kg", price_kind: "range", price_min: Some(32.0), price_max: Some(40.0), confidence: Some(0.5), label: "Hartmetallschlamm" }], skip_price_acceptances: false, acceptances: [], trader_info: TraderInfo { street: "Grünenplatzstraße 1a", postcode: "42899", city: "Remscheid", phone: "017670524959", email: "info@vhm-hartmetall.de" }, website_alive: true, skipped_labels: [], fetch_url: "https://www.vhm-hartmetall.de/vhm-preise-aktuell.php", status_code: 200, byte_len: 1106, published_at: Some("2026-12-04") }
+test traders::handlers::vhm_hartmetall::tests::live_handler_uses_api_prices_and_source_date ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 768 filtered out; finished in 0.06s
+
