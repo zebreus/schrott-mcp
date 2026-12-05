@@ -52,3 +52,7 @@ Die offiziellen Altfeld-Seiten führen am Standort Mühlenstraße 38, 58285 Geve
 
 - Schrott, mögl. Verbund Altfeld KG Ennepetal (Seed) (GS)
 - Adresse: Gevelsberg
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste gefunden.** Die Sitemap der Betreiberseite (https://altfeld.de/sitemap_index.xml) umfasst 13 Inhaltsseiten; alle wurden am 05.12.2026 einzeln gelesen (Start, Produktion, Logistik, Konzeptlösungen, Entsorgung und Containerdienst, Über uns, Nachhaltigkeit, Karriere, Kontakt, Impressum, Datenschutz, Cookie-Richtlinie, Barrierefreiheitserklärung). Im gerenderten Text und im Roh-HTML steht kein Eurozeichen, kein Betrag je Sorte und kein Preisbegriff; der Containerdienst nennt nur die Größen 3 m³, 5 bis 7 m³ und 10 bis 20 m³ ohne Preis. **ANKAUF:** kein Ankaufspreis und keine Sortenpreisliste. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** keine Gebührentabelle, keine EUR-Angabe. Quelle(n): https://altfeld.de/sitemap_index.xml ; https://altfeld.de/produktion/ ; https://altfeld.de/entsorgung-containerdienst/ ; https://altfeld.de/kontakt/ ; https://altfeld.de/impressum/ (Abruf 05.12.2026).]

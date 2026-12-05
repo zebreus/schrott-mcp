@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 - Schrott/Entrümpelung/Demontage — zahlt "kleinen Betrag" + Ankauf (NEU)
 - Adresse: Edingen-Neckarhausen 68535, Robert-Koch-Str. 21
 - Adressbeleg: https://schrottabholung24.com, https://schrottabholung24.com/impressum
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste.** Die Betreiber-Website wurde am 05.12.2026 vollständig live gelesen; sie besteht aus der Startseite, der Leistungsseite `Entrümpelungen`, `Impressum` und `Datenschutz` und führt **keine** Preis-, Kurs- oder Gebührenangabe. Das `Impressum` nennt wie im Dossier `Fatih Yaman`, `Robert-Koch Str. 21`, `68535 Edingen-Neckarhausen`, `0176 21915922` und `schrott-abholung24@hotmail.com`, aber **keine** Preise, keine Materialsorten und keine Staffeln. **ANKAUF:** kein Betrag und keine Sorte beziffert, der Seed-Vermerk zum `kleinen Betrag` bleibt damit unbelegt. **VERKAUF:** kein Verkaufssortiment. **GEBÜHREN:** keine Gebühren- oder Pauschalentabelle; eine Preisrechnerfunktion oder ein Angebotsformular mit Preisfeld existiert auf der Seite nicht. Quelle(n): https://schrottabholung24.com/ ; https://schrottabholung24.com/entruempelungen ; https://schrottabholung24.com/impressum (Abruf 05.12.2026).]

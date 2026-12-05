@@ -38,3 +38,7 @@ Ankauf: keine veröffentlichte Schrott-Ankaufsliste oder private Anlieferung bes
 
 - Schrott, Ankauf fraglich (GS)
 - Adresse: Köln
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste gefunden.** Der vollständige Website-Crawl von https://www.metalpartner.de/ am 05.12.2026 erfasste alle mit HTML 200 erreichbaren Seiten (Start, Trading, General Trading Programme, Contact us, Imprint, Privacy Policy, Sitemap, About us nebst Zertifikaten) sowie die Zertifikats-PDFs; kein Eurozeichen, kein Betrag je Legierung und keine Preisliste. Das bereits am 19.10.2026 zitierte Angebot bleibt in der Form bestehen: individuelle Angebote auf Anfrage, kein öffentlicher Tarif. **ANKAUF:** kein Schrottankauf und keine Ankaufspreisliste belegt. **VERKAUF:** kein öffentlicher Materialpreis, nur Angebot auf Anfrage. **GEBÜHREN:** keine Liste. Quelle(n): https://www.metalpartner.de/ ; https://www.metalpartner.de/trading/general-trading-pragramme/ ; https://www.metalpartner.de/imprint/ (Abruf 05.12.2026).]

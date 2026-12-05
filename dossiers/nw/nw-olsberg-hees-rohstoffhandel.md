@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Rohstoffhandel, Annahme, Container (Knickhütte 1, Bigge)
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste gefunden.** Der vollständige Website-Crawl von https://www.hees.me/ am 05.12.2026 erfasste alle mit HTML 200 erreichbaren Seiten (Start, Rohstoffhandel, Abfallentsorgung, Containerdienst, Rollcontainer, Absetzcontainer, Abrollcontainer, Deckelcontainer, Sondercontainer, Kontakt, Impressum, Datenschutz); im Text steht kein Eurozeichen, kein Betrag und kein Preisbegriff, die Annahmestellen nennen nur Sorten (Kupfer, Messing, Schrott) und Containergrößen von 240 l bis 36 m³. **ANKAUF:** kein Ankaufspreis und keine Sortenpreisliste. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** keine Tarif- oder Entgeltliste. Quelle(n): https://www.hees.me/ ; https://www.hees.me/rohstoffhandel.html ; https://www.hees.me/abfallentsorgung.html ; https://www.hees.me/containerdienst.html ; https://www.hees.me/impressum.html (Abruf 05.12.2026).]

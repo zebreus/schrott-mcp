@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - [Recherche 01.10.2026: Adresse Uffenheimer Str. 33, 90439 Nürnberg, Tel. 0911 6696140 (Mobil 0173 3802548), Ochwat.Gino@gmx.de via Betreiber (Impressum); Schrottabholung/Container/Demontage belegt; Quellen: http://xn--schrott-nrnberg-7vb.de/impressum.html]
 - Feedback 2846 (Adresse/Telefon/E-Mail fehlten) berechtigt.
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Ankaufspreisliste: nicht vorhanden.** Die Betreiberseite schrott-nürnberg.de wurde über ihre Sitemap vollständig gelesen (index.html, containerdienst.html, demontage.html, kontakt.html, impressum.html, imsitemap.html); sie nennt weder einen Betrag noch einen Kurs, weder eine Preisliste noch einen Preisrechner. Auf der Containerdienst-Seite steht allein die Abrechnungsbasis: `Der Schrott wird von uns pro Tonne verrechnet` und `Metalle werden vor Ort gewogen und pro Kilo abgerechnet`. ANKAUF: kein Kurs und keine Sorte mit Betrag; VERKAUF: keine Preisliste; GEBÜHREN: keine Tarife für die Container von 1 m³ bis 18 m³, keine Miete und kein Abholentgelt genannt. Quelle(n): http://schrott-nürnberg.de/sitemap.xml ; http://schrott-nürnberg.de/index.html ; http://schrott-nürnberg.de/containerdienst.html ; http://schrott-nürnberg.de/demontage.html ; http://schrott-nürnberg.de/impressum.html (Abruf 05.12.2026).]

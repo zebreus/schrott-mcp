@@ -47,3 +47,7 @@ nur über http erreichbar ist und über https ausfällt.
 ### Recherche 04.10.2026 (Audit-Feedback #4523)
 
 - [Recherche 04.10.2026: Werbliche Formulierung „Sofort-Bargeld“ aus der description entfernt; Ankaufssortiment bleibt unverändert. Quelle(n): Audit-Feedback #4523; http://www.goldankauf-orta.de/]
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Ankaufspreisliste: nicht vorhanden.** Die Domain goldankauf-orta.de liefert ihre Seiten über die Sitemap von ankaufgold.eu (dort index.html, kontakt.html, impressum.html); Kontaktangaben (Aliye Orta, Römerstrasse 44, 63785 Obernburg am Main, Tel. 06022-710509, E-Mail goldankauf@t-online.de) und Sortiment passen zum Eintrag. Gelesen wurden index.html, kontakt.html und impressum.html: genannt werden nur die Ankaufsorten Gold, Goldbarren, Münzen, Schmuck, Bruchgold, Zahngold, Uhren, Platin, Silber, Silberbarren und Silberbestecke, der Ausschluss der Silberauflagen 80 bis 120 und die Werbeaussage `Sofort Bargeld`; ein Eurobetrag, ein Grammpreis und ein Feinmetallkurs fehlen. ANKAUF: kein Kurs; VERKAUF: keine Preisliste; GEBÜHREN: keine Tarife. Quelle(n): http://www.goldankauf-orta.de/sitemap.xml ; http://www.ankaufgold.eu/index.html ; http://www.ankaufgold.eu/kontakt.html ; http://www.ankaufgold.eu/impressum.html (Abruf 05.12.2026).]

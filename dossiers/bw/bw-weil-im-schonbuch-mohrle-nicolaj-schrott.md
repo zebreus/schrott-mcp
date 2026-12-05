@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Schrott
 - Größe: klein
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste.** Die Betreiber-Website wurde am 05.12.2026 vollständig live gelesen: Startseite, `Dienstleistungen`, `Recycling`, `Metalle / Schrottentsorgung`, `Transport & Logistik`, `Kranarbeiten`, `Abbrucharbeiten`, `Demontage`, `Arbeitsbeispiele`, `Einsatzgebiet`, `Über uns`, `Kontakt` und `Impressum`. **ANKAUF:** der Betrieb wirbt mit `Kostenloses Angebot einholen` und nennt auf `Über uns` ausdrücklich, man solle `ein Kostenangebot von verschiedenen Dienstleistern anfordern` und `Hier lohnt sich ein Preis-Leistungs-Vergleich immer`; die verarbeiteten Sorten (NE-Metalle, Sondermetalle, Edelmetalle, Platinen, Prozessoren, Arbeitsspeicher) stehen **ohne jeden Betrag**. Ein Zahlenkurs, eine Staffel und ein Preisrechner fehlen. **VERKAUF:** kein Verkaufssortiment und keine Abverkaufspreise. **GEBÜHREN:** keine Gebühren- oder Pauschalentabelle; die Entsorgungsleistung wird ausschließlich als Angebot erstellt. Quelle(n): https://moerei-recycling.de/ ; https://moerei-recycling.de/metalle-schrottentsorgung/ ; https://moerei-recycling.de/ueber-uns/ ; https://moerei-recycling.de/recycling/ (Abruf 05.12.2026).]

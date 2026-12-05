@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Schrott (GS)
 - Adresse: Werl
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste gefunden.** Der vollständige Website-Crawl von https://www.brelo.de/ am 05.12.2026 erfasste alle mit HTML 200 erreichbaren Seiten (Start, Impressum, Kontakt, Das Unternehmen, Schrott- und Metallverwertung, Abfallrecycling, Containerdienst, Zertifikat und Annahmekatalog, Galerie, Datenschutzerklärung) sowie 2 PDF-Downloads (Schmuckzertifikat 2026, Efb-Zertifikat ZZLT003001134008); weder im Text noch im Roh-HTML steht ein Eurozeichen, ein Betrag je Sorte oder ein Preisbegriff. **ANKAUF:** kein Ankaufspreis und keine Sortenpreisliste. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** keine Tarif- oder Entgeltliste. Quelle(n): https://www.brelo.de/schrott-und-metallverwertung/ ; https://www.brelo.de/zertifikat-und-annahmekatalog/ ; https://www.brelo.de/containerdienst/ ; https://www.brelo.de/impressum/ (Abruf 05.12.2026).]

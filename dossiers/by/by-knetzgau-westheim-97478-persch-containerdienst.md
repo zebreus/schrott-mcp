@@ -42,3 +42,7 @@ Betreiber-Impressum und Ansprechpartnerseite führen **PERSCH Entsorgung, Verwer
 
 - Betreiber-Seite: https://persch-container.de (Impressum HRA 5318, AG Bamberg). Zweitbeleg: Northdata HRA 5318.
 - Einordnung: Containerdienst/Entsorgung, kein Metall-Barankauf belegt → Klärfall Ankauf; Frontmatter nur bei Doppelbeleg-Adresse füllen, hier vorerst leer.
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Ankaufspreisliste: nicht vorhanden.** Die Betreiberseite persch-container.de wurde über einen Link-Crawl gelesen (Start, entsorgung-verwertung, ansprechpartner, standort, kontakt, karriere, miettoiletten, bildnachweise, impressum, datenschutzhinweise). Die Seite Entsorgung und Verwertung nennt das Leistungsspektrum der Anlage, aber keine Kurse, keine Gebührenordnung und keinen Preisrechner; die Weiterleitungen zu REMONDIS, zur Container-Anfrage und ins Kundenportal führen zu keiner öffentlichen Preisliste. ANKAUF: kein Metall-Barankauf und keine Preise belegt; VERKAUF: keine Preisliste; GEBÜHREN: keine Tarife veröffentlicht. Quelle(n): https://www.persch-container.de/ ; https://www.persch-container.de/entsorgung-verwertung/ ; https://www.persch-container.de/kontakt/ ; https://www.persch-container.de/impressum/ (Abruf 05.12.2026).]

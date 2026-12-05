@@ -76,3 +76,7 @@ Objekt zur Nummer 29. Preise werden nur telefonisch genannt, eine Abholung ist n
   https://api.openstreetmap.org/api/0.6/map.json?bbox=6.1300,51.7800,6.1800,51.8300 ;
   https://pietsch-rohstoffe.de/impressum/ ; https://www.northdata.de/Pietsch%20-%20Rohstoffe%20GmbH,%20Kleve/HRB%201861
   (Abruf 04.11.2026).]
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste gefunden.** Der vollständige Website-Crawl von https://pietsch-rohstoffe.de/ am 05.12.2026 erfasste alle mit HTML 200 erreichbaren Seiten (Wertstoffhof mit Schrott- und Metallhandel, Altpapier, Schotter Sand und Kies, Rindenmulch, alle Entsorgungsarten, Containerdienst an drei Standorten, Über uns, Zertifizierung, Kontakt, AGB, Impressum, Datenschutz); kein Betrag je Sorte, keine Preisspalte, kein Eurozeichen. Die Seite Schrott- und Metallhandel nennt die Annahmesorten Kupfer, Aluminium, Blei, Zink, Eisen, Edelstahl und Messing sowie alte Kupferkabel und schreibt zur Vergütung: `Da die Preise für Altmetall zum Teil stark schwanken können, zahlen wir Ihnen den jeweils aktuellen Tagespreis. Sie können sich gerne telefonisch bei uns nach den aktuellen Kilopreisen erkundigen.` **ANKAUF:** Tagespreis je Kilopreis, nur telefonisch, keine Preisliste und kein Stand ausgewiesen. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** keine Tarif- oder Entgeltliste. Quelle(n): https://pietsch-rohstoffe.de/wertstoffhof/schrott-und-metallhandel/ ; https://pietsch-rohstoffe.de/wertstoffhof/ ; https://pietsch-rohstoffe.de/agb/ ; https://pietsch-rohstoffe.de/impressum/ (Abruf 05.12.2026).]

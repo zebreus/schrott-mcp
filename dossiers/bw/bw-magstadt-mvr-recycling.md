@@ -51,3 +51,7 @@ fehlen.
 
 - Schrott/Metall/Kabel, Container
 - Größe: klein
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste; der Vermerk vom 28.10.2026 bleibt unberührt und ist erneut bestätigt.** Die Betreiber-Website wurde am 05.12.2026 erneut vollständig live gelesen: Startseite, `Metallankauf`, `Über uns`, `Impressum` und `Datenschutzerklärung`. Die Seite `Metallankauf` nennt die angenommenen Sorten (V2A-Schrott, Edelstahl, Kupferabfälle blank, alt, Späne, leicht und Millberry, Kupferkabel mindestens 60 Prozent, Messing in Armaturen, Abfällen und Spänen) und hält fest: `In einem Gespräch beraten wir Sie gerne bei Ihrem Metallverkauf`; ein **Zahlenkurs** wird nicht veröffentlicht, ebenso wenig eine Einheit oder eine Staffel. **ANKAUF:** kein Betrag, keine Einheit, keine Staffel und kein Preisrechner. **VERKAUF:** kein Materialverkauf und keine Preisliste. **GEBÜHREN:** keine Abhol- oder Entsorgungstarife; die Abholung ist als Leistung ohne Preisangabe genannt. Quelle(n): https://mvr-recycling.de/metallankauf/ ; https://mvr-recycling.de/ ; https://mvr-recycling.de/impressum/ (Abruf 05.12.2026).]

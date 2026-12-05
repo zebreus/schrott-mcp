@@ -41,3 +41,7 @@ Der Betreiberauftritt belegt einen Industrie- und Hafenbetrieb mit Schrottaufber
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Schrottaufbereitung, Hafen (Uferstr. 39)
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Preisliste gefunden.** Der vollständige Website-Crawl von http://mandel-recycling.com/ am 05.12.2026 erfasste alle 6 Seiten (Start, Leistung, Kontakt, Impressum, Mail, Index), alle HTTP 200; im Text steht kein Eurozeichen, kein Betrag und kein Preisbegriff. Die Leistungsseite nennt Schrottaufbereitung, Rohstoffhandel, Containerdienst, zwei Fahrzeugwaagen, Radioaktivitätskontrolle, rund 30.000 m² Lagerfläche und Container von 7 bis 30 m³, aber keine Vergütungs- oder Tarifsätze. **ANKAUF:** kein Ankaufspreis und keine Sortenpreisliste, Konditionen auf Anfrage. **VERKAUF:** keine Verkaufspreisliste. **GEBÜHREN:** Containergrößen sind keine Tarife, eine Gebührenliste existiert nicht. Quelle(n): http://mandel-recycling.com/ ; http://mandel-recycling.com/leistung.htm ; http://mandel-recycling.com/kontakt.htm ; http://mandel-recycling.com/impressum.htm (Abruf 05.12.2026).]
