@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "cf555b60186a33c32d8594cd0c38049140710245",
+  "release_tree": "2164071d2ba396def24095d43ae9e1479eeca140",
+  "rehearsal_manifest_sha256": "e03bf51095b758c4754b5eed9980e5d15fa4507d175aa18f02fdd677aad9d0ca",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "by-gunzburg-neumuller-metallhandel"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-cf555b60. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "by-gunzburg-neumuller-metallhandel",
+      "values": {
+        "name": "Neumüller GmbH",
+        "city": "Günzburg",
+        "street": "Ortsstraße 19",
+        "postcode": "89312",
+        "phone": "08221 9648036",
+        "email": "info@neumueller-gmbh.eu",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "http://www.neumueller-gmbh.eu",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "11e608ab5ff60c9ed1717f47f035fa322b519f9546ec802ca3ac1999aa950cbc",
+      "seed_hash": "813b48a6aeeca88e",
+      "geo": [
+        48.456,
+        10.277
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
