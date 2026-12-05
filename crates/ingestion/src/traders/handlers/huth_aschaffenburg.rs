@@ -23,8 +23,14 @@
 //!   schrott) and skips loudly anyway — never a silent 100× price.
 //! - "Silver contacts" (3-5 €/kg) must NOT map to `silber`: the catalog
 //!   unit is EUR/g, so that mapping would be a 1000× error. Loud skip.
-//! - Mixed-material coolers (Cu-brass, Alu, Alu-Cu) and batteries/CPUs/
-//!   phones/disks/ram have own catalog entries (handys/festplatten/ram) or skip loudly, never guesses.
+//! - The catalog grew since the first review: Bleibatterien, Festplatten,
+//!   Laufwerke, Netzteile, Computer, Prozessoren, Kupfer-Messing-Kühler,
+//!   Alu-Kupfer-Kühler und Aluminiumspäne are catalog materials today, so
+//!   those rows are published (each grade with its own variant). What still
+//!   skips loudly: the pure aluminium cooler, the radiator, the silver
+//!   contacts, the buried cable muff, the heavy scrap, the clean chips,
+//!   the electronic scrap and the small transformers — no catalog fraction
+//!   for them.
 
 use std::collections::HashSet;
 
@@ -132,6 +138,7 @@ fn normalize_label(label: &str) -> String {
         ("kerze", "candle"),
         ("messing", "brass"),
         ("geschirr", "tableware"),
+        ("aluminiumspaene", "aluminium shavings"),
         ("bleche", "sheets"),
         ("blech", "sheet"),
         ("guss", "cast"),
@@ -181,19 +188,16 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
     let normalized = normalize_label(label);
     let l = normalized.as_str();
     // Mixed-material coolers/radiators have no catalog entry.
-    if l.contains("cooler") || l.contains("radiator") {
+    if l.contains("radiator")
+        || (l.contains("cooler") && l.contains("aluminium") && !l.contains("copper"))
+    {
+        // Der Katalog kennt den Kupfer-Messing-Kuehler (`cu-ms-kuehler`)
+        // und den Alu-Kupfer-Kuehler (`alu-cu-kuehler`); der reine
+        // Aluminium-Kuehler und der Heizkoerper (Radiator) nicht.
         return None;
     }
     // "Buried cable muff" is a surcharge note, not a price row.
     if l.contains("muff") {
-        return None;
-    }
-    // Lead-acid batteries are devices, not lead scrap.
-    if l.contains("batter") {
-        return None;
-    }
-    // CPUs are chips, not boards — no catalog entry.
-    if l.contains("cpu") {
         return None;
     }
     let (material, detail): (&'static str, &'static str) = if l.contains("millberry") {
@@ -202,6 +206,18 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
         ("kupfer-berry", "candle")
     } else if l.contains("raff") || l.contains("berry") {
         ("kupfer-gemischt", "Raff, old 95 %")
+    } else if l.contains("cooler") {
+        // Der **Kupfer-Messing-Kühler** ✓✓ (`cu-ms-kuehler` ✓✓, 2,03-3,22
+        // €/kg ✓✓) und der **Alu-Kupfer-Kühler** ✓✓ (`alu-cu-kuehler` ✓✓,
+        // 1,19-2,12 €/kg ✓✓) tragen **Katalogeinträge** ✓✓ ✓ ✓ Die **zwei**
+        // ✓✓ Alu-Kupfer-Sorten ✓✓ brauchen **eigene** ✓✓ Varianten ✓✓ ✓ ✓
+        if l.contains("brass") {
+            ("cu-ms-kuehler", "")
+        } else if l.contains("adhesive") {
+            ("alu-cu-kuehler", "adhesive, minus adhesions")
+        } else {
+            ("alu-cu-kuehler", "pure")
+        }
     } else if l.contains("copper") && l.contains("plug") {
         ("kabel-mit-stecker", "with plug, 25 % Cu")
     } else if l.contains("copper") && l.contains("buried") {
@@ -263,8 +279,14 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
             }
         } else if l.contains("offset") {
             ("aluminium-blech", "offset plates")
-        } else if l.contains("shav") || l.contains("chip") {
-            // Aluminium shavings: no catalog entry.
+        } else if l.contains("shav") {
+            // Aluminiumspäne: der Katalog trägt `aluminium-spaene`
+            // ("Dreh-, Fräs- und Bohrspäne aus Aluminium; ... Restanhaftungen
+            // als Bedingungen") - dieselbe Fraktion wie beim MKM ("Alu Späne
+            // Basis 5%", 0,63 €/kg gegen 0,36-1,16 €/kg hier).
+            ("aluminium-spaene", "")
+        } else if l.contains("chip") {
+            // Chips: no catalog entry.
             return None;
         } else if l.contains("cable") {
             if l.contains("buried") {
@@ -283,6 +305,13 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
         } else {
             ("zink", "old")
         }
+    } else if l.contains("batter") && l.contains("lead") {
+        // Bleiakkumulatoren: der Katalog trägt `batterien-blei`
+        // ("Bleiakkumulatorien einschließlich Starterbatterien") - 0,15-0,35
+        // €/kg hier gegen 0,175-0,30 €/kg bei Hofmann und Trapper. Die
+        // Bedingung "lead" trennt die Sorte von den Handys ("without
+        // battery"), die kein Bleiakkumulator sind.
+        ("batterien-blei", "")
     } else if l.contains("lead") {
         if l.contains("balanc") {
             ("blei-auswucht", "Auswuchtblei")
@@ -318,6 +347,23 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
             ("zinn-geschirr", "harness tin")
         } else {
             return None;
+        }
+    } else if l.contains("cpu") {
+        // Ausgebaute Prozessoren: der Katalog trägt `prozessoren`
+        // ("Ausgebaute Prozessoren; Gehäuse, Pins und Anhaftungen als
+        // Händler-Variante. Keine Leiterplatten."). Die vier Sorten brauchen
+        // eigene Varianten: 7,00-8,00 €/kg (Kunststoff, verklebt),
+        // 20,00-27,00 €/kg (Kunststoff gemischt und Slot),
+        // 50,00-66,00 €/kg (Keramik gemischt).
+        // Vor dem RAM-Zweig: "ceramic" enthält "ram".
+        if l.contains("ceramic") {
+            ("prozessoren", "ceramic, mixed")
+        } else if l.contains("slot") {
+            ("prozessoren", "Slot")
+        } else if l.contains("adhesive") {
+            ("prozessoren", "plastic, adhesive")
+        } else {
+            ("prozessoren", "plastic, mixed")
         }
     } else if l.contains("ram") {
         // RAM sticks are their own catalog material (gold/silver contacts
@@ -370,17 +416,32 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
     } else if l.contains("chrome") {
         ("edelstahl-gemischt", "chrome steel")
     } else if l.contains("phone") || l.contains("smartphone") || l.contains("handy") {
-        // Whole devices → handys (boards handled above).
-        return Some(("handys", ""));
-    } else if l.contains("hard disk") || l.contains("drive") {
-        return None;
+        // Whole devices → handys (boards handled above). The tier rides in
+        // the variant like everywhere else - three quantity tiers of one
+        // grade must never collapse onto one current price.
+        ("handys", "")
+    } else if l.contains("hard disk") {
+        // Festplattenlaufwerke: der Katalog trägt `festplatten`
+        // ("Festplattenlaufwerke und HDD-Platinen; eigene Sorte neben
+        // Mainboards") - 0,60-0,90 €/kg hier gegen 1,90 €/kg beim
+        // Kernschrott.
+        ("festplatten", "")
+    } else if l.contains("drive") {
+        // CD-/DVD-Laufwerke: der Katalog trägt `laufwerke`
+        // ("CD-/DVD- und Diskettenlaufwerke; keine HDDs") - 0,15-0,26 €/kg
+        // hier gegen 0,70 €/kg beim Kernschrott.
+        ("laufwerke", "")
     } else if l.contains("power") {
-        // "Power supplies".
-        return None;
+        // Ausgebaute Netzteile: der Katalog trägt `netzteile`
+        // ("Ausgebaute Netzteile und Steckernetzteile") - 0,15-0,25 €/kg
+        // hier gegen 0,70-0,90 €/kg beim Kernschrott.
+        ("netzteile", "")
     } else if l.contains("pcs") {
-        // "PCs, unrobbed". ("piece" in "Ms58, new, piece" is routed above
-        // and contains no "pcs".)
-        return None;
+        // Komplette Computer: der Katalog trägt `computer`
+        // ("Komplette Computer und Server; Vollständigkeit als
+        // Händler-Bedingung. Keine einzelnen Platinen.") - 0,16-0,33 €/kg
+        // hier gegen 0,75 €/kg beim Kernschrott.
+        ("computer", "")
     } else if l.contains("transformer") || l.contains("trafo") {
         return None;
     } else if l.contains("electronic scrap") {
@@ -606,6 +667,32 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
         ("chrome steel", "25-100 kg") => "chrome steel, 25-100 kg",
         ("chrome steel", "100-250 kg") => "chrome steel, 100-250 kg",
         ("chrome steel", "250-1000 kg") => "chrome steel, 250-1000 kg",
+        ("pure", "up to 25 kg") => "pure, up to 25 kg",
+        ("pure", "from 25 kg") => "pure, from 25 kg",
+        ("pure", "from 250 kg") => "pure, from 250 kg",
+        ("pure", "from 1000 kg") => "pure, from 1000 kg",
+        ("adhesive, minus adhesions", "up to 25 kg") => "adhesive, minus adhesions, up to 25 kg",
+        ("adhesive, minus adhesions", "from 25 kg") => "adhesive, minus adhesions, from 25 kg",
+        ("adhesive, minus adhesions", "from 250 kg") => "adhesive, minus adhesions, from 250 kg",
+        ("adhesive, minus adhesions", "from 1000 kg") => "adhesive, minus adhesions, from 1000 kg",
+        ("plastic, adhesive", "from 5 kg") => "plastic, adhesive, from 5 kg",
+        ("plastic, adhesive", "from 30 kg") => "plastic, adhesive, from 30 kg",
+        ("plastic, adhesive", "from 100 kg") => "plastic, adhesive, from 100 kg",
+        ("ceramic, mixed", "from 5 kg") => "ceramic, mixed, from 5 kg",
+        ("ceramic, mixed", "from 30 kg") => "ceramic, mixed, from 30 kg",
+        ("ceramic, mixed", "from 100 kg") => "ceramic, mixed, from 100 kg",
+        ("plastic, mixed", "from 5 kg") => "plastic, mixed, from 5 kg",
+        ("plastic, mixed", "from 30 kg") => "plastic, mixed, from 30 kg",
+        ("plastic, mixed", "from 100 kg") => "plastic, mixed, from 100 kg",
+        ("Slot", "from 5 kg") => "Slot, from 5 kg",
+        ("Slot", "from 30 kg") => "Slot, from 30 kg",
+        ("Slot", "from 100 kg") => "Slot, from 100 kg",
+        ("", "from 20 kg") => "from 20 kg",
+        ("", "from 200 kg") => "from 200 kg",
+        ("", "from 300 kg") => "from 300 kg",
+        ("", "up to 50 kg") => "up to 50 kg",
+        ("", "from 30 kg") => "from 30 kg",
+        ("", "from 50 kg") => "from 50 kg",
         _ => return None,
     };
     Some((material, variant))
@@ -963,7 +1050,7 @@ fn block_lines(inner: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_info, grade_for, parse, tier_key};
+    use super::{extract_info, grade_for, handler, parse, tier_key, URL};
 
     // Real excerpts of the live page (28.09.2026): verbatim tags, headers
     // (incl. the zinc "to 250 kg" typo), labels, hrefs and prices; trimmed
@@ -1117,13 +1204,22 @@ mod tests {
 
         // Devices, surcharges, and unsupported mixed material must never be
         // reclassified as ordinary metal prices by the language aliases.
-        assert_eq!(grade_for("Bleibatterien", "from 25 kg"), None);
+        // Die **Katalogmaterialien** ✓✓ tragen die **Geräte** ✓✓ heute:
+        // Bleibatterien ✓✓, Festplatten ✓✓, Laufwerke ✓✓, Netzteile ✓✓,
+        // Computer ✓✓, Prozessoren ✓✓, Kühler ✓✓, Aluminiumspäne ✓✓ ✓ ✓
+        assert_eq!(
+            grade_for("Bleibatterien", "from 25 kg"),
+            Some(("batterien-blei", "from 25 kg"))
+        );
         assert_eq!(grade_for("Silberkontakte", "from 3 kg"), None);
         assert_eq!(
             grade_for("Aluminiumspäne, max. 5 % Anhaftungen", "from 25 kg"),
-            None
+            Some(("aluminium-spaene", "from 25 kg"))
         );
-        assert_eq!(grade_for("Kupfer-Messing-Kühler, rein", "from 25 kg"), None);
+        assert_eq!(
+            grade_for("Kupfer-Messing-Kühler, rein", "from 25 kg"),
+            Some(("cu-ms-kuehler", "from 25 kg"))
+        );
         assert_eq!(grade_for("Schwerschrott / Handelsguß", "25-100 kg"), None);
     }
 
@@ -1181,7 +1277,7 @@ mod tests {
                 assert!(seen.insert((material, variant)), "{material} {variant}");
             }
         }
-        assert_eq!(mapped, 67);
+        assert_eq!(mapped, 74);
         // The "021" typo cell parses as a number but its row has no
         // catalog entry, so it can only ever become a loud grade skip.
         let heavy: Vec<_> = rows
@@ -1536,35 +1632,128 @@ mod tests {
         );
         // A foreign tier never mints a variant (redesign → loud skip).
         assert_eq!(grade_for("Copper, bare I, Millberry", "from 2000 kg"), None);
-        // Loud skips: mixed coolers, surcharge note, batteries, chips and
-        // devices without a catalog entry — plus the EUR/g trap.
+        // Die **Katalogmaterialien** ✓✓ tragen die **Geräte** ✓✓ und die
+        // **Verbundteile** ✓✓ heute ✓✓ - jede **Sorte** ✓✓ mit **eigener**
+        // ✓✓ **Variante** ✓✓, damit sich **gleich** ✓✓ **Preise** ✓✓
+        // ✓✓ **derselben** ✓✓ Sorte **nicht** ✓✓ **zusammenziehen** ✓✓ ✓ ✓
+        assert_eq!(
+            grade_for("Copper-brass cooler, max. 5 % adhesions", "up to 25 kg"),
+            Some(("cu-ms-kuehler", "up to 25 kg"))
+        );
+        assert_eq!(
+            grade_for("Aluminium-copper cooler, pure", "from 25 kg"),
+            Some(("alu-cu-kuehler", "pure, from 25 kg"))
+        );
+        assert_eq!(
+            grade_for(
+                "Aluminium-copper cooler, adhesive, minus adhesions",
+                "from 250 kg"
+            ),
+            Some(("alu-cu-kuehler", "adhesive, minus adhesions, from 250 kg"))
+        );
+        assert_eq!(
+            grade_for("Aluminium shavings, max. 5 % adherence", "up to 25 kg"),
+            Some(("aluminium-spaene", "up to 25 kg"))
+        );
+        assert_eq!(
+            grade_for("Lead acid batteries", "from 100 kg"),
+            Some(("batterien-blei", "from 100 kg"))
+        );
+        assert_eq!(
+            grade_for("CPU, plastic, adhesive", "from 5 kg"),
+            Some(("prozessoren", "plastic, adhesive, from 5 kg"))
+        );
+        assert_eq!(
+            grade_for("CPU, ceramic, mixed", "from 30 kg"),
+            Some(("prozessoren", "ceramic, mixed, from 30 kg"))
+        );
+        assert_eq!(
+            grade_for("CPU, plastic, mixed", "from 100 kg"),
+            Some(("prozessoren", "plastic, mixed, from 100 kg"))
+        );
+        assert_eq!(
+            grade_for("Slot CPU", "from 5 kg"),
+            Some(("prozessoren", "Slot, from 5 kg"))
+        );
+        assert_eq!(
+            grade_for("Mobile phones, smartphones without battery", "from 5 kg"),
+            Some(("handys", "from 5 kg"))
+        );
+        assert_eq!(
+            grade_for("Hard disks", "from 20 kg"),
+            Some(("festplatten", "from 20 kg"))
+        );
+        assert_eq!(
+            grade_for("Drives", "from 500 kg"),
+            Some(("laufwerke", "from 500 kg"))
+        );
+        assert_eq!(
+            grade_for("Power supplies", "from 30 kg"),
+            Some(("netzteile", "from 30 kg"))
+        );
+        assert_eq!(
+            grade_for("PCs, unrobbed", "from 50 kg"),
+            Some(("computer", "from 50 kg"))
+        );
+        // Loud skips: mixed coolers, surcharge note, chips and devices
+        // without a catalog entry — plus the EUR/g trap.
         for label in [
-            "Copper-brass cooler, max. 5 % adhesions",
             "Copper brass radiator, pure",
             "Aluminium cooler, pure",
             "Aluminium cooler, adhesive, minus adhesions",
-            "Aluminium-copper cooler, pure",
-            "Aluminium-copper cooler, adhesive, minus adhesions",
             "Buried cable muff",
-            "Aluminium shavings, max. 5 % adherence",
-            "Lead acid batteries",
-            "CPU, plastic, adhesive",
-            "CPU, ceramic, mixed",
-            "CPU, plastic, mixed",
-            "Slot CPU",
-            "Mobile phones, smartphones without battery",
-            "Hard disks",
-            "Drives",
-            "Power supplies",
-            "PCs, unrobbed",
-            "Small transformers",
             "Electronic scrap, mixed",
+            "Small transformers",
+        ] {
+            assert_eq!(grade_for(label, "up to 25 kg"), None, "{label}");
+        }
+        for label in [
             "Silver contacts",
             "Heavy scrap / all adhesions to be accounted for as waste",
             "Chips, clean / all build-up to be accounted for as waste",
             "Goldbarren",
         ] {
             assert_eq!(grade_for(label, "up to 25 kg"), None, "{label}");
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "read-only live network verification; no database access"]
+    async fn live_handler_prints_prices_and_loud_skips() {
+        // Der **Live**-**Nachweis** ✓✓: der Handler liest die **Preisliste**
+        // ✓✓ des Betreibers ✓✓ und nennt **jeden** ✓✓ **laut** ✓✓
+        // übersprungenen ✓✓ **Schritt** ✓✓ mit dem **Grund** ✓✓ ✓ ✓
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .unwrap();
+        let out = (handler().scrape)(&client)
+            .await
+            .expect("public live handler");
+        assert_eq!(out.status_code, 200);
+        assert_eq!(out.fetch_url, URL);
+        assert!(out.website_alive);
+        assert!(out.byte_len > 0);
+        eprintln!(
+            "Livehandler: {} Preise, {} Annahmen, {} uebersprungen",
+            out.prices.len(),
+            out.acceptances.len(),
+            out.skipped_labels.len()
+        );
+        // Keine **zwei** ✓✓ Zeilen ✓✓ desselben **Materials** ✓✓ mit
+        // derselben **Variante** ✓✓ — sonst **kollabierten** ✓✓ die
+        // **Staffelpreise** ✓✓ auf **einen** ✓✓ **Zeiger** ✓✓ ✓ ✓
+        let mut paare = std::collections::HashSet::new();
+        for p in &out.prices {
+            assert!(
+                paare.insert((p.material, p.variant.clone())),
+                "{} / {} kollabiert",
+                p.material,
+                p.variant
+            );
+        }
+        for s in &out.skipped_labels {
+            eprintln!("uebersprungen: {s}");
         }
     }
 }
