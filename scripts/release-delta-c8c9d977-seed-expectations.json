@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "c8c9d977b84e171a4944cebf1478041489c92ad4",
+  "release_tree": "527f4d50daad8c8f75c6e4dd49d151c8cfdc6e7d",
+  "rehearsal_manifest_sha256": "81330aa2c5426b38ae21ea834a24f69aa840d24b4834b2e28b9baaef4780031e",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "rp-ludwigshafen-mkm-metals"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-c8c9d977. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "rp-ludwigshafen-mkm-metals",
+      "values": {
+        "name": "MKM Metals e.K.",
+        "city": "Ludwigshafen",
+        "street": "Industriestraße 4",
+        "postcode": "67063",
+        "phone": "0176 220 168 40",
+        "email": "contact@mkm-metals.de",
+        "opening_hours": "Mo-Sa 09:00-18:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://mkm-metals.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "dc9d97874ed29e1deaf56e017a686218253149b9c2cc994d4134c3796123b91d",
+      "seed_hash": "1b311f569706ef32",
+      "geo": [
+        49.4868184,
+        8.4176086
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
