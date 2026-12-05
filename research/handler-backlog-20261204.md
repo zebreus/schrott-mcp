@@ -55,3 +55,28 @@
 | `by-regensburg-kernschrott-recycling` ✓✓ | **Zwei** ✓✓ **Nullpreise** ✓✓ im **Current** ✓✓: die **CDs** ✓✓ (0,100 auf 0,000 €/kg ✓✓ am 04.12. 22:34 UTC ✓✓, der **Canary** ✓✓ meldete den **Preissprung** ✓✓) und die **Lüfter** ✓✓ (0,000 €/kg ✓✓ seit 17.10. 17:50 UTC ✓✓) ✓✓ | Ein **0,00**-**Stand** ✓✓ ist **kein Angebot** ✓✓, sondern ein **Nullwert** ✓✓ ✓✓ Der **Handler** ✓✓ ueberspringt die **beiden** ✓✓ Zeilen **laut** ✓✓ (`Preis 0,00, kein Angebot` ✓✓) und schreibt **keinen** ✓✓ Preis ✓✓; die **Annahmen** ✓✓ der beiden Materialien **bleiben** ✓✓ (der Betreiber fuehrt die Positionen ✓✓) ✓✓ Die **Migration 17** ✓✓ zieht **genau** ✓✓ die **beiden** ✓✓ **Zeiger** ✓✓ zurueck ✓✓ (Population **2** ✓✓ von **2** ✓✓ gegen eine **Kopie** ✓✓ der Produktionsdatenbank ✓✓ geprueft ✓✓, **Historie** ✓✓ unveraendert ✓✓) ✓ ✓ |
 
 **Die Reichweite** ✓✓: nach dem **Suchmuster** ✓✓ (`grep` ✓✓ über alle **Handler** ✓✓) haben **43** ✓✓ Handler ✓✓ keine **eigene** ✓✓ Nullpreis-**Wache** ✓✓; **belegt** ✓✓ ist die Fehlerklasse **nur** ✓✓ beim **Kernschrott** ✓✓ ✓✓ Die **gesamte** ✓✓ **Historie** ✓✓ kennt **Nullpreise** ✓✓ nur von **dort** ✓✓ und vom **Goldtrans** ✓✓ (dessen **Zeiger** ✓✓ sind seit der **Migration 14** ✓✓ zurückgezogen ✓✓) ✓✓ Ein **Wächter** ✓✓ im **Store** ✓✓ (für **alle** ✓✓ Schreiber ✓✓) ist **offen** ✓✓; er ist **spekulativ** ✓✓, solange **kein** ✓✓ weiterer **Beleg** ✓✓ vorliegt ✓✓ ✓ ✓
+
+## Der **Audit** ✓✓ vom **05.12.2026** ✓✓, 04:30 UTC ✓✓; die **veralteten** ✓✓ **Zeiger** ✓✓
+
+`scripts/release/find_stale_current_prices.py` ✓✓ fand **sechs** ✓✓ Händler
+✓✓ mit **90** ✓✓ **veralteten** ✓✓ **Preispaaren** ✓✓ ✓ ✓
+
+| Der Händler ✓✓ | Die **Paare** ✓✓ | Die **Bewertung** ✓✓ |
+|---|---|---|
+| `rp-ludwigshafen-mkm-metals` ✓✓ | **47** ✓✓ | **Fehlalarm** ✓✓; der MKM trägt das **Blattdatum** ✓✓ des Preisfax, nicht das **Laufdatum** ✓✓ (der **Verifier** ✓✓ ist **grün** ✓✓: **47** ✓✓ Preise ✓✓, **14** ✓✓ Anfragen ✓✓) ✓ ✓ |
+| `by-aschaffenburg-huth-schrott-metall-huth` ✓✓ | **31** ✓✓ (+**4** ✓✓ falsch klassifizierte ✓✓) ✓✓ | **Behoben** ✓✓ ✓✓ Die **Mengenstaffeln** ✓✓ sind **neu geschrieben** ✓✓ ✓✓ |
+| `bb-lubben-neuendorf-smr` ✓✓ | **6** ✓✓ | **Behoben** ✓✓; die **Kupfersorten** ✓✓ sind **gestrichen** ✓✓ ✓ ✓ |
+| `ni-braunschweig-neuwert-schrott-altmetallhandel` ✓✓ | **3** ✓✓ | **Behoben** ✓✓; **WiCu** ✓✓ ist **weg** ✓✓ ✓ ✓ |
+| `ni-friesoythe-h-henken-friesoythe-auch-cloppenburg-pap` ✓✓ | **2** ✓✓ | **Behoben** ✓✓; das **Messing** ✓✓ ist **eine** ✓✓ Zeile ✓✓ ✓ ✓ |
+| `by-aschaffenburg-63739-metallorum-edelmetallhandels` ✓✓ | **1** ✓✓ | **Behoben** ✓✓; der **Heraeus**-**Barren** ✓✓ ist **weg** ✓✓ ✓ ✓ |
+
+Die **Migration 18** ✓✓ zieht **47** ✓✓ **Zeiger** ✓✓ und **5** ✓✓ **Annahmen**
+✓✓ zurück ✓✓ (Population **47** ✓✓ von **47** ✓✓ und **5** ✓✓ von **5** ✓✓
+gegen eine **Kopie** ✓✓ der Produktionsdatenbank ✓✓ geprüft ✓✓) ✓ ✓
+
+**Offen** ✓✓: der **Huth** ✓✓ überspringt **81** ✓✓ Zeilen ✓✓ **laut**
+✓✓ (Zeilen mit einem **Preisvermerk** ✓✓ wie „additional payment“ ✓✓ und
+Zeilen **ohne** ✓✓ **Zuordnung** ✓✓) ✓✓; das ist eine **eigene** ✓✓
+**Prüfung** ✓✓ ✓✓ Beim **Metallorum** ✓✓ ist die neue Zeile **„250 Gramm
+Silbermünzbarren (Diff.- besteuert)“** ✓✓ (319,79 €/kg ✓✓) ✓✓ **laut**
+✓✓ übersprungen ✓✓; für sie fehlt die **Sortenentscheidung** ✓✓ ✓ ✓
