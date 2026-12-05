@@ -83,6 +83,7 @@ pub mod moroder_scheideanstalt;
 pub mod ms_recycling_frankfurt;
 pub mod msg_metallrecycling_gotha;
 pub mod ne_metalle;
+pub mod neumueller_guntzburg;
 pub mod nes_scheideanstalt;
 pub mod neuwert;
 pub mod nfh_zickura_saterland;
@@ -241,6 +242,7 @@ pub fn all() -> Vec<Handler> {
         ne_metalle::handler(),
         nes_scheideanstalt::handler(),
         nfh_zickura_saterland::handler(),
+        neumueller_guntzburg::handler(),
         neuwert::handler(),
         nordkat::handler(),
         oder_metalle::handler(),
