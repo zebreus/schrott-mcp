@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "release_commit": "ccf689d1a6979c0c8e7604780fe4ca5deb245a83",
+  "release_tree": "f3a0490d75438654961be2b166b5963959ed28eb",
+  "rehearsal_manifest_sha256": "7c0bcde0b127bf5c5055a8f152ed7dec92f268924b9f10d538788781a23d1efd",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "by-aichach-auduna"
+  ],
+  "scope": "exactly the 1 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-ccf689d1. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "by-aichach-auduna",
+      "values": {
+        "name": "AUDUNA",
+        "city": "Aichach",
+        "street": "Oberbernbacher Weg 12",
+        "postcode": "86551",
+        "phone": "08251 9382225",
+        "email": "info@auduna.de",
+        "opening_hours": "Fr. 10:00-15:00, Sa. 10:00-15:00, nach Vereinbarung",
+        "description": "Gold- und Altmetallankauf in Aichach (Gold, Silber, Platin, Palladium, Kupfer, Messing, V2A, Alteisen). ANKAUF: Der Betreiber veröffentlicht eine live über eine eigene JSON-Schnittstelle aktualisierte Auszahlungsliste je Feingehalt, Legierung und Materialgruppe. VERKAUF: kein Verkauf von Metallen belegt. GEBÜHREN: keine Gebührenordnung veröffentlicht; Abholung nur nach telefonischer Vereinbarung.",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://auduna.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "1e85349b3ea822b855699dcdbbdb770e2cf9418c5fe76211d6cc7b928f89b883",
+      "seed_hash": "c44fd6d15cde7008",
+      "geo": [
+        48.4576,
+        11.1341
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
