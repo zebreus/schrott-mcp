@@ -2,7 +2,9 @@
 //! Grades are explicit, prices are read afresh (never embedded). The legacy
 //! ?seite=elektro URL redirects to /elektro. All quotes are EUR/kg.
 //! Class 3 is quarantined: its hazardous-material description contradicts
-//! the validated page-wide exclusion. Explicit material acceptances aggregate
+//! the validated page-wide exclusion. A "0,00 €" quote is a null value, not
+//! an offer: the position stays in the acceptance (the operator lists it),
+//! the price is not published. Explicit material acceptances aggregate
 //! all variant conditions, overriding record()'s implicit blank acceptances.
 
 use scraper::{Html, Selector};
@@ -317,6 +319,20 @@ fn parse(html: &str) -> Result<HandlerOutcome, IngestError> {
                     "request-only grade became numeric: {name}; re-evaluate source"
                 )));
             }
+            // Ein "0,00 €" ist kein Angebot, sondern ein Nullwert: der
+            // Betreiber fuehrt die Position in der Preisliste, zahlt aber
+            // nichts dafuer. Die Position bleibt in der Annahme (der
+            // Betreiber nimmt sie), der Preis wird nicht veroeffentlicht -
+            // sonst stuende ein Nullpreis als Kurs in der Datenbank.
+            if price <= 0.0 {
+                material_conditions
+                    .entry(material)
+                    .or_default()
+                    .push(label.clone());
+                out.skipped_labels
+                    .push(format!("{label} (Preis 0,00 - kein Angebot)"));
+                continue;
+            }
             material_conditions
                 .entry(material)
                 .or_default()
@@ -531,7 +547,7 @@ mod tests {
     }
 
     #[test]
-    fn complete_live_snapshot_preserves_grades_conditions_and_zero() {
+    fn complete_live_snapshot_preserves_grades_conditions_and_null_quotes() {
         let out = parse(LIVE).unwrap();
         assert_eq!(
             out.published_at.as_deref(),
@@ -543,7 +559,7 @@ mod tests {
                 out.acceptances.len(),
                 out.skipped_labels.len()
             ),
-            (37, 18, 1)
+            (35, 18, 3)
         );
         assert!(out.skipped_labels[0].contains("quarantined"));
         assert_eq!(
@@ -587,14 +603,37 @@ mod tests {
                 .count(),
             3
         );
-        assert_eq!(
-            out.prices
+        // Ein "0,00 €" ist kein Angebot: kein Preis, aber die Position
+        // bleibt in der Annahme, weil der Betreiber sie fuehrt.
+        assert!(!out.prices.iter().any(|p| p.material == "luefter"));
+        assert!(!out
+            .prices
+            .iter()
+            .any(|p| p.material == "optische-datentraeger"));
+        assert!(out.prices.iter().all(|p| p.price > 0.0));
+        assert!(out
+            .skipped_labels
+            .iter()
+            .any(|s| s.contains("Lüfter") && s.contains("0,00")));
+        assert!(out
+            .skipped_labels
+            .iter()
+            .any(|s| s.contains("CDs") && s.contains("0,00")));
+        for material in ["luefter", "optische-datentraeger"] {
+            let annahme = out
+                .acceptances
                 .iter()
-                .find(|p| p.material == "luefter")
-                .unwrap()
-                .price,
-            0.0
-        );
+                .find(|a| a.material == material)
+                .unwrap_or_else(|| panic!("die Annahme {material} fehlt"));
+            assert!(annahme.conditions.contains(EXCLUSION));
+        }
+        assert!(out
+            .acceptances
+            .iter()
+            .find(|a| a.material == "optische-datentraeger")
+            .unwrap()
+            .conditions
+            .contains("CDs"));
         assert!(out
             .prices
             .iter()
@@ -653,11 +692,9 @@ mod tests {
                 ("Computer komplett unberaubt", "computer", 0.75),
                 ("Laufwerke", "laufwerke", 0.7),
                 ("Netzteile ohne Kabel", "netzteile", 0.7),
-                ("CDs", "optische-datentraeger", 0.0),
                 ("Panzersicherungen", "panzersicherungen", 0.7),
                 ("Steckernetzteile", "netzteile", 0.1),
                 ("Elektrobauteile", "elektrobauteile", 0.1),
-                ("Lüfter", "luefter", 0.0),
             ]
         );
         assert_eq!(
@@ -799,21 +836,18 @@ mod tests {
                 out.acceptances.len(),
                 out.skipped_labels.len()
             ),
-            (37, 18, 1)
+            (35, 18, 3)
         );
         assert!(out.skipped_labels[0].contains("quarantined"));
         assert!(out.prices.iter().all(|p| p.currency == "EUR"
             && p.unit == "EUR/kg"
             && p.price.is_finite()
-            && p.price >= 0.0));
-        assert_eq!(
-            out.prices
-                .iter()
-                .find(|p| p.material == "luefter")
-                .unwrap()
-                .price,
-            0.0
-        );
+            && p.price > 0.0));
+        assert!(!out.prices.iter().any(|p| p.material == "luefter"));
+        assert!(!out
+            .prices
+            .iter()
+            .any(|p| p.material == "optische-datentraeger"));
         assert_eq!(
             out.acceptances
                 .iter()
@@ -845,7 +879,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             (result.recorded, result.accepted, result.skipped.len()),
-            (37, 18, 1)
+            (35, 18, 3)
         );
         assert!(result.canaries.is_empty());
         let tid = public.find_trader_id(SLUG).unwrap().unwrap();
