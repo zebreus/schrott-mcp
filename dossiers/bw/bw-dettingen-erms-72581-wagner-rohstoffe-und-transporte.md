@@ -40,3 +40,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 - Rohstoffe/Schrott/Papier/Container — seit 1903 (NEU)
 - Adresse: Dettingen/Erms 72581, Vogelsangstr. 2
 - Adressbeleg: https://www.entsorgung-wagner.de
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden; der Betrieb verweist ausdrücklich auf tagesaktuelle telefonische Abfrage.** Die Website wurde am 05.12.2026 vollständig gelesen (Startseite, Home, Unsere Leistungen, Downloads, Impressum, Datenschutz). ANKAUF: die Leistungsseite hält fest `Die Rohstoffpreise entwickeln sich dynamisch und müssen daher tagesaktuell erfragt werden`; die angenommenen Sorten sind benannt (Schrott, verschiedene Metalle, Kupfer- und Alu-Kabel, Eisen-Späne, E-Motoren, Altfahrzeuge, Elektronikschrott, Bauschutt, Holz A IV, A II, Gipsabfälle, Erdaushub, Glas, Kunststoffe, Papier, Beton, Mineralwolle), aber ohne Betrag, ohne Einheit, ohne Stand und ohne Staffel. VERKAUF: kein Verkaufssortiment mit Preisen. GEBÜHREN: die Containergrößen 5 m³, 7 m³ und 10 m³ sind genannt, die Kosten bleiben offen: `Die Kosten für das Stellen und Abholen hängen von mehreren Faktoren ab und müssen somit individuell festgelegt werden`; das Downloadcenter führt nur `EfB-Zertifikat` und `DM-Zertifikat`, keine Preisliste. Quelle(n): https://www.entsorgung-wagner.de/Unsere-Leistungen ; https://www.entsorgung-wagner.de/Downloads ; https://www.entsorgung-wagner.de/Impressum (Abruf 05.12.2026).]

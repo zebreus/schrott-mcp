@@ -43,3 +43,7 @@ Die Betreiberwebsite und das Impressum identifizieren **Heinz Lusch GmbH & Co. K
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Autoverwertung + Schrott/Metall (Bochumer Str. 3)
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufs- und keine Verkaufspreisliste gefunden.** Am 05.12.2026 wurden Startseite, `Leistungen`, `Kontakt`, `Impressum`, `Zertifikate` und `Historie` live gelesen; die naheliegenden Pfade `/preise/` und `/schrottpreise/` liefern HTTP 404 (`Page or file not found`). ANKAUF: `Bei uns wird ihr Schrott & Metall gewogen und entsprechend dem aktuellen Marktpreis abgerechnet.`; kein Betrag je Sorte, keine Einheit und kein Stand. VERKAUF: keine online bepreiste Fahrzeug- oder Teileliste; Fahrzeugankauf, Fahrzeugverkauf, Gebrauchtteile und Containerdienst werden ohne Preise beschrieben. GEBUEHREN: kein Abhol-, Container- oder Entsorgungstarif veroeffentlicht; die Abholung groesserer Schrottmengen wird ab ungefaehr 2 t angeboten, ohne Preis, und die `9m Flachwaage fuer 30t` ist eine Waagenkapazitaet, keine Mindestmenge. Quelle(n): https://www.autoverwertung-lusch.de/ ; https://www.autoverwertung-lusch.de/leistungen/ ; https://www.autoverwertung-lusch.de/impressum-1/ ; https://www.autoverwertung-lusch.de/zertifikate/ (Abruf 05.12.2026).]

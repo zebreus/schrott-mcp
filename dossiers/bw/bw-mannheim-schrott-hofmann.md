@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Altmetall/Schrott, 3 Generationen
 - Größe: mittel
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Betreiberwebsite wurde am 05.12.2026 vollständig gelesen (Startseite, Container & Abholungen, Abbruch und Rückbau, Kontakt, Historie, Impressum, Datenschutz); die einzigen Downloads sind die Efb-Zertifikate 2025 und 2026, keine Preisliste. ANKAUF: die Startseite nennt wörtlich `Die Anlieferungen werden vor Ort begutachtet und je nach Markt- bzw. Börsenpreis vergütet`; ein Betrag je Sorte, eine Einheit, ein Stand und eine Staffel fehlen vollständig, ebenso jede Mindestmenge. VERKAUF: die erzeugten Sekundärrohstoffe für Stahlwerke und Gießereien werden ohne Abverkaufspreise genannt. GEBÜHREN: die Behältergrößen sind beziffert (Absetzmulden von 5 bis 15 m³, Abrollcontainer mit 10 m³ oder 40 m³, Stapelbehälter), Tarife für Miete, Abholung oder Entsorgung werden nicht genannt; das Angebot der Abfallbilanzen ist eine Dienstleistungszusage ohne Preis. Quelle(n): https://schrott-hofmann.de/ ; https://schrott-hofmann.de/container-abholungen/ ; https://schrott-hofmann.de/impressum/ (Abruf 05.12.2026).]

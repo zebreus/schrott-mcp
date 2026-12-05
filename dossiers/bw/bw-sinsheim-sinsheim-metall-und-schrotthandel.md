@@ -41,3 +41,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Schrott
 - Größe: k.A.
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Die Website wurde am 05.12.2026 vollständig gelesen (Startseite, ueber-uns, mission, leistungen, leistungen/entsorgung, leistungen/containerdienst, industriedemontage, zertifikate, kontakt, impressum, cookie-richtlinie-eu, datenschutzerklaerung); ein Download, ein Preisrechner und eine Preisseite existieren nicht. ANKAUF: die Entsorgungsseite nennt `Wir nehmen Elektrogeräte zu fairen tagesaktuellen Preisen an` und `Je nach Geräteart kann die Abgabe der Elektroaltgeräte sogar vergütet werden`; ein Betrag je Gerät oder Geräteart, eine Einheit, ein Stand, eine Staffel und eine Mindestmenge werden nicht veröffentlicht. VERKAUF: kein Verkaufssortiment mit Preisen. GEBÜHREN: für die Abgabe der Elektroaltgeräte gilt `Für die Abgabe entstehen selbstverständlich keine Gebühren`; der Containerdienst verspricht `eine faire und tagesaktuelle Bepreisung für das entsorgte Material`, nennt aber keinen Betrag und keine Gebührentafel. Quelle(n): https://snh-recycling.de/leistungen/entsorgung/ ; https://snh-recycling.de/leistungen/containerdienst/ ; https://snh-recycling.de/impressum/ (Abruf 05.12.2026).]
