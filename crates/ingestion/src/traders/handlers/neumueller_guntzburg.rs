@@ -204,7 +204,11 @@ fn grade_for(name: &str) -> Option<(&'static str, &'static str)> {
         "Kupfer Millberry" => Some(("kupfer-millberry", "")),
         "Kupfergranulat" => Some(("kupfer-granulat", "")),
         "Kupfer Mix" => Some(("kupfer-gemischt", "")),
-        "Kupfer Kerze" => Some(("kupfer-kerze", "")),
+        // Der **Handelsname** ✓✓ „Kerze“ ✓✓ ist im **Haus** ✓✓ belegt ✓✓:
+        // der **MC**-**Schrott** ✓✓ führt ihn unter `kupfer-berry` ✓✓ — dort
+        // trägt die **Variante** ✓✓ den **Handelsnamen** ✓✓, weil ein
+        // **zweiter** ✓✓ **Kerzen**-**Handelsname** ✓✓ danebensteht ✓✓ ✓ ✓
+        "Kupfer Kerze" => Some(("kupfer-berry", "Kerze")),
         "Kupfer Berry" => Some(("kupfer-berry", "")),
         "Leichtes Kupfer" => Some(("kupfer-leicht", "")),
         "Kupfer Wicu" => Some(("kupfer-wicu", "")),
@@ -380,7 +384,7 @@ mod tests {
             ("Kupfer Leitschienen", None),
             ("Kupfergranulat", Some(("kupfer-granulat", ""))),
             ("Kupfer Mix", Some(("kupfer-gemischt", ""))),
-            ("Kupfer Kerze", Some(("kupfer-kerze", ""))),
+            ("Kupfer Kerze", Some(("kupfer-berry", "Kerze"))),
             ("Kupfer Berry", Some(("kupfer-berry", ""))),
             ("Kupfer Nickel", None),
             ("Leichtes Kupfer", Some(("kupfer-leicht", ""))),
@@ -530,6 +534,73 @@ mod tests {
         assert_eq!(info.email, "ankauf@wir-kaufen-metall.de");
         // Fehlende Anker sind ein Fehler, kein Raten.
         assert!(extract_info("<div>kein Impressum</div>").is_err());
+    }
+
+    #[test]
+    fn every_mapped_material_exists_in_the_catalog() {
+        // Ein **Material** ✓✓, das der **Katalog** ✓✓ nicht kennt, fällt
+        // beim **Schreiben** ✓✓ aus dem **Lauf** ✓✓ (der Store lehnt es ab
+        // ✓✓) — der **Preis** ✓✓ geht dann **stillschweigend** ✓✓ verloren
+        // ✓✓. Der **Test** ✓✓ prüft das **vorher** ✓✓ ✓ ✓
+        let dir = std::env::temp_dir().join(format!("neumueller-katalog-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let public = schrott_mcp_store::PublicDb::open(&dir).expect("public db");
+        crate::pipeline::seed_metadata(&public).expect("seed the catalog");
+        let leiste = [
+            "Kupfer Millberry",
+            "Kupfergranulat",
+            "Kupfer Mix",
+            "Kupfer Kerze",
+            "Kupfer Berry",
+            "Leichtes Kupfer",
+            "Kupfer Wicu",
+            "Messing Rotguss",
+            "Messing Rotguss Spähne",
+            "Messing MS 63",
+            "Messing Mix",
+            "Messing MS 58",
+            "Messing Patronenhülsen",
+            "Messing Spähne",
+            "Alu-Kupfer Kühler sauber",
+            "Alu-Kupfer Kühler verdreckt",
+            "Aluminium Profile",
+            "Alu Felgen sauber",
+            "Alu Felgen verschmutzt",
+            "Aluminium Profil lackiert",
+            "Alu Guss sauber",
+            "Aluminium Geschirr",
+            "Aluminium Iso Profil",
+            "Aluminium Spähne",
+            "Kupferkabel ≥ 50% Cu",
+            "Kupferkabel ≥ 38% Cu",
+            "Kupferkabel mit Stecker",
+            "Alukabel",
+            "V2A, Nirosta, Edelstahl",
+            "V4A, Nirosta, Edelstahl",
+            "Altblei / Weichblei",
+            "Auswuchtblei",
+            "Geschoßblei",
+            "Zinn ≥ 99%",
+            "Zinn Geschirr",
+            "Lötzinn",
+            "Zink / Titanzink",
+            "Nickel",
+            "Elektromotoren / Trafos",
+            "VHM Bohrer",
+            "Widia Wendeschneideplatten",
+            "Wolfram",
+        ];
+        for name in leiste {
+            let (material, _) = grade_for(name).unwrap_or_else(|| panic!("{name}"));
+            assert!(
+                public
+                    .find_material_id(material)
+                    .expect("catalog lookup")
+                    .is_some(),
+                "{material} (aus {name}) steht nicht im Katalog"
+            );
+        }
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[tokio::test]
