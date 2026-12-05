@@ -309,7 +309,13 @@ fn grade_for(label: &str, tier: &'static str) -> Option<(&'static str, &'static 
             // The catalog explicitly excludes solder alloys from pure tin.
             ("loetzinn", "solder")
         } else if l.contains("harness") {
-            ("zinn", "harness tin")
+            // "Harness tin" ist die neue Schreibweise des Betreibers fuer
+            // "Geschirrzinn" (05.12.2026): dieselbe Sorte, dieselben vier
+            // Staffeln, dieselbe Preislinie (7,10 auf 7,46 EUR/kg). Der
+            // Katalog trennt Tinngeschirr ausdruecklich vom Reinzinn
+            // ("ohne Loet- und Geschirrwaren") - darum gehoert die Sorte
+            // weiterhin zum Material `zinn-geschirr`, nicht zu `zinn`.
+            ("zinn-geschirr", "harness tin")
         } else {
             return None;
         }
@@ -1437,7 +1443,7 @@ mod tests {
         );
         assert_eq!(
             grade_for("Harness tin", "from 100 kg"),
-            Some(("zinn", "harness tin, from 100 kg"))
+            Some(("zinn-geschirr", "harness tin, from 100 kg"))
         );
         assert_eq!(
             grade_for("Printed circuit boards, class 1A", "from 5 kg"),
