@@ -102,10 +102,11 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
     ] {
         let sorten = gruppe_von(gruppe);
         for (name, faktor) in sorten {
-            let Some((material, variante, einheit)) = zuordnung(&name) else {
+            let Some(map) = zuordnung(&name) else {
                 skipped_labels.push(format!("{name} (kein Katalogmaterial)"));
                 continue;
             };
+            let (material, variante, einheit) = (map.material, map.variante, map.ziel);
             let preis = r2(kurs_je_gramm * faktor);
             let key = (material, variante, preis.to_bits());
             if !seen.insert(key) {
@@ -134,20 +135,31 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
     {
         let sorten = gruppe_von("other");
         for (name, faktor) in sorten {
-            let Some((material, variante, einheit)) = zuordnung(&name) else {
+            let Some(map) = zuordnung(&name) else {
                 skipped_labels.push(format!("{name} (kein Katalogmaterial)"));
                 continue;
             };
-            let mut preis = r2(faktor);
-            let mut text = format!("{faktor:.2} EUR");
-            if einheit == "EUR/kg" && material == "mischschrott" {
-                // Die **Eisen**-**Klassen** ✓✓ **unter** ✓✓ einer **Tonne** ✓✓
-                // stehen **je** ✓✓ **Kilogramm** ✓✓ im **Faktor** ✓✓, der
-                // **Katalog** ✓✓ rechnet **Eisen** ✓✓ in **EUR/t** ✓✓: die
-                // **Umrechnung** ✓✓ ist eine **Multiplikation** ✓✓ mit 1000 ✓✓
-                preis = r2(faktor * 1000.0);
-                text = format!("{faktor:.2} EUR/kg = {preis:.2} EUR/t");
-            }
+            let (material, variante, quelle, ziel) =
+                (map.material, map.variante, map.quelle, map.ziel);
+            // Die **Einheit** ✓✓ der **Preisliste** ✓✓ und die **Katalogeinheit**
+            // ✓✓ koennen **verschieden** ✓✓ sein ✓✓: die **Eisen**-**Klassen**
+            // ✓✓ **unter** ✓✓ einer **Tonne** ✓✓ stehen **je** ✓✓ **Kilogramm**
+            // ✓✓ in der **Faktordatei** ✓✓, der **Katalog** ✓✓ rechnet
+            // **Eisen** ✓✓ in **EUR/t** ✓✓ ✓ ✓ Die **Umrechnung** ✓✓ ist eine
+            // **Multiplikation** ✓✓ mit 1000 ✓✓ (keine **Schätzung** ✓✓) ✓ ✓
+            let (preis, text) = if quelle == ziel {
+                (r2(faktor), format!("{faktor:.2} EUR"))
+            } else if quelle == "EUR/kg" && ziel == "EUR/t" {
+                (
+                    r2(faktor * 1000.0),
+                    format!("{faktor:.2} EUR/kg = {:.2} EUR/t", r2(faktor * 1000.0)),
+                )
+            } else {
+                return Err(IngestError::Parse {
+                    url: VALUES_URL.to_owned(),
+                    detail: format!("die Einheit {quelle} laesst sich nicht in {ziel} umrechnen"),
+                });
+            };
             let key = (material, variante, preis.to_bits());
             if !seen.insert(key) {
                 continue;
@@ -157,7 +169,7 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
                 variant: variante.into(),
                 price: preis,
                 currency: "EUR",
-                unit: einheit,
+                unit: ziel,
                 price_kind: "exact",
                 price_min: None,
                 price_max: None,
@@ -347,64 +359,81 @@ fn parse_zahl(js: &str, name: &str) -> Option<f64> {
     rest[..ende].trim().parse().ok()
 }
 
+/// Die **geprüfte** ✓✓ Zuordnung ✓✓ einer **Sorte** ✓✓: das **Material**
+/// ✓✓, die **Variante** ✓✓, die **Einheit** ✓✓ der **Preisliste** ✓✓ (die
+/// **Quelle** ✓✓) und die **Katalogeinheit** ✓✓ (das **Ziel** ✓✓) ✓✓
+#[derive(Debug, PartialEq)]
+struct Zuordnung {
+    material: &'static str,
+    variante: &'static str,
+    quelle: &'static str,
+    ziel: &'static str,
+}
+
 /// Die **geprüften** ✓✓ Sorten ✓✓ → (**Material** ✓✓, **Variante** ✓✓,
-/// **Einheit** ✓✓) ✓✓ Eine **explizite** ✓✓ Tabelle ✓✓ - kein **Fuzzy**
-/// ✓✓: ein **umbenanntes** ✓✓ **Sorten** ✓✓ ist ein **Skip** ✓✓ ✓ ✓
-fn zuordnung(name: &str) -> Option<(&'static str, &'static str, &'static str)> {
-    Some(match name {
+/// **Quelle** ✓✓, **Ziel** ✓✓) ✓✓ Eine **explizite** ✓✓ Tabelle ✓✓ - kein
+/// **Fuzzy** ✓✓: ein **umbenanntes** ✓✓ **Sorten** ✓✓ ist ein **Skip** ✓✓ ✓ ✓
+fn zuordnung(name: &str) -> Option<Zuordnung> {
+    let (material, variante, quelle, ziel) = match name {
         // Die **Edelmetalle** ✓✓: die **Variante** ✓✓ ist der **Feingehalt** ✓✓
-        "Feingold 999" => ("gold", "999", "EUR/g"),
-        "Gold 986 (23,6kt)" => ("gold", "986", "EUR/g"),
-        "Gold 916 (22kt)" => ("gold", "916", "EUR/g"),
-        "Gold 900 (21,6kt)" => ("gold", "900", "EUR/g"),
-        "Gold 875 (21kt)" => ("gold", "875", "EUR/g"),
-        "Gold 750 (18kt)" => ("gold", "750", "EUR/g"),
-        "Gold 585 (14kt)" => ("gold", "585", "EUR/g"),
-        "Gold 500 (12kt)" => ("gold", "500", "EUR/g"),
-        "Gold 416 (10kt)" => ("gold", "416", "EUR/g"),
-        "Gold 375 (9kt)" => ("gold", "375", "EUR/g"),
-        "Gold 333 (8kt)" => ("gold", "333", "EUR/g"),
-        "Feinsilber 999" => ("silber", "999", "EUR/g"),
-        "Silber 925 (Sterling)" => ("silber", "925", "EUR/g"),
-        "Silber 900" => ("silber", "900", "EUR/g"),
-        "Silber 835" => ("silber", "835", "EUR/g"),
-        "Silber 800" => ("silber", "800", "EUR/g"),
-        "Silber 750" => ("silber", "750", "EUR/g"),
-        "Silber 720" => ("silber", "720", "EUR/g"),
-        "Silber 625" => ("silber", "625", "EUR/g"),
-        "Silber 500" => ("silber", "500", "EUR/g"),
-        "Silber 400" => ("silber", "400", "EUR/g"),
-        "Feinplatin 999" => ("platin", "999", "EUR/g"),
-        "Platin 950" => ("platin", "950", "EUR/g"),
-        "Platin 900" => ("platin", "900", "EUR/g"),
-        "Platin 800" => ("platin", "800", "EUR/g"),
-        "Platin 750" => ("platin", "750", "EUR/g"),
-        "Feinpalladium 999" => ("palladium", "999", "EUR/g"),
-        "Palladium 950" => ("palladium", "950", "EUR/g"),
-        "Palladium 900" => ("palladium", "900", "EUR/g"),
-        "Palladium 850" => ("palladium", "850", "EUR/g"),
-        "Palladium 800" => ("palladium", "800", "EUR/g"),
-        "Palladium 585" => ("palladium", "585", "EUR/g"),
-        "Palladium 500" => ("palladium", "500", "EUR/g"),
+        "Feingold 999" => ("gold", "999", "EUR/g", "EUR/g"),
+        "Gold 986 (23,6kt)" => ("gold", "986", "EUR/g", "EUR/g"),
+        "Gold 916 (22kt)" => ("gold", "916", "EUR/g", "EUR/g"),
+        "Gold 900 (21,6kt)" => ("gold", "900", "EUR/g", "EUR/g"),
+        "Gold 875 (21kt)" => ("gold", "875", "EUR/g", "EUR/g"),
+        "Gold 750 (18kt)" => ("gold", "750", "EUR/g", "EUR/g"),
+        "Gold 585 (14kt)" => ("gold", "585", "EUR/g", "EUR/g"),
+        "Gold 500 (12kt)" => ("gold", "500", "EUR/g", "EUR/g"),
+        "Gold 416 (10kt)" => ("gold", "416", "EUR/g", "EUR/g"),
+        "Gold 375 (9kt)" => ("gold", "375", "EUR/g", "EUR/g"),
+        "Gold 333 (8kt)" => ("gold", "333", "EUR/g", "EUR/g"),
+        "Feinsilber 999" => ("silber", "999", "EUR/g", "EUR/g"),
+        "Silber 925 (Sterling)" => ("silber", "925", "EUR/g", "EUR/g"),
+        "Silber 900" => ("silber", "900", "EUR/g", "EUR/g"),
+        "Silber 835" => ("silber", "835", "EUR/g", "EUR/g"),
+        "Silber 800" => ("silber", "800", "EUR/g", "EUR/g"),
+        "Silber 750" => ("silber", "750", "EUR/g", "EUR/g"),
+        "Silber 720" => ("silber", "720", "EUR/g", "EUR/g"),
+        "Silber 625" => ("silber", "625", "EUR/g", "EUR/g"),
+        "Silber 500" => ("silber", "500", "EUR/g", "EUR/g"),
+        "Silber 400" => ("silber", "400", "EUR/g", "EUR/g"),
+        "Feinplatin 999" => ("platin", "999", "EUR/g", "EUR/g"),
+        "Platin 950" => ("platin", "950", "EUR/g", "EUR/g"),
+        "Platin 900" => ("platin", "900", "EUR/g", "EUR/g"),
+        "Platin 800" => ("platin", "800", "EUR/g", "EUR/g"),
+        "Platin 750" => ("platin", "750", "EUR/g", "EUR/g"),
+        "Feinpalladium 999" => ("palladium", "999", "EUR/g", "EUR/g"),
+        "Palladium 950" => ("palladium", "950", "EUR/g", "EUR/g"),
+        "Palladium 900" => ("palladium", "900", "EUR/g", "EUR/g"),
+        "Palladium 850" => ("palladium", "850", "EUR/g", "EUR/g"),
+        "Palladium 800" => ("palladium", "800", "EUR/g", "EUR/g"),
+        "Palladium 585" => ("palladium", "585", "EUR/g", "EUR/g"),
+        "Palladium 500" => ("palladium", "500", "EUR/g", "EUR/g"),
         // Die **Metalle** ✓✓ und das **Eisen** ✓✓ ✓ ✓
         // Der **Kupferdraht** ✓✓ traegt **keine** ✓✓ **Qualitaet** ✓✓ - der
         // **Hausstandard** ✓✓ fuehrt einen **Kupferdraht** ✓✓ **ohne** ✓✓
         // **benannte** ✓✓ **Guete** ✓✓ auf `kupfer-gemischt` ✓✓ (Praezedenz
         // `hofmann_rastatt` ✓✓: `Kupfer Draht` ✓✓) ✓✓ und traegt das **Wort** ✓✓
         // des **Betriebs** ✓✓ in der **Variante** ✓✓ ✓ ✓
-        "Kupferdraht rosafarbig" => ("kupfer-gemischt", "draht rosafarbig", "EUR/kg"),
-        "Kupfer ohne Anhaftungen" => ("kupfer-gemischt", "", "EUR/kg"),
-        "Kupferkabel ohne Anhaftungen" => ("kabel-kupfer", "", "EUR/kg"),
-        "Alteisen >1t" => ("mischschrott", "Alteisen >1t", "EUR/t"),
-        "Alteisen 201-999kg" => ("mischschrott", "Alteisen 201-999kg", "EUR/t"),
-        "Alteisen 0-200kg" => ("mischschrott", "Alteisen 0-200kg", "EUR/t"),
-        "Messing ohne Anhaftungen" => ("messing", "", "EUR/kg"),
-        "Aluminium ab 1mm" => ("aluminium-gemischt", "", "EUR/kg"),
-        "V2A (nicht magnetisch)" => ("edelstahl-v2a", "", "EUR/kg"),
-        "Geschirrzinn" => ("zinn-geschirr", "", "EUR/kg"),
+        "Kupferdraht rosafarbig" => ("kupfer-gemischt", "draht rosafarbig", "EUR/kg", "EUR/kg"),
+        "Kupfer ohne Anhaftungen" => ("kupfer-gemischt", "", "EUR/kg", "EUR/kg"),
+        "Kupferkabel ohne Anhaftungen" => ("kabel-kupfer", "", "EUR/kg", "EUR/kg"),
+        "Alteisen >1t" => ("mischschrott", "Alteisen >1t", "EUR/t", "EUR/t"),
+        "Alteisen 201-999kg" => ("mischschrott", "Alteisen 201-999kg", "EUR/kg", "EUR/t"),
+        "Alteisen 0-200kg" => ("mischschrott", "Alteisen 0-200kg", "EUR/kg", "EUR/t"),
+        "Messing ohne Anhaftungen" => ("messing", "", "EUR/kg", "EUR/kg"),
+        "Aluminium ab 1mm" => ("aluminium-gemischt", "", "EUR/kg", "EUR/kg"),
+        "V2A (nicht magnetisch)" => ("edelstahl-v2a", "", "EUR/kg", "EUR/kg"),
+        "Geschirrzinn" => ("zinn-geschirr", "", "EUR/kg", "EUR/kg"),
         // Keine Katalogfraktion: das versilberte Besteck (die Listen
         // `plated` und `dealer_plated`) und alles, was umbenannt wurde.
         _ => return None,
+    };
+    Some(Zuordnung {
+        material,
+        variante,
+        quelle,
+        ziel,
     })
 }
 
@@ -502,24 +531,56 @@ mod tests {
 
     #[test]
     fn every_grade_maps_to_a_catalog_material_or_skips_loudly() {
-        assert_eq!(zuordnung("Feingold 999"), Some(("gold", "999", "EUR/g")));
+        let map = |name: &str| {
+            let m = zuordnung(name).expect("mapped");
+            (m.material, m.variante, m.quelle, m.ziel)
+        };
+        assert_eq!(map("Feingold 999"), ("gold", "999", "EUR/g", "EUR/g"));
         assert_eq!(
-            zuordnung("Kupferdraht rosafarbig"),
-            Some(("kupfer-gemischt", "draht rosafarbig", "EUR/kg"))
+            map("Kupferdraht rosafarbig"),
+            ("kupfer-gemischt", "draht rosafarbig", "EUR/kg", "EUR/kg")
         );
         assert_eq!(
-            zuordnung("V2A (nicht magnetisch)"),
-            Some(("edelstahl-v2a", "", "EUR/kg"))
+            map("V2A (nicht magnetisch)"),
+            ("edelstahl-v2a", "", "EUR/kg", "EUR/kg")
+        );
+        // Die **Eisen**-**Klassen** ✓✓ **unter** ✓✓ einer **Tonne** ✓✓ stehen
+        // **je** ✓✓ **Kilogramm** ✓✓ in der **Faktordatei** ✓✓ und werden in
+        // die **Katalogeinheit** ✓✓ **EUR/t** ✓✓ **umgerechnet** ✓✓ ✓ ✓
+        assert_eq!(
+            map("Alteisen 201-999kg"),
+            ("mischschrott", "Alteisen 201-999kg", "EUR/kg", "EUR/t")
         );
         assert_eq!(
-            zuordnung("Alteisen 201-999kg"),
-            Some(("mischschrott", "Alteisen 201-999kg", "EUR/t"))
+            map("Alteisen 0-200kg"),
+            ("mischschrott", "Alteisen 0-200kg", "EUR/kg", "EUR/t")
+        );
+        assert_eq!(
+            map("Alteisen >1t"),
+            ("mischschrott", "Alteisen >1t", "EUR/t", "EUR/t")
         );
         // Keine Katalogfraktion: das versilberte Besteck.
         assert_eq!(zuordnung("Versilbertes Besteck (90-350)"), None);
         assert_eq!(zuordnung("Versilbertes Besteck Ms (90-350)"), None);
         // Ein umbenanntes Sorten wird nie geraten.
         assert_eq!(zuordnung("Gold 750"), None);
+    }
+
+    #[test]
+    fn the_iron_classes_convert_into_the_catalog_unit() {
+        // Die **Umrechnung** ✓✓ ist eine **Multiplikation** ✓✓ mit 1000 ✓✓ -
+        // **nicht** ✓✓ eine **Schätzung** ✓✓ und **nicht** ✓✓ der Faktor
+        // **selbst** ✓✓ (der **falsche** ✓✓ Wert wäre **0,08 EUR/t** ✓✓
+        // statt **80,00 EUR/t** ✓✓) ✓ ✓
+        let map = |name: &str| zuordnung(name).expect("mapped");
+        let faktor = 0.08_f64;
+        let m = map("Alteisen 201-999kg");
+        assert_eq!(m.quelle, "EUR/kg");
+        assert_eq!(m.ziel, "EUR/t");
+        assert_eq!(r2(faktor * 1000.0), 80.0);
+        let m = map("Alteisen >1t");
+        assert_eq!(m.quelle, "EUR/t");
+        assert_eq!(m.ziel, "EUR/t");
     }
 
     #[test]
@@ -530,9 +591,10 @@ mod tests {
         crate::pipeline::seed_metadata(&public).expect("seed the catalog");
         for (gruppe, _) in faktoren() {
             for (name, _) in liste(&gruppe) {
-                let Some((material, _, _)) = zuordnung(&name) else {
+                let Some(m) = zuordnung(&name) else {
                     continue;
                 };
+                let material = m.material;
                 assert!(
                     public
                         .find_material_id(material)
