@@ -1,0 +1,1673 @@
+{
+  "version": 1,
+  "release_commit": "ea2fc76be6389b0640b80a76574f04c3e6598163",
+  "release_tree": "4ddbafecfa9217417e076f2d50b67eedbb39bba7",
+  "rehearsal_manifest_sha256": "7ee60c57bfd25588e16e9d6a64788d7b643ba6b52e1b628f70a48955ac2f052b",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "by-aichach-auduna",
+    "hb-rotenburg-oetjen-rohstoffhandel",
+    "he-aarbergen-recyco-tech-metals-recyco-tech",
+    "he-babenhausen-sickenhofen-6483-schaub-munzhandlung",
+    "he-bad-hersfeld-mausgeier-doring",
+    "he-bensheim-64625-zirec-kabelaufbereitung",
+    "he-darmstadt-hilbert-schrotthandel",
+    "he-darmstadt-nord-arb-altmetall-recycling-bamberger",
+    "he-darmstadt-rk-demontage-und-recycling",
+    "he-frankfurt-60316-gold-silber-ankauf-deg",
+    "he-frankfurt-eschersheim-gartner",
+    "he-gieen-klajo-recycling-gieener-containerdienst",
+    "he-haiger-flammersbach-35708-autoverwertung-oerter",
+    "he-huttenberg-35625-volker",
+    "he-kassel-bettenhausen-bachmann-matthias-autoverwertung",
+    "he-kassel-nord-holland-trillhof-handelsges-mbh",
+    "he-lahntal-annecke-schrotthandel-familienbetrieb-se",
+    "he-lahntal-gofelden-anfang-mario-gofeldener-autoverwertung",
+    "he-langenselbold-weber-metallverarbeitung-und-handel-schr",
+    "he-neuhof-gorlich-friedrich-schrott-u-metalle",
+    "he-rodermark-ober-roden-63322-willefuhr-rino",
+    "he-weimar-lahn-heinz-becker-recycling-inh-daniel-muth",
+    "ni-barnstorf-fritsch-recycling",
+    "ni-bergen-reichert-entsorgungsfachbetrieb",
+    "ni-braunschweig-bsh-braunschweiger-schrotthandel",
+    "ni-buxtehude-elli-breiing-schrottgrohandel",
+    "ni-gottingen-hampe-recycling",
+    "ni-hannover-30165-afb-gemeinnutzige-shop-hannover",
+    "ni-hannover-p-u-richter-umweltdienste-rheinland",
+    "ni-hannover-robert-doormann-entsorgungsfachbetrieb",
+    "ni-hildesheim-schrotthandel-salloum",
+    "ni-martfeld-mannott-metallrecycling",
+    "ni-molbergen-msm-metall-schrotthandel",
+    "ni-neulehe-autoverwertung-jan-nee",
+    "ni-nordhorn-gebruder-gerdes-metalle",
+    "ni-osnabruck-adolf-ellermann-rohstoff-recycling",
+    "ni-osnabruck-kme-germany-kupferwerk-metal-procurement",
+    "ni-osnabruck-munz-sohne-seit-1899",
+    "ni-wildeshausen-wildeshauser-rohstoffhandel-und-recyclin",
+    "ni-wilhelmshaven-jade-stahl",
+    "ni-wolfenbuttel-weibel-2-standorte",
+    "nw-bochum-aktas-schrott",
+    "nw-bochum-metallankauf-profi-nrw-schrott-metallank",
+    "nw-bochum-prinz-altmetallabholung-de",
+    "nw-bonn-baumann-logistik",
+    "nw-castrop-rauxel-konig",
+    "nw-coesfeld-haumann-metall",
+    "nw-dinslaken-marcus-droste-rohstoffhandel",
+    "nw-duisburg-dk-recycling-und-roheisen-hargreaves",
+    "nw-duisburg-grillo-werke-ag",
+    "nw-dusseldorf-hartmetallschrott24",
+    "nw-extertal-nahrwold-lehmeier",
+    "nw-gelsenkirchen-cablo-tsr-aurubis-jv",
+    "nw-gelsenkirchen-mitte-schrottabholung-huwald",
+    "nw-gelsenkirchen-tsr-deutschland-ndl-gelsenkirchen",
+    "nw-gutersloh-pannhorst",
+    "nw-hurth-zimmer-schrott-und-metallhandels",
+    "nw-koln-nippes-broicher-pressbetrieb",
+    "nw-lunen-tsr-group-konzernzentrale",
+    "nw-remscheid-friedrich-ernst-wilms",
+    "nw-siegen-srg-schrott-und-recycling"
+  ],
+  "scope": "exactly the 61 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-ea2fc76b. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "by-aichach-auduna",
+      "values": {
+        "name": "AUDUNA",
+        "city": "Aichach",
+        "street": "Oberbernbacher Weg 12",
+        "postcode": "86551",
+        "phone": "08251 9382225",
+        "email": "info@auduna.de",
+        "opening_hours": "Fr. 10:00-15:00, Sa. 10:00-15:00, nach Vereinbarung",
+        "description": "Gold- und Altmetallankauf in Aichach (Gold, Silber, Platin, Palladium, Kupfer, Messing, V2A, Alteisen). ANKAUF: Der Betreiber veröffentlicht eine live über eine eigene JSON-Schnittstelle aktualisierte Auszahlungsliste je Feingehalt, Legierung und Materialgruppe. VERKAUF: kein Verkauf von Metallen belegt. GEBÜHREN: keine Gebührenordnung veröffentlicht; Abholung nur nach telefonischer Vereinbarung.",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://auduna.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "9dc3b4a86f2215b2b887693979d5502fa77ea623eaf8db28d0ff64dfd87e93d4",
+      "seed_hash": "8eab350223ad73ce",
+      "geo": [
+        48.4576,
+        11.1341
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "hb-rotenburg-oetjen-rohstoffhandel",
+      "values": {
+        "name": "REMONDIS Niedersachsen GmbH",
+        "city": "Rotenburg (Wümme)",
+        "street": "Otto-von-Guericke-Str. 4",
+        "postcode": "27356",
+        "phone": "04261 2025",
+        "email": "",
+        "opening_hours": "Mo-Fr 07:00-16:30, Sa 08:00-11:30",
+        "description": "Betriebsstätte Rotenburg der REMONDIS Niedersachsen GmbH (Sitz Schlosserstraße 21, 49757 Werlte) auf dem Gelände der ehemaligen Oetjen Rohstoffhandel GmbH, Otto-von-Guericke-Str. 4, 27356 Rotenburg (Wümme). ANKAUF: Handel mit Eisenschrott, NE-Metallen und Altfahrzeugen zu aktuellen Tagespreisen, keine bezifferten Preise veröffentlicht. VERKAUF: Verkauf neuer und gebrauchter Handelserzeugnisse aus Stahl und Metall, keine Preisliste. GEBÜHREN: keine Tarifordnung, Entsorgungspreise sind laut Landkreis direkt bei der Firma zu erfragen.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.remondis-rotenburg.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "3e3f8979fb251672e4e9eea77993c63bc5837e21089a292f10d4570c6aefd202",
+      "seed_hash": "8ffbd70459b8fe5d",
+      "geo": [
+        53.1150756,
+        9.3841002
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Anlieferung, Abholung und Verwertung inklusive laut Betreiber-Startseite; Rohstoffhandel mit Eisenschrott, NE-Metallen und Altfahrzeugen am Standort Otto-von-Guericke-Str. 4, 27356 Rotenburg (Betreiber-Website remondis-rotenburg.de, Abruf 28.10.2026). Mindestmengen, Waage und Annahmezeiten beim Betreiber erfragen.\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung und Entsorgung inklusive laut Betreiber-Startseite, dazu Abriss- und Abbrucharbeiten am Standort; Preise und etwaige Zuschläge sind nicht veröffentlicht (Betreiber-Website remondis-rotenburg.de, Abruf 28.10.2026).\"}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (EdDE Entsorgergemeinschaft der Deutschen Entsorgungswirtschaft e.V., Von-der-Wettern-Str. 25, 51149 Köln; Zertifikat 0719 (5. Jährliche Überprüfung), Vorgangsnummer ZZEE002003606008; Prüfungsdatum 01.07.2026, Ausstellungsdatum 07.08.2026, gültig bis 31.12.2027; 16 Anlagen; Entsorgungsfachbetrieb REMONDIS Niedersachsen GmbH, Hauptsitz Schlosserstraße 21, 49757 Werlte, HRB 120486 Registergericht Osnabrück; Anlage 8 dem Standort REMONDIS Niedersachsen GmbH Niederlassung Rotenburg, Otto-von-Guericke-Straße 4, 27356 Rotenburg (Wümme) zugeordnet, Tätigkeit Sammeln, Befördern, Kennnummer nach § 28 NachwV C000105500; Anlage 9 gleicher Standort, Tätigkeit Lagern, Kennnummer C5T3000001; Anlage 10 gleicher Standort, Tätigkeit Behandeln, Kennnummer C5T3000001)\", \"AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für den Standort Otto-von-Guericke-Straße 4, 27356 Rotenburg (Wümme) bei Filter „Art des Betriebs“ = Demontagebetrieb (Abfrage 02.11.2026); das Zertifikat nennt in Feld 5.2 die Anlagen 9, 15 und 16 als Anlagen nach § 2 Abs. 2 AltfahrzeugV, im Register erscheint nur die Anlage 16 (Betriebsstätte Zeven, Tannenkamp 6-8, 27404 Zeven)\"]"
+    },
+    {
+      "slug": "he-aarbergen-recyco-tech-metals-recyco-tech",
+      "values": {
+        "name": "Recyco tech Metals (Recyco tech GmbH)",
+        "city": "Aarbergen",
+        "street": "Scheidertalstr. 53",
+        "postcode": "65326",
+        "phone": "06120 9790900",
+        "email": "info@recycotech.com",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://recycotech.com/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "0b6e5ee15c014f74e56cc428c4a18419bc8cac5a2e2ff421ecfd24314583ac38",
+      "seed_hash": "5f2e1d5a65cc65e0",
+      "geo": [
+        50.2418589,
+        8.0736116
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (ZUUM Gesellschaft für techn. Überwachung und Zertifizierung mbH, Ringstraße 26, 36396 Steinau an der Straße; Zertifikat ZUUM-270-0618-67-25-0723, Vorgangsnummer ZZFT013000026011, Prüfungsdatum 03.12.2025, Ausstellungsdatum 20.01.2026, gültig bis 07.02.2027; Standort Recyco tech GmbH, Scheidertalstraße 53, 65326 Aarbergen, HRB 32535 Registergericht Wiesbaden; Anlage 1: zertifizierte Tätigkeiten Handeln (Kennnummer nach § 28 NachwV F18H800085) und Makeln (Kennnummer F18M002777))\"]"
+    },
+    {
+      "slug": "he-babenhausen-sickenhofen-6483-schaub-munzhandlung",
+      "values": {
+        "name": "Schaub Münzhandlung",
+        "city": "Babenhausen-Sickenhofen",
+        "street": "Harpertshäuser Str. 20",
+        "postcode": "64832",
+        "phone": "06073 711445",
+        "email": "gun.schaub@muenzen-goldankauf.biz",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "https://muenzen-goldankauf.biz",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "b61a5bdba9b514504e81f1e1d715ca3ee6d1ca5369f1258a8d9de7a962a98bc1",
+      "seed_hash": "d0f1465dfb9f51be",
+      "geo": [
+        49.9652,
+        8.9513
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-bad-hersfeld-mausgeier-doring",
+      "values": {
+        "name": "Mäusgeier + Döring GmbH & Co. KG",
+        "city": "Bad Hersfeld",
+        "street": "Landecker Str. 15",
+        "postcode": "36251",
+        "phone": "06621 14464",
+        "email": "info@maeusgeier-doering.de",
+        "opening_hours": "Mo–Fr 07:30–16:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://maeusgeier-doering.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "52df57c867c4390d43d003072f3c546587f5a3ee62e6c3db8f2ffae5eacfe790",
+      "seed_hash": "13f1f603c9ac8505",
+      "geo": [
+        50.8693305,
+        9.7186145
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (ESN Entsorgergemeinschaft der Deutschen Stahl- und NE-Metall- Recycling-Wirtschaft e.V., Berliner Allee 57, 40212 Düsseldorf; Zertifikat ESN 98 - 060132(26), Vorgangsnummer ZZEE003000198011, Prüfungsdatum 23.04.2026, Ausstellungsdatum 06.07.2026, gültig bis 30.09.2027; Standort Mäusgeier + Döring GmbH & Co. KG, Landecker Straße 15, 36251 Bad Hersfeld, HRA 102 Registergericht Bad Hersfeld; 3 Anlagen: 1 Sammeln und Befördern (Kennnummer F73T004600, Containerdienst im Werkverkehr), 2 Lagern und Verwerten (Kennnummer F73RD01708, Anlagen 8.12.3.2 und 8.12.1.2), 3 Behandeln und Verwerten (Kennnummer F73RD01708, Anlage 8.11.2.2) sowie zertifizierte Erstbehandlungsanlage nach § 21 ElektroG)\", \"Zertifizierte Erstbehandlungsanlage nach § 21 Abs. 3 ElektroG, EBA-Zertifikatsart SW (Schadstoffentfrachtung und Wertstoffseparierung) (GZQ GmbH; Zertifikatsnummer gem. EfbV ESN-98-060132(26), Vorgangsnummer ZZEE003000198011, Anlage 3 zum Zertifikat gem. EfbV; Begutachtung 16.04.2025, Prüfbericht 23.04.2026, gültig vom 23.04.2026 bis 30.09.2027, nächste Überprüfung 04/2027; Standort Landecker Straße 15, 36251 Bad Hersfeld; Erzeugernummer F73E00460, Entsorgernummer F73RD01708, zuständige Genehmigungsbehörde Regierungspräsidium Kassel; zertifiziert als EBA (SW) für Kategorie 4 Großgeräte einschließlich Photovoltaikmodule, mit Einschränkung keine Behandlung von Photovoltaikmodulen und keine Behandlung von Nachtspeicherheizgeräten)\", \"Bescheinigung nach § 5 LkSG über die Einhaltung der unternehmerischen Sorgfaltspflichten zur Vermeidung von Menschenrechtsverletzungen in Lieferketten (ESN Entsorgergemeinschaft der Deutschen Stahl- und NE-Metall- Recycling-Wirtschaft e.V.; Zertifikatsnummer ESN 98-060132(26), geprüft am 23.04.2026, nächste Prüfung April 2027, ausgestellt ESN Düsseldorf den 6. Juli 2026; Geltung nur in Verbindung mit einem gültigen ESN-Überwachungszertifikat gemäß §§ 56 und 57 KrWG; Mäusgeier + Döring GmbH & Co. KG, Landecker Str. 15, 36251 Bad Hersfeld)\"]"
+    },
+    {
+      "slug": "he-bensheim-64625-zirec-kabelaufbereitung",
+      "values": {
+        "name": "ZIREC Kabelaufbereitungs-GmbH",
+        "city": "Bensheim",
+        "street": "Werner-von-Siemens-Str. 1-5",
+        "postcode": "64625",
+        "phone": "06251 1003-0",
+        "email": "",
+        "opening_hours": "",
+        "description": "Kabelaufbereitung und Recycling von NE-Metallen am Standort Werner-von-Siemens-Straße 1-5, 64625 Bensheim. Die ZIREC Kabelaufbereitungs-GmbH (HRB 21522 AG Darmstadt) ist im amtlichen Fachbetrieberegister mit Tätigkeiten Lagern, Behandeln und Verwerten geführt (Zertifikat ZZEE00300211). Der Betrieb verarbeitet Industriekabel, Händlerkabel, Altkabel und NE-Schrotte; eine öffentliche Kundenzulassung und Ankaufskurse sind nicht belegt.",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://zirec.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "b2e5e579ff8ed223fe9b76e217d93f27277ad0e4ba52a03389418231318c43a6",
+      "seed_hash": "b316b2fbd5230122",
+      "geo": [
+        49.6719092,
+        8.6178873
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (ESN Entsorgergemeinschaft der Deutschen Stahl- und NE-Metall- Recycling-Wirtschaft e.V., Berliner Allee 57, 40212 Düsseldorf; Zertifikatsnummer ESN 98-050129(26), Vorgangsnummer ZZEE003002111010, 4 Anlagen, Prüfungsdatum 21.01.2026, Ausstellungsdatum 16.03.2026, gültig bis zum 30.06.2027; Standort ZIREC Kabelaufbereitungs-GmbH, Werner-von-Siemens-Straße 1-5, 64625 Bensheim, HRB 21522 Registergericht Darmstadt; alle vier Anlagen sind wörtlich dem Standort Werner-von-Siemens-Straße 1-5, 64625 Bensheim zugeordnet: Anlage 1 Sammeln und Befördern (Kennnummer nach § 28 NachwV F02T091519), Anlage 2 Lagern (F02RD00032), Anlage 3 Behandeln (F02RD00032), Anlage 4 Verwerten (F02RD00032); Abfallarten nach Anlagenbogen Feld 4: Anlage 1 120104, 120199, 170203, 170401, 170402, 170403, 170404, 170405, 170406, 170407, 170411, 191204; Anlage 2 und Anlage 3 zusätzlich 160215*, 160216, 170410*; Anlage 4 120104, 120199, 170203, 170401, 170402, 170407, 170410*, 170411, 191204)\", \"ISO 9001:2015 Qualitätsmanagement für die Kabelaufbereitung, GZQ Zertifikat Z-001299-1, gültig bis 07.01.2029 (Betreiber-Download, im Review 18.10.2026 inhaltlich gelesen)\"]"
+    },
+    {
+      "slug": "he-darmstadt-hilbert-schrotthandel",
+      "values": {
+        "name": "Hilbert Schrotthandel",
+        "city": "Darmstadt",
+        "street": "Kirschenallee 176",
+        "postcode": "64293",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "Schrotthandel und Metallservice aus Darmstadt mit Buntmetall-Ankauf zu Tageshöchstpreisen, Ladekran-LKW und kostenfreiem Container fuer die Abholung; ausserdem Demontage- und Abbrucharbeiten sowie Entruempelung und Haushaltsauflösung. Zwei Anschriften im Betreiberauftritt: Kirschenallee 176 (Fusszeile) und Akazienweg 7 (Anfahrt-Link), beide 64293 Darmstadt - die Strasse bleibt deshalb offen.",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://schrotthandel-hilbert.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "0c136d5357d57ad6f293ba2725ad8fc69ac5764369945650913dd6afc0d0c4d8",
+      "seed_hash": "7ff3cef1eb90ef18",
+      "geo": [
+        49.8718375,
+        8.6533
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung mit Ladekran-LKW; fuer die Abholung stellt der Betrieb einen kostenfreien Container bereit; Demontage- und Abbrucharbeiten sowie Entruempelung und Haushaltsauflösung werden angeboten (schrotthandel-hilbert.de, Abruf 30.10.2026).\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-darmstadt-nord-arb-altmetall-recycling-bamberger",
+      "values": {
+        "name": "ARB Altmetall Recycling Bamberger",
+        "city": "Darmstadt-Nord",
+        "street": "Akazienweg 17a",
+        "postcode": "64293",
+        "phone": "0172-6541090",
+        "email": "info@asbestsanierung-bamberger.de",
+        "opening_hours": "Mo-Fr 09:00-17:00",
+        "description": "Metall- und Schrottankauf, Containerdienst, Entrümpelung, Entkernung, Demontage und Abfallentsorgung am Standort Akazienweg 17a, 64293 Darmstadt. Betreiber ist das Einzelunternehmen Asbestsanierung Bamberger (Inh. Melody-Chanel Sonja Bamberger, USt-IdNr. DE342846637). Vergütung nach aktuellen Marktpreisen, Abholung auch von größeren Mengen, Container 3 bis 40 m³.",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://www.acb-darmstadt.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "caa129959a8d26c0c7f3bc3fa3d20e85ea5281ce9a5ab4fff47dea931624d17e",
+      "seed_hash": "9509cea3a6b5d3a3",
+      "geo": [
+        49.884893,
+        8.6224784
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Schrott- und Altmetallannahme am Standort Akazienweg 17a, 64293 Darmstadt fuer Privat-, Handwerks-, Gewerbe- und Industriekunden; unsortiertes Material wird angenommen und anschliessend fachgerecht getrennt; Oeffnungszeiten Mo-Fr 09:00-17:00; Verguetung nach aktuellen Marktpreisen sowie Materialart und Zustand, erste Einschaetzung nach telefonischer Material- und Mengenangabe (acb-darmstadt.de, Abruf 29.10.2026).\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung von Schrott und Altmetall beim Kunden, insbesondere bei groesseren Mengen und sperrigen Materialien; Termine werden individuell abgestimmt; Containerdienst mit Absetzcontainern 3-7 m³, 10-15 m³ und 20-40 m³ im Rhein-Main- und Rhein-Neckar-Gebiet, Lieferung meist innerhalb von 24 Stunden nach Bestellung (acb-darmstadt.de, Abruf 29.10.2026).\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-darmstadt-rk-demontage-und-recycling",
+      "values": {
+        "name": "RK Demontage und Recycling",
+        "city": "Darmstadt",
+        "street": "Michaelisstraße 82",
+        "postcode": "64293",
+        "phone": "0172 666 1993",
+        "email": "info@rk-demontage.de",
+        "opening_hours": "Mo-Do 07:30-17:00, Fr 07:30-15:00, Sa 08:00-13:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://rk-demontage.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "12bc38153f80f518f92aa96eceb06588a9a07ac6b8b4ecd7cb4a762a78903f75",
+      "seed_hash": "1e1618227fd6185b",
+      "geo": [
+        49.8718375,
+        8.6533
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-frankfurt-60316-gold-silber-ankauf-deg",
+      "values": {
+        "name": "Gold & Silber Ankauf Frankfurt (DEG e.K.)",
+        "city": "Frankfurt am Main",
+        "street": "Berger Straße 27",
+        "postcode": "60316",
+        "phone": "069 95 63 32 01",
+        "email": "",
+        "opening_hours": "Mo-Fr 10:00-18:00; Sa 10:00-16:00; oder nach telefonischer Vereinbarung",
+        "description": "Ankauf von Gold, Silber, Schmuck, Münzen, Barren, Zahngold, Diamanten und weiteren Wertgegenständen; kein allgemeiner Schrottplatzbetrieb belegt.",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://www.goldankauf-silber.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "e9b498ca275213dab0ea53a5e9eaf9f979812197ce56b546884ef7cd0cd0b05d",
+      "seed_hash": "a9796327cadb6790",
+      "geo": [
+        50.1197234,
+        8.693965
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Ankauf in der Frankfurter Filiale während der veröffentlichten Servicezeiten oder nach telefonischer Vereinbarung.\"}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-frankfurt-eschersheim-gartner",
+      "values": {
+        "name": "Gärtner",
+        "city": "Frankfurt-Eschersheim",
+        "street": "Berkersheimer Weg 165",
+        "postcode": "60433",
+        "phone": "069 516778",
+        "email": "auto.gaertner@web.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "http://www.auto-gärtner.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "db0d989efafe6df4b492d074413ddd1b4dc3c008dd399a75d85995e9b13f4c47",
+      "seed_hash": "98ded1021aad3303",
+      "geo": [
+        50.119404878048776,
+        8.653973170731708
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-gieen-klajo-recycling-gieener-containerdienst",
+      "values": {
+        "name": "Klajo Recycling (Gießener Containerdienst by Klajo)",
+        "city": "Gießen",
+        "street": "Stolzenmorgen 80-82",
+        "postcode": "35394",
+        "phone": "0641 6869 1390 / 0173 81 69 022",
+        "email": "info@klajo-recycling-giessen.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "containerdienst",
+        "website": "https://klajo-recycling-giessen.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "ac608755b946044dd241359859546085a75adf0531f2257931d42b748c4a2198",
+      "seed_hash": "cd007915dd47361e",
+      "geo": [
+        50.58524,
+        8.679179999999999
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-haiger-flammersbach-35708-autoverwertung-oerter",
+      "values": {
+        "name": "Autoverwertung Oerter",
+        "city": "Haiger-Flammersbach",
+        "street": "Am Schimberg 8",
+        "postcode": "35708",
+        "phone": "02773 6830",
+        "email": "info@der-autoverwerter.de",
+        "opening_hours": "Mo-Fr 10:00-16:00",
+        "description": "Autoverwertung Oerter (Inh. Susanne Domuradt, Einzelunternehmen ohne HRB): Altauto-Entsorgung/Verwertung, Ersatzteile; Am Schimberg 8, 35708 Haiger (Flammersbach).",
+        "status": "aktiv",
+        "trader_type": "autoverwertung",
+        "website": "http://der-autoverwerter.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "0d0e2cf30a52cde30ce3bbc55604f5ed7d33fbe033f02fa143862b22b0fa66d9",
+      "seed_hash": "80724012c762f08c",
+      "geo": [
+        50.7416,
+        8.2078
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-huttenberg-35625-volker",
+      "values": {
+        "name": "Völker",
+        "city": "Hüttenberg",
+        "street": "Hohe Straße 17",
+        "postcode": "35625",
+        "phone": "0640371702",
+        "email": "info@voelker-autoverwertung.de",
+        "opening_hours": "Mo-Fr 10:00-17:00; Sa 10:00-14:00",
+        "description": "Völker Autoverwertung, Inhaber Karsten Völker, Hohe Straße 17, 35625 Hüttenberg. Autoverwertung mit kostenloser Abmeldung und Rückgabe der Kennzeichen, Ersatzteilsuche ueber externes Angebotsportal, Abholung oder Anlieferung des Fahrzeugs nach Absprache. USt-IdNr. DE281796805. Keine Preise veroeffentlicht.",
+        "status": "aktiv",
+        "trader_type": "autoverwertung",
+        "website": "https://voelker-autoverwertung.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "cf66af089cde72e397ea0b577894ef2d9a1aa61290563877f68aeb99af46e915",
+      "seed_hash": "4e0d84da73c12b8c",
+      "geo": [
+        50.5091658,
+        8.628194
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Anlieferung des Fahrzeugs in Hüttenberg, Hohe Straße 17, moeglichst nach Anfrage; Abholung auf Wunsch; kostenlose Abmeldung und Rueckgabe der Kennzeichen inklusive (voelker-autoverwertung.de, Abruf 30.10.2026).\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung des Fahrzeugs nach Absprache (Seite: Sie koennen Ihr Auto dem Recycling zufuehren ... von uns Abholen lassen; voelker-autoverwertung.de, Abruf 30.10.2026).\"}",
+      "certifications": "[\"Selbstauskunft des Betreibers: zertifiziertes Unternehmen nach Altfahrzeug-Verordnung (kein amtlicher Registereintrag auffindbar)\"]"
+    },
+    {
+      "slug": "he-kassel-bettenhausen-bachmann-matthias-autoverwertung",
+      "values": {
+        "name": "Matthias Bachmann Autoverwertung GmbH & Co. KG",
+        "city": "Kassel-Bettenhausen",
+        "street": "Heiligenröder Straße 45",
+        "postcode": "34123",
+        "phone": "0561/523934",
+        "email": "info@bachmann-ks.de",
+        "opening_hours": "",
+        "description": "Autoverwertung sowie Handel mit gebrauchten Fahrzeugen und Fahrzeugteilen in Kassel.",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "https://www.bachmann-ks.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "56a4d420b95c9fe5b715997af67c77a6fa3a134bb93f05f4cdbc52a9901974c6",
+      "seed_hash": "a889422638b50770",
+      "geo": [
+        51.3073104,
+        9.5438377
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Eintrag in der Route Altfahrzeugverwertung des amtlichen Fachbetrieberegisters (Abruf 09.11.2026): Matthias Bachmann Autoverwertung GmbH & Co. KG, Heiligenröder Str. 45, 34123 Kassel, Vorgangsnummer ZAHS00800004, Bescheinigungsanlagennr. 1, Kennnummer F75E02100, Ansprechpartner Herr Michael Müller, Telefon 0561/523934, Fax 0561/5280504, E-Mail info@bachmann-ks.de, Rücknahme für folgende Hersteller: Alpina, BMW, Chrysler, Dodge, Ford, Jeep, Mercedes, Mini ab Bj. 04/2001, Nissan, Opel, Peugeot, Rolls-Royce, Smart, Volvo; diese Route führt für den Vorgang kein Anlagenbogen und keine Gültigkeitsfrist aus, die Route Entsorgungsfachbetriebe führt für den Betrieb keinen Eintrag, die Efb-Anerkennung nach § 56 KrWG ist damit nicht ausgewiesen\", \"Bescheinigung nach § 5 Abs. 3 Altfahrzeug-Verordnung (TÜV Rheinland Cert GmbH, auf der Betreiberseite verlinktes PDF, Scan ohne Anlagenbogen, Erstprüfungstag 25.06.1998, gültig bis 24.12.2024): Matthias Bachmann Autoverwertung GmbH & Co. KG, Heiligenröder Straße 45, 34123 Kassel, Art der Anlage Demontagebetrieb, geprüfter Standort Heiligenröder Straße 45, 34123 Kassel, Betriebsnummer F 75 E 02100, zuständige Genehmigungsbehörde RP Kassel, Ansprechpartner Herr Matthias Müller und Herr Michael Müller; die Betriebsnummer stimmt mit der Kennnummer F75E02100 des Registereintrags überein, die auf der Betreiberseite verlinkte Bescheinigung läuft aber am 24.12.2024 ab, während das amtliche Fachbetrieberegister am 09.11.2026 den Vorgang weiterhin führt\"]"
+    },
+    {
+      "slug": "he-kassel-nord-holland-trillhof-handelsges-mbh",
+      "values": {
+        "name": "Trillhof Handelsges. mbH",
+        "city": "Kassel-Nord Holland",
+        "street": "Holländische Str. 213",
+        "postcode": "34127",
+        "phone": "0561 98394-0",
+        "email": "info@trillhof.de",
+        "opening_hours": "Mo–Fr 7:00–16:00",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.trillhof.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "c3ac3327db1e3874953f587fb060d90b039d95ffd22302c910e0002d1c10e689",
+      "seed_hash": "f6bd2ddc5691e000",
+      "geo": [
+        51.31579090909091,
+        9.476718181818182
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-lahntal-annecke-schrotthandel-familienbetrieb-se",
+      "values": {
+        "name": "Annecke Schrotthandel (Familienbetrieb seit 1980)",
+        "city": "Lahntal",
+        "street": "Vor der Aue 5",
+        "postcode": "35094",
+        "phone": "0173 8274958",
+        "email": "info@annecke-schrotthandel.de",
+        "opening_hours": "24h",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "http://annecke-schrotthandel.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "af358f47c1561d0917270e226cad2948e528b1ebfce50a7c85354537d6a760cd",
+      "seed_hash": "0c29c236ad54d8e5",
+      "geo": [
+        50.8619,
+        8.6976
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-lahntal-gofelden-anfang-mario-gofeldener-autoverwertung",
+      "values": {
+        "name": "Anfang Mario Goßfeldener Autoverwertung",
+        "city": "Lahntal-Goßfelden",
+        "street": "Wettersche Str. 11",
+        "postcode": "35094",
+        "phone": "06423-3491",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "http://www.autoverwertung-anfang.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "3025ea54121617024e3704a64dbcbb62c61f3f3488cac1f731687c20570178d3",
+      "seed_hash": "17a8fe2523fd601f",
+      "geo": [
+        50.8619,
+        8.6976
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-langenselbold-weber-metallverarbeitung-und-handel-schr",
+      "values": {
+        "name": "Weber Metallverarbeitung und Handel eK (Schrott-Weber)",
+        "city": "Langenselbold",
+        "street": "Am Weiher 2f",
+        "postcode": "63505",
+        "phone": "06184 62262",
+        "email": "service@schrott-weber.de",
+        "opening_hours": "Sonderöffnungszeiten bis 11.10.2026: Mo-Fr 08:00-12:00; regulär: Mo 08:00-12:00 und 13:00-16:00, Di-Mi 08:00-12:00 und 13:00-15:00, Do 08:00-12:00 und 13:00-17:30, Fr 08:00-13:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrottplatz",
+        "website": "https://schrott-weber.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "3411e576f3f93d609c397033bcc2c641801193251784ec10981e29c6919a84ea",
+      "seed_hash": "e52483fe929ce553",
+      "geo": [
+        50.1766,
+        9.04
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-neuhof-gorlich-friedrich-schrott-u-metalle",
+      "values": {
+        "name": "Görlich Friedrich Schrott u. Metalle GmbH",
+        "city": "Neuhof",
+        "street": "Vor der Harth",
+        "postcode": "36119",
+        "phone": "06655 2524",
+        "email": "office@goerlich-schrott.de",
+        "opening_hours": "Mo-Fr 07:00-12:30 und 13:15-16:00",
+        "description": "Friedrich Görlich Schrott + Metalle GmbH (GF Axel Görlich, Dirk Görlich; HRB 3084 AG Fulda), Entsorgungsfachbetrieb: Aufbereitung und Handel mit Schrott und NE-Metallen; Vor der Harth, 36119 Neuhof.",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://goerlich-schrott.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "6cb44548ca5cfab1b5afc53307442ac4896030dd23ac5286da9f9425f77637a7",
+      "seed_hash": "f9e744ed2dbc5324",
+      "geo": [
+        52.0018,
+        10.221266666666667
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Be- und Entladung zu Oeffnungszeiten (Betreiber-Website, 01.10.2026)\"}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-rodermark-ober-roden-63322-willefuhr-rino",
+      "values": {
+        "name": "Willeführ Rino",
+        "city": "Rödermark-Ober-Roden",
+        "street": "Paul-Ehrlich-Str. 34",
+        "postcode": "63322",
+        "phone": "06074 690 258",
+        "email": "info@containerdienst-willefuehr.de",
+        "opening_hours": "Mo–Fr 7–18 Uhr",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.containerdienst-willefuehr.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "e6281cec3e43c3a7f27d84ac0e77c1ba549691ebfc15516ed093fed648f7b2bd",
+      "seed_hash": "24fc63add253ebfb",
+      "geo": [
+        49.974,
+        8.8282
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "he-weimar-lahn-heinz-becker-recycling-inh-daniel-muth",
+      "values": {
+        "name": "Heinz Becker Recycling Inh. Daniel Muth",
+        "city": "Weimar/Lahn",
+        "street": "Dorfstr. 12a",
+        "postcode": "35096",
+        "phone": "06421/952884",
+        "email": "info@muth-recycling.de",
+        "opening_hours": "",
+        "description": "Schrotthandel seit über 60 Jahren, 2006 an Daniel Muth übergeben. Ankauf von Alteisen, Mischschrott und NE-Metallen (Kupfer, Edelstahl, Aluminium, Messing, Zink, Blei) zu tagesgültigen Preisen; kostenlose Schrottabholung; Ladekran mit Mehrschalengreifer und Waage zur Vor-Ort-Wiegung; Demontage und Rückbau zu Festpreisen; zweiter Standort in Rabenau-Londorf.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.muth-recycling.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "54ddb857fec08efaee095a15232552577b86a9f63da52d94282126a3d909478a",
+      "seed_hash": "c8c82bf9f2eb290b",
+      "geo": [
+        50.7542,
+        8.6958
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Anlieferung moeglich: Ab 100 kg werden Alteisen und Mischschrott angekauft, NE-Metalle werden bis 50 kg bei Anlieferung zu taeglich gueltigen Konditionen gekauft; Anlieferung nur nach Terminabstimmung, Vor-Ort-Wiegung der NE-Metalle mit Waage; alle Preise unterliegen marktwirtschaftlichen Schwankungen und koennen sich auch innerhalb eines Tages aendern (muth-recycling.de/alteisen.html und /ne-metalle.html, Abruf 29.10.2026).\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Kostenlose Schrottabholung bei Privatpersonen, Unternehmen und kommunalen oder oeffentlichen Einrichtungen; ab 50 kg NE-Metall ist die Abholung vor Ort Standard, bei weniger als 50 kg ist eine Abholung moeglich, wenn der Abholstandort auf einer der Touren liegt; Abholung hessenweit; Ladekran mit Mehrschalengreifer und Waage vor Ort (muth-recycling.de, Abruf 29.10.2026).\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-barnstorf-fritsch-recycling",
+      "values": {
+        "name": "Fritsch Recycling GmbH & Co. KG",
+        "city": "Barnstorf",
+        "street": "Rudolf-Diesel-Str. 13",
+        "postcode": "49406",
+        "phone": "+49 5442 3070",
+        "email": "info@fritsch-recycling.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "https://fritsch-recycling.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "977ad1c69ea1b175d790930c79ec9b28be6c3a7394b96c9a763d23333c6ab527",
+      "seed_hash": "e82f3c65b39ed8ce",
+      "geo": [
+        52.6988707,
+        8.496804
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (DEKRA Certification GmbH, Handwerkstraße 15, 70565 Stuttgart; Zertifikat 120798542, Vorgangsnummer ZZHT003002146013; Prüfungsdatum 23.06.2026, Ausstellungsdatum 30.06.2026, gültig bis 02.12.2027; 3 Anlagen; Entsorgungsfachbetrieb Fritsch Recycling GmbH & Co. KG, Rudolf-Diesel-Straße 13, 49406 Barnstorf, HRA 201947 Registergericht Walsrode; Anlage 1 Sammeln, Befördern (Kennnummer nach § 28 NachwV C000126403), Anlage 2 Lagern, Behandeln (C5Z7000002; Anlagentechnik wörtlich „Altfahrzeugdemontage“), Verwerten (ohne eigene Kennnummer), Anlage 3 Lagern (C5Z7000002), Verwerten (ohne eigene Kennnummer), Beseitigen (ohne eigene Kennnummer); alle drei Anlagen am Standort Rudolf-Diesel-Straße 13, 49406 Barnstorf)\", \"AltfahrzeugV-Bescheinigung (amtliches Fachbetrieberegister, Route Altfahrzeugverwertung, Abfrage 02.11.2026): Fritsch Recycling GmbH & Co. KG, Rudolf-Diesel-Straße 13, 49406 Barnstorf, Vorgangsnummer ZZHT00300214, Zertifikatsanlagennr. 2, Kennnummer CAM841000;C5Z700000; im EfbV-Zertifikat in Feld 5.2 als Anlage nach § 2 Abs. 2 AltfahrzeugV benannt\"]"
+    },
+    {
+      "slug": "ni-bergen-reichert-entsorgungsfachbetrieb",
+      "values": {
+        "name": "Armin Reichert Entsorgungsfachbetrieb",
+        "city": "Bergen",
+        "street": "Am Umspannwerk 5",
+        "postcode": "29303",
+        "phone": "05051 4222",
+        "email": "",
+        "opening_hours": "",
+        "description": "Containerdienst und Annahme von Schrott, NE-Metallen, Grünabfällen sowie Altfahrzeugverwertung in Bergen (Landkreis Celle).",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.reichert-bergen.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "4dc6e750cc19fc27ca4d8f880d475686956e8df9c3bb28da48df084131519e2f",
+      "seed_hash": "30a340a9a39c8eaa",
+      "geo": [
+        52.8014344,
+        9.960107
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (BFUB Cert Umweltprüfungsgesellschaft mbH, Abendrothsweg 69, 20251 Hamburg; Zertifikat CERT 332, Vorgangsnummer ZZBT003001704008; Prüfungsdatum 10.03.2026, Ausstellungsdatum 19.05.2026, gültig bis 31.07.2027; 4 Anlagen; Entsorgungsfachbetrieb Armin Reichert, Am Umspannwerk 5, 29303 Bergen, Registernummer „Nicht zutreffend“; Anlage 1 Sammeln, Befördern (Kennnummer nach § 28 NachwV C000110406), Handeln (CH00001688), Makeln (CV09912562), Anlage 2 Lagern (C5V4000003), Verwerten (ohne eigene Kennnummer), Beseitigen (ohne eigene Kennnummer), Anlage 3 Behandeln (C5V4000003), Verwerten (ohne eigene Kennnummer), Anlage 4 Lagern, Behandeln (C5V4000003), Verwerten (C5V4000003); alle vier Anlagen am Standort Am Umspannwerk 5, 29303 Bergen)\", \"AltfahrzeugV: Demontagebetrieb am Standort Am Umspannwerk 5, 29303 Bergen (Datensatz ZZBT00300170 / 4 des amtlichen Fachbetrieberegisters, Route Altfahrzeugverwertung; Tätigkeiten Lagern, Behandeln, Verwerten laut Zertifikatsanlage 4 des EfbV-Zertifikats CERT 332; Abfrage 06.11.2026)\"]"
+    },
+    {
+      "slug": "ni-braunschweig-bsh-braunschweiger-schrotthandel",
+      "values": {
+        "name": "BSH Braunschweiger Schrotthandel GmbH",
+        "city": "Braunschweig",
+        "street": "Hafenstr. 35",
+        "postcode": "38112",
+        "phone": "",
+        "email": "info@braunschweiger-schrotthandel.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.braunschweiger-schrotthandel.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "20caa011e397737dd5dcfcc02b1db8153659e7fab6f9013968b1348263649be6",
+      "seed_hash": "d6fa601fda62d4b4",
+      "geo": [
+        52.3134915,
+        10.4786366
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (GZQ GmbH, Sulzbachtalstraße 131, 66125 Saarbrücken; Zertifikat A-001074, Vorgangsnummer ZZKT001001632008; Prüfungsdatum 12.03.2026, Ausstellungsdatum 20.03.2026, gültig bis 11.09.2027; 2 Anlagen; Entsorgungsfachbetrieb BSH Braunschweiger Schrotthandel GmbH, Hafenstraße 35, 38112 Braunschweig, HRB 3670 Registergericht Braunschweig; Anlage 1 Lagern (Kennnummer nach § 28 NachwV C5Y4000000), Verwerten (ohne eigene Kennnummer) und Handeln (CH00001982), Anlage 2 Behandeln (C5Y4000000), Verwerten (ohne eigene Kennnummer); beide Anlagen am Standort Hafenstraße 35, 38112 Braunschweig)\", \"AltfahrzeugV: kein Eintrag im amtlichen Fachbetrieberegister für die Route „Altfahrzeugverwertung“ zum Namen „Braunschweiger Schrott“ (Abfrage 05.11.2026)\"]"
+    },
+    {
+      "slug": "ni-buxtehude-elli-breiing-schrottgrohandel",
+      "values": {
+        "name": "SMA Containerdienst Peter Breiing e.K.",
+        "city": "Buxtehude",
+        "street": "Melkerstieg 33",
+        "postcode": "21614",
+        "phone": "04161 61562",
+        "email": "breiing@sma-containerdienst.de",
+        "opening_hours": "Mo–Fr 07:30–12:15, 13:00–16:15; Sa Apr–Sep 08:00–12:15, Okt–Mär 09:00–12:15",
+        "description": "Familienbetrieb mit Buntmetallankauf, Containerdienst und Baustoffverkauf; aktuelle Metallankaufspreise in der App.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://sma-containerdienst.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "347ea96972f4fed51a35218b2f46eb6d9dd97191742264e9bb8b5dc6091e7e54",
+      "seed_hash": "955de05d89d46bb5",
+      "geo": [
+        53.4672,
+        9.6864
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-gottingen-hampe-recycling",
+      "values": {
+        "name": "Hampe Recycling",
+        "city": "Göttingen",
+        "street": "Hans-Böckler-Straße 2d",
+        "postcode": "37079",
+        "phone": "+49 551 505200",
+        "email": "info@hampe.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.hampe.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "6f4024f335ddc18ba203a5eec7c9228082b3d91ad9cd81cf50331039cf00b67d",
+      "seed_hash": "e404cee9efbf820e",
+      "geo": [
+        51.53725714285714,
+        9.931871428571428
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-hannover-30165-afb-gemeinnutzige-shop-hannover",
+      "values": {
+        "name": "AfB gemeinnützige GmbH Shop Hannover",
+        "city": "Hannover",
+        "street": "Meelbaumstr. 14",
+        "postcode": "30165",
+        "phone": "0511 1238-303",
+        "email": "shop.hannover@afb-group.eu",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://www.afb-group.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "0a88372678fcfc1d6f0e6349559967a4cb349be361d7ba0fbf1f23c4c1f09abb",
+      "seed_hash": "7799e96cb8057476",
+      "geo": [
+        52.407004,
+        9.7036126
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-hannover-p-u-richter-umweltdienste-rheinland",
+      "values": {
+        "name": "P. U. Richter Umweltdienste Rheinland GmbH",
+        "city": "Hannover",
+        "street": "Entenfangweg 7-9",
+        "postcode": "30419",
+        "phone": "0511 27929-800",
+        "email": "hannover@pur-umwelt.com",
+        "opening_hours": "Mo-Fr 07:00-17:00",
+        "description": "Hannoverer Außenstelle mit reinem Fokus auf Containerdienst; laut Betreiber keine Schrottannahme in Hannover.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.pur-umwelt.com/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "ecd1c7a4a68892bf0cfcf6c1233397399188ca521c9ebba6e90f2cf3d2743d4e",
+      "seed_hash": "51406bb1d4c6da1c",
+      "geo": [
+        52.37646896551724,
+        9.746341379310344
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-hannover-robert-doormann-entsorgungsfachbetrieb",
+      "values": {
+        "name": "Robert Doormann e.K. Entsorgungsfachbetrieb",
+        "city": "Hannover",
+        "street": "Lohweg 38",
+        "postcode": "30559",
+        "phone": "0511 5638460",
+        "email": "info@doormann.net",
+        "opening_hours": "Mo–Fr 07:30–16:30 (Annahme bis 16:30)",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://www.doormann.net",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "668799428d98ad8ac03d9ba07af5f2ee8113dd99401ec88935a93fe7fd1a1768",
+      "seed_hash": "f21209a1e8e02f06",
+      "geo": [
+        52.37646896551724,
+        9.746341379310344
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-hildesheim-schrotthandel-salloum",
+      "values": {
+        "name": "Schrotthandel Salloum",
+        "city": "Hildesheim",
+        "street": "Ostpreußenstraße 32",
+        "postcode": "31139",
+        "phone": "0171 9247592",
+        "email": "info@schrotthandelsalloum.de",
+        "opening_hours": "Mo–Fr 08:00–20:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "mobil",
+        "website": "https://www.schrotthandel-salloum.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "ab679541758ccdc03d2c05854d96eb89784ee4c02b95b3844f12ce701dbf3b00",
+      "seed_hash": "6d3c6ad7233098e7",
+      "geo": [
+        52.15088000000001,
+        9.95548
+      ],
+      "dropoff_json": "{\"allowed\": false, \"conditions\": \"Reiner Abholdienst, keine Anlieferstelle (Betreiber-Website, Feedback-Triage 01.10.2026)\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Kostenlose Abholung Hildesheim + 50 km Umkreis (Betreiber-Website, Feedback-Triage 01.10.2026)\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-martfeld-mannott-metallrecycling",
+      "values": {
+        "name": "Mannott Metallrecycling",
+        "city": "Martfeld",
+        "street": "Freesenstr. 2-6",
+        "postcode": "27327",
+        "phone": "+49 (4255) 9797859",
+        "email": "info@mannott-metalle.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://mannott-metalle.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "5b192f2a79bf6be12caec6d73ea5677f3fdba197ff65fec2180178d65768691b",
+      "seed_hash": "866d223a4b223f33",
+      "geo": [
+        52.8757,
+        9.0608
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-molbergen-msm-metall-schrotthandel",
+      "values": {
+        "name": "MSM Metall & Schrotthandel",
+        "city": "Molbergen",
+        "street": "Zum Gewerbegebiet 15",
+        "postcode": "49696",
+        "phone": "+49 162 1760552",
+        "email": "kontakt@msm-recycling.de",
+        "opening_hours": "Mo-Do 09:00-16:00, Fr 09:00-15:00",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://msm-recycling.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "97ae471adcbcd40a31c1b223ee289e0c18481594241a26a2fe471ed4f7ec677a",
+      "seed_hash": "63076055c7745e9a",
+      "geo": [
+        52.8512,
+        7.9716
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Kostenloser Abhol- und Bringservice fuer Unternehmen und Privat (Betreiber-Website, Feedback-Triage 01.10.2026)\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-neulehe-autoverwertung-jan-nee",
+      "values": {
+        "name": "Autoverwertung Jan Nee",
+        "city": "Neulehe",
+        "street": "Gewerbegebiet Hoeks Teile 6",
+        "postcode": "26909",
+        "phone": "04968 1414",
+        "email": "info@autoverwertung-nee.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "autoverwertung",
+        "website": "https://autoverwertung-nee.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "59d157e7e896245c583fcae39206c78d2c32314943ed09852bf2971a526f8105",
+      "seed_hash": "60dcb7fc29b4448e",
+      "geo": [
+        53.0045,
+        7.4143
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-nordhorn-gebruder-gerdes-metalle",
+      "values": {
+        "name": "Gebrüder Gerdes Metalle GmbH",
+        "city": "Nordhorn",
+        "street": "Ursulastr. 6-10",
+        "postcode": "48529",
+        "phone": "05921 8144700",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.metalle-gerdes.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "ddc02bccf70532b48f6521f32e4e2843daa50664dc53ba325a58381009dc2fbe",
+      "seed_hash": "50199f5c539bd182",
+      "geo": [
+        52.4061461,
+        7.0612832
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-osnabruck-adolf-ellermann-rohstoff-recycling",
+      "values": {
+        "name": "GMH Recycling GmbH",
+        "city": "Osnabrück",
+        "street": "Rheinstraße 90-122",
+        "postcode": "49090",
+        "phone": "0541 96124-0",
+        "email": "info.recycling@gmh-gruppe.de",
+        "opening_hours": "",
+        "description": "Handel und Aufbereitung von Schrott; Belieferung von Stahlwerken, Gießereien und weiteren nationalen und internationalen Kunden.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.gmh-gruppe.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "53b93a368319b81d0e49186116e2597f2fd3dd090555d9da3b3f8bbb9b719d6a",
+      "seed_hash": "8c104129c20a1cc8",
+      "geo": [
+        52.27062222222222,
+        8.036999999999999
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-osnabruck-kme-germany-kupferwerk-metal-procurement",
+      "values": {
+        "name": "KME Germany GmbH & Co. KG (Kupferwerk, Metal Procurement)",
+        "city": "Osnabrück",
+        "street": "Klosterstr. 29",
+        "postcode": "49074",
+        "phone": "0541 3210",
+        "email": "info-germany@kme.com",
+        "opening_hours": "",
+        "description": "Kupferwerk Osnabrück, B2B-Schrottankauf (Kupfer-/Messing-/Zinkschrotte für Konzerngießereien), kein Publikums-Ankauf",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://kme.com",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "8b3cc606e88762784be644e69cc5fac77fc849fae68632152e3b3866228bdc3a",
+      "seed_hash": "15508e48e016b967",
+      "geo": [
+        52.27062222222222,
+        8.036999999999999
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-osnabruck-munz-sohne-seit-1899",
+      "values": {
+        "name": "Münz & Söhne GmbH & Co. KG",
+        "city": "Osnabrück",
+        "street": "Mühleneschweg 15",
+        "postcode": "49090",
+        "phone": "0541 63760",
+        "email": "info@muenz-os.de",
+        "opening_hours": "Mo–Fr 08:00–12:30, 13:00–16:30; 1. Sa/Monat 08:00–12:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrottplatz",
+        "website": "https://muenz-os.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "1da0bc974a1bafff842548de3b12da5db31ee979e5bfe0ea34a70f29008b8789",
+      "seed_hash": "3fc82e3b8306dae9",
+      "geo": [
+        52.27062222222222,
+        8.036999999999999
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-wildeshausen-wildeshauser-rohstoffhandel-und-recyclin",
+      "values": {
+        "name": "Wildeshauser Rohstoffhandel und Recycling GmbH",
+        "city": "Wildeshausen",
+        "street": "Düngstruper Str. 77",
+        "postcode": "27793",
+        "phone": "04431 4161",
+        "email": "info@wil-ro.de",
+        "opening_hours": "Mo-Do 07:00-16:00, Fr 07:00-14:00",
+        "description": "Wil-Ro Wildeshauser Rohstoffhandel und Recycling GmbH — Entsorgungsfachbetrieb und BDSV-Mitglied; Ankauf von Eisenschrott, Kupfer, Messing, Zink, Blei, Aluminium, Katalysatoren, V2A/V4A, Batterien, Kabeln; Containerdienst und Logistik; anerkannte Autoannahmestelle; Preislage: keine öffentliche Preisliste — die gesamte Domain enthält keinen einzigen Euro-Wert, vergütet wird unbeziffert zu „Tageshöchstpreisen\".",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://www.wil-ro.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "f545869a1a2c18e032b81e56b33c32fafbc34009f4affd80d8f50df5338bba55",
+      "seed_hash": "3a76f803e0ec6707",
+      "geo": [
+        52.8945,
+        8.4338
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-wilhelmshaven-jade-stahl",
+      "values": {
+        "name": "ALBA Metall Nord GmbH, Standort Wilhelmshaven",
+        "city": "Wilhelmshaven",
+        "street": "Emsstr. 29",
+        "postcode": "26382",
+        "phone": "+49 4421 4020",
+        "email": "amn.wilhelmshaven@alba.info",
+        "opening_hours": "Mo.–Do. 7:30–16:30, Fr. 7:00–14:45 Uhr",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://metall.alba.info",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "330d09ebcf3d65747f5edd0ba1952ecbc0829df64785b20b890e413a9c45f286",
+      "seed_hash": "9fae1969ff817462",
+      "geo": [
+        53.54416,
+        8.1134
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-wolfenbuttel-weibel-2-standorte",
+      "values": {
+        "name": "REMONDIS Region Nord, NL Wolfenbüttel (ehem. Weibel)",
+        "city": "Wolfenbüttel",
+        "street": "Frankfurter Str. 45",
+        "postcode": "38304",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "REMONDIS Region Nord, Niederlassung Wolfenbüttel, Frankfurter Straße 45, 38304 Wolfenbüttel; das amtliche Fachbetrieberegister führt diesen Standort mit der Tätigkeit Lagern. Der historische Name Weibel ist über das Register nicht mehr belegbar; die Seed-Angabe zwei Standorte ist nicht belegt, im Register steht für Wolfenbüttel genau ein REMONDIS-Eintrag. Die Betreiberseite ist für automatisierte Abrufe gesperrt (Bot-Challenge). ANKAUF, VERKAUF und GEBÜHREN sind für diesen Standort nicht veröffentlicht.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.remondis-entsorgung.de/wir-in-ihrer-naehe/remondis-im-norden/",
+        "website_status": "blockiert"
+      },
+      "notes_sha256": "c9eb2dda3b8a26a75ac305e8634e90cd3133afc7a9ba366391060763ae1b4b35",
+      "seed_hash": "7237c5ae82459087",
+      "geo": [
+        52.1631301,
+        10.5081005
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (EdDE Entsorgergemeinschaft der Deutschen Entsorgungswirtschaft e.V., Von-der-Wettern-Str. 25, 51149 Köln; Zertifikat 0128 (28. jährliche Überprüfung), Vorgangsnummer ZZEE002001805013; Prüfungsdatum 30.09.2025, Ausstellungsdatum 06.02.2026, gültig bis 29.03.2027; 61 Anlagen; Entsorgungsfachbetrieb REMONDIS GmbH & Co. KG, Region Nord, Am Ihlberg 10, 24109 Melsdorf, HRA 5247 KI Registergericht Kiel; Anlagen 29 bis 31 am Dossierstandort Frankfurter Straße 45, 38304 Wolfenbüttel: Anlage 29 Sammeln, Befördern (Kennnummer nach § 28 NachwV A58T000747); Anlage 30 Lagern (C4B5000005), Verwerten (ohne eigene Kennnummer), Beseitigen (ohne eigene Kennnummer); Anlage 31 Behandeln (C4B5000005), Verwerten (ohne eigene Kennnummer))\"]"
+    },
+    {
+      "slug": "nw-bochum-aktas-schrott",
+      "values": {
+        "name": "Aktas Schrott",
+        "city": "Bochum",
+        "street": "Hofsteder Straße 135",
+        "postcode": "44809",
+        "phone": "0173 - 27 04 293",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.aktas-schrott.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "d2bd1f5aaea8d283a116ab18f4e8f3ae5852351a679a75351525abc90f3c50a1",
+      "seed_hash": "be8bbb9e4d0a9438",
+      "geo": [
+        51.474088888888886,
+        7.219238888888889
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bochum-metallankauf-profi-nrw-schrott-metallank",
+      "values": {
+        "name": "Metallankauf Profi (NRW Schrott & Metallankauf)",
+        "city": "Bochum",
+        "street": "Robertstr. 70",
+        "postcode": "44809",
+        "phone": "02327 4044723",
+        "email": "info@metallankauf-profi.de",
+        "opening_hours": "Mo-Sa 08:00-20:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://metallankauf-profi.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "87b26ced5c4965bf6150d3af8cf063bdf7b023896c73d24f7f9935bb992b0324",
+      "seed_hash": "f724b957b9e16d3c",
+      "geo": [
+        51.474088888888886,
+        7.219238888888889
+      ],
+      "dropoff_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"conditions\": \"Anlieferung Robertstr. 70 Bochum, Tagespreise/LME, sofort Bar/Ueberweisung, kein Mindestgewicht (Betreiber-Website, Feedback-Triage 01.10.2026)\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Kostenlose Abholung bei groesseren Mengen in Bochum/NRW + Containerservice Gewerbe (Betreiber-Website, Feedback-Triage 01.10.2026)\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bochum-prinz-altmetallabholung-de",
+      "values": {
+        "name": "Prinz (altmetallabholung.de)",
+        "city": "Bochum",
+        "street": "Schmechtingstraße 22",
+        "postcode": "44809",
+        "phone": "01525 7471273",
+        "email": "schrott@altmetallabholung.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://altmetallabholung.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "513f554531d4db990631a872042726eb9ccbdb56129179db38aab8d0460c6623",
+      "seed_hash": "471aa589c36c7a66",
+      "geo": [
+        51.4937604,
+        7.2102913
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-bonn-baumann-logistik",
+      "values": {
+        "name": "Baumann Logistik GmbH & Co. KG",
+        "city": "Bonn",
+        "street": "Christian-Lassen-Str. 2",
+        "postcode": "53117",
+        "phone": "0228 989800",
+        "email": "info@baumannlogistik.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "https://baumannlogistik.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "20ac10e73dde1ab861c65de903ad9abc7b5d34a8d0e9c782c31595595d025f97",
+      "seed_hash": "24d065154bafd8e9",
+      "geo": [
+        50.7528727,
+        7.0581686
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (TÜV Rheinland Cert GmbH, Am Grauen Stein, 51105 Köln; Zertifikat 01 400 0220, Vorgangsnummer ZZET016001350008; Prüfungsdatum 28.10.2025, Ausstellungsdatum 06.01.2026, gültig bis 31.05.2027; Betreiber Baumann Logistik GmbH & Co. KG, HRA 85 Amtsgericht Bonn, Christian-Lassen-Straße 2, 53117 Bonn; das Zertifikat beinhaltet 1 Anlage, Standort Baumann Logistik GmbH & Co. KG (Fuhrpark), Christian-Lassen-Straße 2, 53117 Bonn, Tätigkeit Sammeln/Befördern (E314836219))\"]"
+    },
+    {
+      "slug": "nw-castrop-rauxel-konig",
+      "values": {
+        "name": "A. König Metallhandel und Grünflächenpflege e. Kfr.",
+        "city": "Castrop-Rauxel",
+        "street": "Westrandweg 16",
+        "postcode": "44579",
+        "phone": "0179-5382182",
+        "email": "",
+        "opening_hours": "",
+        "description": "Metallhandel in Castrop-Rauxel (Pöppinghausen): Abholung und Annahme von Schrott und Altmetallen, Ankauf von Buntmetallen sowie Ausgleichsflächenpflege. Abholung und Annahme ausschliesslich nach telefonischer Absprache; Ankaufspreise boersenabhängig (Tagespreise).",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.xn--knig-schrotthandel-d3b.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "bc423fc8ac65f859fc783327a9b091b6e5240e06ace3f402a3f1acbffbf68655",
+      "seed_hash": "2b0ba51274a87e61",
+      "geo": [
+        51.5775514,
+        7.2670719
+      ],
+      "dropoff_json": "{\"allowed\": true, \"conditions\": \"Abholung und Annahme von Schrott und Altmetallen ausschliesslich nach telefonischer Absprache (Betreiberseite, 29.10.2026); keine schriftlichen Anfragen\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung von Schrott und Altmetallen nach telefonischer Absprache (Betreiberseite, 29.10.2026)\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-coesfeld-haumann-metall",
+      "values": {
+        "name": "Haumann Metall GmbH",
+        "city": "Coesfeld",
+        "street": "Am Wasserturm 6",
+        "postcode": "48653",
+        "phone": "02541 2460",
+        "email": "mail@haumann-coesfeld.de",
+        "opening_hours": "Mo-Fr 08:00-17:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://haumann-coesfeld.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "fa9cf0ffac57d51bc42d72a9973f8bc8c61a9d24794f9ac4afe813906fd8f80e",
+      "seed_hash": "4efebe45a4505550",
+      "geo": [
+        51.9435,
+        7.1681
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-dinslaken-marcus-droste-rohstoffhandel",
+      "values": {
+        "name": "Marcus Droste Rohstoffhandel e.K.",
+        "city": "Dinslaken",
+        "street": "Thyssenstr. 123",
+        "postcode": "46535",
+        "phone": "02064 50015",
+        "email": "info@marcusdroste.de",
+        "opening_hours": "Mo-Fr 08:00-17:00 (Annahmeschluss 16:30)",
+        "description": "Marcus Droste Rohstoffhandel e.K., Thyssenstr. 123, 46535 Dinslaken (AG Duisburg HRA 11005, Inhaberin Martina Droste) — An- und Verkauf von Schrott und Metallen, Sortierung und Aufbereitung von Buntmetallen, Materialaufbereitung fuer Stahl- und Huettenwerke, Schrottzerkleinerung, Demontage und Abbruch, Containerdienst 2-40 cbm. Ankufe von Alu, Blei, Kupfer, Messing, Rotguss, VA und Zink zu Tagespreisen nach Verwiegung auf geeichten Digitalwaagen, auf Wunsch bar; keine Autoverwertung. Gebuehr: 200,00 EUR je Tonne Deponiekosten ab 0,1 t Schmutz, bei geringeren Beilieferungen wird das dreifache Anhaftungsgewicht abgezogen.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://marcusdroste.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "d8911f1696753f63cd991af53e8b944e7cfe01decde4f48e89bf6583aa7273fc",
+      "seed_hash": "875a7646feb007be",
+      "geo": [
+        51.56796666666667,
+        6.748233333333334
+      ],
+      "dropoff_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"days\": [\"Mo\", \"Di\", \"Mi\", \"Do\", \"Fr\"], \"time_windows\": [\"08:00-16:30\"], \"conditions\": \"Anlieferung am Lager Thyssenstr. 123, 46535 Dinslaken, Annahmeschluss 16:30 Uhr; Tagespreise nach Verwiegung auf geeichten Digitalwaagen, auf Wunsch bar. Gebuehr: ab 0,1 t Schmutz werden 200,00 EUR je Tonne Deponiekosten berechnet, bei geringeren Schutt- und Mullbeilieferungen wird das dreifache Gewicht der Anhaftungen abgezogen. Nicht angenommen: grundwassergefaehrdende Stoffe (Benzin, Kerosin, PCB, PCT-haltige Oele, CKW, FCKW, Oele), unreinigte Staelfaesser/Emballagen, Tanks ohne Spuelbescheinigung, Gasflaschen, explosive oder explosionsverdaechtige Gegenstaende; Elektro- und Elektronikaltgeraete aus privaten Haushalten, Kuehlgeraete, Oelradiatoren, Nachtspeicheroefen, Fernsehgeraete, Bildschirme, Leuchtstoffroehren, Batterien sowie Felgen mit Reifen sind ausgeschlossen; Bleibatterien nur nach vorheriger Anmeldung, Nickel-Cadmium-Batterien ausgeschlossen. Quelle: Betreiber-Website (Annahmebedingungen, Dienstleistungen), Abruf 30.10.2026.\"}",
+      "pickup_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"conditions\": \"Einsammeln und Abholung von Schrott- und Metallabfaellen fuer Gewerbe und Privat in Alpen, Bocholt, Borken, Dinslaken, Duisburg, Essen, Gelsenkirchen, Gladbeck, Huenxe, Kamp-Lintfort, Krefeld, Moers, Oberhausen, Schermbeck und Wesel, weitere Zielorte auf Anfrage; Containergestellung 2-40 cbm (Container und Deckelcontainer 2-10 cbm, Mulden 10-40 cbm), Genehmigungen fuer den Stellplatz trägt der Auftraggeber. Quelle: Betreiber-Website Dienstleistungen, Abruf 30.10.2026.\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-duisburg-dk-recycling-und-roheisen-hargreaves",
+      "values": {
+        "name": "DK Recycling und Roheisen GmbH (Hargreaves)",
+        "city": "Duisburg",
+        "street": "Werthauser Str. 182",
+        "postcode": "47053",
+        "phone": "0203 60810",
+        "email": "info@dk-duisburg.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://www.dk-duisburg.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "cd6ebce2250b51c250b32c6510dabb57a47b0e20404f42ad29484a6340dea533",
+      "seed_hash": "cd1279401572d62a",
+      "geo": [
+        51.429823999999996,
+        6.748468
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-duisburg-grillo-werke-ag",
+      "values": {
+        "name": "Grillo-Werke AG",
+        "city": "Duisburg",
+        "street": "Weseler Straße 1",
+        "postcode": "47169",
+        "phone": "+49 203 5557-0",
+        "email": "info@grillo.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "sonstige",
+        "website": "https://grillo.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "c2e7ce32add09083d342901e12e96743c25b0998282ad998ea423797e3a3610a",
+      "seed_hash": "9d4961627287e505",
+      "geo": [
+        51.429823999999996,
+        6.748468
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-dusseldorf-hartmetallschrott24",
+      "values": {
+        "name": "Hartmetallschrott24",
+        "city": "Düsseldorf",
+        "street": "Bamberger Str. 3",
+        "postcode": "40599",
+        "phone": "0172 4111 920 / Festnetz 0211 5666 3464",
+        "email": "info@hartmetallschrott24.de",
+        "opening_hours": "Mo-Fr 8:30-16:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://hartmetallschrott24.de",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "45e078ec9b2f97b537b9f07d3b9b414a549dae683522e168c0ffc5d61f777a39",
+      "seed_hash": "7fbbe3b1eb4a62f3",
+      "geo": [
+        51.1704452,
+        6.8724568
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-extertal-nahrwold-lehmeier",
+      "values": {
+        "name": "Nahrwold & Lehmeier",
+        "city": "Extertal",
+        "street": "Am Bahnhof 6 A",
+        "postcode": "32699",
+        "phone": "05262 993 900",
+        "email": "",
+        "opening_hours": "Mo-Do 08:00-12:00 & 13:00-16:00, Fr 08:00-12:00 & 13:00-15:30",
+        "description": "Nahrwold & Lehmeier GmbH — Schrott- und Altmetallankauf (Kupfer, Aluminium, Edelstahl und Stahl, Messing und Bronze, Schälkabel, Blei, Zink) zu Tagespreisen nach Marktwert mit geeichter Waage, sofortiger Auszahlung bar oder per Überweisung vor Ort; keine Mindestmenge. Zusätzlich Containerdienst, gewerbliche Entsorgung, Entrümpelung, Maschinenverschrottung und Demontage. Standort Am Bahnhof 6a, 32699 Extertal.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://nl-recycling.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "c4dec407025b8b1deefd9faf2b0142a2a43c516ebdeaba0586cab40cd4a8a112",
+      "seed_hash": "eb4f991484b2cb25",
+      "geo": [
+        52.067,
+        9.1162
+      ],
+      "dropoff_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"days\": [\"Mo\", \"Di\", \"Mi\", \"Do\", \"Fr\"], \"time_windows\": [\"08:00-12:00\", \"13:00-16:00\"], \"conditions\": \"Anlieferung am Betriebsgelände Am Bahnhof 6a, 32699 Extertal, Verwiegung auf geeichter Waage, Bewertung zum Tagespreis, Auszahlung sofort bar oder per Überweisung; Personalausweis mitbringen; ausdrücklich keine Mindestmenge. Quelle: Betreiber-Website Schrott-&-Altmetall-Seite, Abruf 30.10.2026.\"}",
+      "pickup_json": "{\"allowed\": true, \"customer_types\": [\"privat\", \"gewerbe\"], \"conditions\": \"Abholung größerer Mengen nach Terminvereinbarung; Preise: faire Tagespreise nach Marktwert, keine Preisliste veröffentlicht. Quelle: Betreiber-Website Schrott-&-Altmetall-Seite, Abruf 30.10.2026.\"}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-gelsenkirchen-cablo-tsr-aurubis-jv",
+      "values": {
+        "name": "Cablo GmbH (TSR/Aurubis-JV)",
+        "city": "Gelsenkirchen",
+        "street": "Grimbergstraße 85",
+        "postcode": "45889",
+        "phone": "0160 3329231",
+        "email": "info@cablo.eu",
+        "opening_hours": "Mo-Do 07:00-15:00, Fr 07:00-14:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "sonstige",
+        "website": "https://www.cablo.eu/",
+        "website_status": "unbekannt"
+      },
+      "notes_sha256": "0e607483978d496c0e0acecdb8ae00caab87c3530210cf53f9486151d4cb8f56",
+      "seed_hash": "abd2451c576667cb",
+      "geo": [
+        51.5426941,
+        7.125618
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-gelsenkirchen-mitte-schrottabholung-huwald",
+      "values": {
+        "name": "Schrottabholung Huwald",
+        "city": "Gelsenkirchen-Mitte",
+        "street": "Braubauerschaft 29",
+        "postcode": "45889",
+        "phone": "0176 42455495",
+        "email": "info@rhein-ruhr-abbruch-schrott.de",
+        "opening_hours": "Mo-Fr 08:00-17:00, Sa 08:00-13:00",
+        "description": "Mobiler Schrotthändler (Familienunternehmen seit 2009) — kostenlose Abholung von Schrott und Altmetall im Ruhrgebiet, kein fester Schrottplatz.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://huwald-schrottabholung.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "6256c3d62eb5d2f31e9f3a7dc1325f61ed7c1af43d9b7f36086520f4dbbdd0d9",
+      "seed_hash": "2963b73bd29890a2",
+      "geo": [
+        51.539169230769225,
+        7.08003076923077
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-gelsenkirchen-tsr-deutschland-ndl-gelsenkirchen",
+      "values": {
+        "name": "TSR Deutschland GmbH & Co. KG (Ndl. Gelsenkirchen)",
+        "city": "Gelsenkirchen",
+        "street": "Grimbergstr. 85",
+        "postcode": "45889",
+        "phone": "02093 8420-00",
+        "email": "",
+        "opening_hours": "Mo-Fr 07:00-15:30",
+        "description": "TSR-Niederlassung Gelsenkirchen (Grimbergstrasse 85): Schrottankauf und Kabelzerlegung fuer Gewerbekunden mit Containerwaren-Entladung; keine Annahme von Privatkunden.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.tsr-recycling.de/standorte/schrotthaendler-gelsenkirchen/",
+        "website_status": "blockiert"
+      },
+      "notes_sha256": "efa14a2c3a5a262b3c311a0db747d00aeb55ef38b698bbe2f24972b22985674c",
+      "seed_hash": "e556b0e529d1bd0e",
+      "geo": [
+        51.5427208,
+        7.1256538
+      ],
+      "dropoff_json": "{\"allowed\": true, \"customer_types\": [\"gewerbe\"], \"conditions\": \"Keine Annahme von Privatkunden; gewerbliche Anlieferung, Entladung von Containerware (TSR-Standortseite, 30.09.2026)\"}",
+      "pickup_json": "{\"allowed\": true, \"conditions\": \"Abholung vor Ort bei groesseren Mengen mit eigenen Spezialfahrzeugen (TSR-Standortseite, 30.09.2026)\"}",
+      "certifications": "[\"Vom Betreiber auf der Standortseite veroeffentlichte Zertifikatsdokumente (PDF-Links, Abruf 29.10.2026): Qualitätsmanagement DIN EN ISO 9001:2015, Qualitätsmanagementsystem Verordnung (EU) Nr. 333/2011 und Nr. 715/2013, Autorisierter Sammelpartner im A I U I F e.V., Energiemanagementsystem DIN EN ISO 50001:2018. Die verlinkten PDF-Dateien lieferten am 29.10.2026 beim Direktabruf HTTP 403 (Bot-Schutz der Seite), deshalb sind Zertifikatsnummern und Gueltigkeitsdauer hier NICHT belegt - die Liste ist die Zertifikatsbekanntgabe des Betreibers fuer diesen Standort.\"]"
+    },
+    {
+      "slug": "nw-gutersloh-pannhorst",
+      "values": {
+        "name": "Pannhorst",
+        "city": "Gütersloh",
+        "street": "Henry-Ford-Straße 14",
+        "postcode": "33335",
+        "phone": "",
+        "email": "",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://pannhorst.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "40ca4be4997f570ce52ae95a555dee9626c290b57364ae7ebc9db168dd258088",
+      "seed_hash": "cb57c50658f4e537",
+      "geo": [
+        51.91662,
+        8.40652
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-hurth-zimmer-schrott-und-metallhandels",
+      "values": {
+        "name": "Zimmer Schrott- und Metallhandels GmbH",
+        "city": "Hürth",
+        "street": "Grubenstr. 10",
+        "postcode": "50354",
+        "phone": "+49 2233 7179-0",
+        "email": "info@zimmer-schrott.de",
+        "opening_hours": "Anlieferung: Mo–Do 08:00–16:00, Fr 08:00–15:00; Büro: Mo–Fr 08:00–12:00 und 12:30–17:00",
+        "description": "Annahme und Aufbereitung von Stahl-, legierten Stahl- und Buntmetallschrotten; Kabelrecycling und lokale Schrottentsorgung, unter anderem für Industrie und Entsorgungswirtschaft.",
+        "status": "pruefung",
+        "trader_type": "metallhaendler",
+        "website": "https://www.zimmer-schrott.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "c97dd2ff9bc8b174f8258d39b91dbe6f4d19498fe68b71b16ef664ee2b85b76d",
+      "seed_hash": "1583c4a3cddefc67",
+      "geo": [
+        50.8549019,
+        6.8429835
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-koln-nippes-broicher-pressbetrieb",
+      "values": {
+        "name": "Broicher Pressbetrieb GmbH",
+        "city": "Köln",
+        "street": "Scheibenstr. 159",
+        "postcode": "50737",
+        "phone": "0221 7122031",
+        "email": "info@pressbetrieb.de",
+        "opening_hours": "Mo-Do 07:00-16:00, Fr 07:00-15:00",
+        "description": "Ankauf von FE- und NE-Metallen, Herstellung von Metallpaketen und Containerservice für Gewerbekunden in Köln. Kein Verkauf von Autoersatzteilen.",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.pressbetrieb.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "cc2b16d34cf12aaaa7379a271750b8530a0521ca7c5749122b98f69b3a6d1cd5",
+      "seed_hash": "5e6ef81383a46ca8",
+      "geo": [
+        50.94036444444445,
+        6.960577777777778
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-lunen-tsr-group-konzernzentrale",
+      "values": {
+        "name": "TSR Group GmbH & Co. KG (Konzernzentrale)",
+        "city": "Lünen",
+        "street": "Brunnenstraße 138",
+        "postcode": "44536",
+        "phone": "02306 106-3800",
+        "email": "info@tsr.eu",
+        "opening_hours": "",
+        "description": "Konzernzentrale/Holding der TSR Group GmbH & Co. KG in der Brunnenstrasse 138, Luenen. Kein oeffentlicher Annahmeplatz fuer Schrott; die Niederlassungen sind unter tsr-recycling.de/standorte gelistet.",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://www.tsr.eu/",
+        "website_status": "blockiert"
+      },
+      "notes_sha256": "2ff17c0e53122a588c708ff51743488e466a147ac1bbf82fae4d2f89fdde02c3",
+      "seed_hash": "feaf4752eb43739f",
+      "geo": [
+        51.6168033,
+        7.4634514
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-remscheid-friedrich-ernst-wilms",
+      "values": {
+        "name": "Friedrich Ernst Wilms GmbH & Co. KG",
+        "city": "Remscheid",
+        "street": "Reinshagener Straße 21",
+        "postcode": "42857",
+        "phone": "02191 72027",
+        "email": "gehrmann@wilms-recycling.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "pruefung",
+        "trader_type": "schrotthaendler",
+        "website": "https://wilms-recycling.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "0a3beef825785bec072a797311eea75930a6b471f33dc3de7d71cb65a7d9f899",
+      "seed_hash": "f9634bca3cc00f76",
+      "geo": [
+        51.187516666666674,
+        7.209366666666667
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "nw-siegen-srg-schrott-und-recycling",
+      "values": {
+        "name": "SRG Schrott und Recycling GmbH",
+        "city": "Siegen",
+        "street": "Industriestr. 1b",
+        "postcode": "57076",
+        "phone": "0271 7729270",
+        "email": "info@srg-siegen.de",
+        "opening_hours": "Mo-Do 07:00-16:30, Fr 07:00-16:00",
+        "description": "Unternehmensgegenstand laut Register: Schrott- und Metallhandel sowie Recycling von Gegenständen aller Art.",
+        "status": "aktiv",
+        "trader_type": "schrottplatz",
+        "website": "https://bgh.de/merchant/SRG-Schrott-Recycling-GmbH",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "797ac5d28464ac405e20673480756173bf87a14b81709d81bde11fff22cf719e",
+      "seed_hash": "34b2691b699484e0",
+      "geo": [
+        50.87618,
+        8.02102
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
