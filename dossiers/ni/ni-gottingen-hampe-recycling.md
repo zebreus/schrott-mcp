@@ -36,3 +36,9 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Recycling/Schrott
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste; die Preiszusage bleibt unbeziffert.** Die Seite `Altmetall- und Schrottverwertung` nennt das verarbeitete Materialprogramm (Eisenschrott und Eisenguss einschließlich VA-Stählen, Aluminium, Blei, Kupfer, Messing, Titan, Wolfram, Zinn, Zink) ohne Beträge, und die Startseite verspricht nur `attraktive Preise`; Euro-Beträge enthält die Domain nicht. Quelle(n): https://www.hampe.de/dienstleistungen/ ; https://www.hampe.de/ (Abruf 05.12.2026).]
+- [Recherche 05.12.2026: **Gebühren nur in den AGB.** AGB Ziffer 6 legt fest, dass `die am Tage der Leistungserbringung gültigen Preise` gelten, und Ziffer 7 nennt für die Wiederbereitstellung eingezogener Behälter `mindestens aber 50,00 € zuzüglich Mehrwertsteuer je Aufstellungsort/Vorgang` sowie ein Kündigungsrecht bei Entgelterhöhung von mehr als 10 % des Gesamtentgelts; Materialpreise nennt keine Seite. Quelle(n): https://www.hampe.de/agb/ (Abruf 05.12.2026).]
+- [Recherche 05.12.2026: **Keine Preisdatei in den Downloads.** Die Downloadseite der Niederlassung führt ausschließlich Zertifikate (EfB, QM nach ISO 9001, Altfahrzeug-Demontagepartner und Bescheinigung nach der Altfahrzeug-Verordnung), keine Preisliste; dasselbe gilt für den Eintrag `NL Göttingen` auf der konzernweiten REMONDIS-Downloadseite. Quelle(n): https://www.hampe.de/download/ ; https://www.remondis-entsorgung.de/downloads/ (Abruf 05.12.2026).]

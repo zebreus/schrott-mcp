@@ -45,3 +45,7 @@ Gelben Seiten, das auf ein fremdes Portal verweist.
 
 - Abhol-Service
 - urspr. Website-Angabe: keine (Braubauerschaft 29, 0176 42455495)
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Der Auftritt `https://www.huwald-schrottabholung.de/` umfasst laut `wp-sitemap-posts-page-1.xml` nur fuenf Seiten (Startseite, `Schrottabholung: Kostenlose Schrottabholung`, `Impressum`, `Danke sehr`, `Datenschutzerklaerung`); alle wurden am 05.12.2026 gelesen: kein Eurobetrag, keine Staffel, kein Preisrechner, kein Preis-PDF. Die Leistungsseite nennt `Kostenlose Entsorgung`, `Termin ist innerhalb von 2 Stunden moeglich` und `Wir holen Schrott jeglicher Art ab`, aber keine Verguetung je Sorte und keine Mindestmenge. **ANKAUF:** nicht veroeffentlicht; **VERKAUF:** kein Verkauf belegt; **GEBUEHREN:** nur die zugesagte kostenlose Abholung, keine Tarife. Das `Impressum` nennt weiterhin `Zead Zuhier, Rhein Ruhr Schrottabholung, Flasshofstrasse 3, 46045 Oberhausen` und bestaetigt damit den im Dossier festgehaltenen Anschriftskonflikt zur Braubauerschaft 29 in Gelsenkirchen; es wurde keine Koordinate geaendert. Quelle(n): https://www.huwald-schrottabholung.de/schrottabholung-kostenlose-schrottabholung/ ; https://www.huwald-schrottabholung.de/impressum/ ; https://www.huwald-schrottabholung.de/wp-sitemap-posts-page-1.xml (Abruf 05.12.2026).]

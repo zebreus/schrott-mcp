@@ -36,3 +36,8 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Schrott
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste: der einzige Euro-Wert der Domain ist ein Buchungspreis.** Der Online-Termin `Schrott Abholung` ist im Seitenquelltext als schema.org-Offer mit `price` 1 und `priceCurrency` EUR bei 30 Minuten Dauer hinterlegt; das ist die Vergütung für die Online-Buchung eines Abholtermins und kein Preis je Material. Quelle(n): https://www.schrotthandel-salloum.de/service-page/schrott-abholung ; https://www.schrotthandel-salloum.de/book-online (Abruf 05.12.2026).]
+- [Recherche 05.12.2026: **Materialprogramm ohne Beträge.** Die Startseite listet die abgeholten Stoffe (Eisen, Kupfer, Zinn, Badewanne, Kessel, Stahl, Messing, Blech, Heizungen, Ofen, Aluminium, Kabel, Guss, Therme, Markisen, VA, Zink, Blei, Speicher, Alufelgen) und die kostenlose Abholung im Raum Hildesheim und bis 50 km Umgebung, aber ohne Preisangabe je Sorte, Einheit oder Stand; die Domain umfasst nur Start-, Kontakt-, Impressums- und Buchungsseiten. Quelle(n): https://www.schrotthandel-salloum.de/ ; https://www.schrotthandel-salloum.de/pages-sitemap.xml (Abruf 05.12.2026).]

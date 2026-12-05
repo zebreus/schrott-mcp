@@ -43,3 +43,7 @@ provenance_origin: table
 
 - Scheibenstr. 159, nur schrottradar-Profil
 - urspr. Website-Angabe: keine gefunden
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine Ankaufspreisliste gefunden.** Der Auftritt `https://www.pressbetrieb.de/` besteht laut `pages-sitemap.xml` aus den Seiten `Startseite`, `Containerservice`, `Impressum`, `Datenschutz` und drei Honig-Seiten; alle wurden am 05.12.2026 gelesen: kein Eurobetrag, keine Preisliste, kein Preisrechner, kein Preis-PDF. Die Seite `Containerservice` beschreibt den Ablauf bis `Entsorgung & Bezahlung: Wir verwerten Ihre Materialien auf unserem Gelände und vergueten Ihnen diese per Ueberweisung auf Ihr Konto`, nennt aber weder eine Verguetungshoehe noch eine Container- oder Presspauschale. Die Navigation der Startseite verweist auf `Metallpakete`, `Schrott & Metallentsorgung`, `Recycling` und `Kontakt`, ohne dass diese Ziele erreichbar sind (HTTP 404); der gepruefte Seitenumfang ist damit klein und vollstaendig. **ANKAUF:** nicht veroeffentlicht; **VERKAUF:** Metallpakete als Produkt ohne Preis; **GEBUEHREN:** keine Tarife. Quelle(n): https://www.pressbetrieb.de/ ; https://www.pressbetrieb.de/containerservice ; https://www.pressbetrieb.de/impressum ; https://www.pressbetrieb.de/pages-sitemap.xml (Abruf 05.12.2026).]

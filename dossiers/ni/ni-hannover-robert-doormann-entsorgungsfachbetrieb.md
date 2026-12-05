@@ -35,3 +35,8 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Importiert (Seed-Stand 2026-09-30)
 
 - Schrott-/Metallhandel, Container, Abholung
+
+### Preisliste 05.12.2026
+
+- [Recherche 05.12.2026: **Keine veröffentlichte Preisliste: die Tagespreise hängen am Aushang im Geschäft.** Die `Doormann Ankauf-AGB` bestimmen, dass `Preise sind in Landeswährung Euro nach Sorte je Gewicht ausgezeichnet` werden und `Vor der Lieferung von Ware hat der Lieferant die Pflicht, die Information unserer jeweils gültigen Tagespreise am Geschäftssitz einzuholen`; ein Betrag, eine Einheit oder ein Stand wird nirgends genannt. Quelle(n): https://www.doormann.net/doormann-ankauf-agb/ ; https://www.doormann.net/schrott-_und_metallhandel/schrottanlieferung-hannover/ (Abruf 05.12.2026).]
+- [Recherche 05.12.2026: **Gebühren aus den Container-AGB, Anlieferung ohne Mindestmenge.** Die `Doormann Container-AGB` berechnen für die vergebliche An- und Abfahrt `99,00 Euro, netto` und für Standzeiten über die vorgesehenen drei Wochen `1,00 Euro` je Kalendertag; die Anlieferungsseite nennt für Schrott und NE-Metalle `keine Mindestmengen` und die Auszahlung des `aktuellen Ankaufspreises` gegen Vorlage eines gültigen Personalausweises in bar oder per Überweisung, ebenfalls ohne Betrag. Quelle(n): https://www.doormann.net/doormann-container-agb/ ; https://www.doormann.net/schrott-_und_metallhandel/schrottanlieferung-hannover/ (Abruf 05.12.2026).]
