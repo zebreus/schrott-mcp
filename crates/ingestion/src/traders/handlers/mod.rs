@@ -56,6 +56,7 @@ pub mod hensel_recycling;
 // Keep the qualified parser and fixtures for future reactivation, but do not
 // publish rates while the operator says precious-metal buying is stopped.
 pub mod heraeus_goldstore_hanau;
+pub mod hm24_dusseldorf;
 pub mod hofmann_metall;
 pub mod hofmann_rastatt;
 pub mod huth_aschaffenburg;
@@ -216,6 +217,7 @@ pub fn all() -> Vec<Handler> {
         hofmann_metall::handler_brandis(),
         hofmann_metall::handler_schmoelln(),
         hofmann_rastatt::handler(),
+        hm24_dusseldorf::handler(),
         huth_aschaffenburg::handler(),
         kalkmann::handler(),
         katalysator_hai::handler(),
