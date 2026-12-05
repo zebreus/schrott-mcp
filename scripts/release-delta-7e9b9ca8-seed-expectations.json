@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "release_commit": "7e9b9ca89f0215b9fc2d8951bc0de86f024a5a1e",
+  "release_tree": "03a16bb8f492ce80c2397bff04e47427fc4efcd5",
+  "rehearsal_manifest_sha256": "a2dca61f3e41b54ba82ff6ccb7cb62010e8e001e18f71d55302821f8814e5f30",
+  "fields": [
+    "name",
+    "city",
+    "street",
+    "postcode",
+    "phone",
+    "email",
+    "opening_hours",
+    "description",
+    "status",
+    "trader_type",
+    "website",
+    "website_status"
+  ],
+  "scope_slugs": [
+    "bb-lubben-neuendorf-smr",
+    "by-aschaffenburg-63739-metallorum-edelmetallhandels",
+    "by-aschaffenburg-huth-schrott-metall-huth",
+    "ni-braunschweig-neuwert-schrott-altmetallhandel",
+    "ni-friesoythe-h-henken-friesoythe-auch-cloppenburg-pap"
+  ],
+  "scope": "exactly the 5 trader rows this release changes, taken from the effective delta of the private post-seed rehearsal",
+  "expectation_basis": "Actual seed_metadata in the private post-seed rehearsal for this release, /root/Documents/schrott-mcp/target/predeploy-7e9b9ca8. Values: the 11 explicit scalars, the complete seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the service JSON of every changed row. No production read, no deployment claim.",
+  "traders": [
+    {
+      "slug": "bb-lubben-neuendorf-smr",
+      "values": {
+        "name": "SMR GmbH",
+        "city": "Lübben-Neuendorf",
+        "street": "Mühlbergweg 10",
+        "postcode": "15907",
+        "phone": "+49 3546 219 98 81",
+        "email": "info@smr-luebben.de",
+        "opening_hours": "Mo-Mi+Fr 8-16 Uhr; Do 10-18 Uhr; Sa (gerade KW) 9-13 Uhr",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://smr-luebben.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "6abb5c7f7b62a761ab3b9fd65d9853b5f83a3d1e8539ec8f4d45d383177ee379",
+      "seed_hash": "a0498e50eea08e50",
+      "geo": [
+        51.9039934,
+        13.8508515
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-aschaffenburg-63739-metallorum-edelmetallhandels",
+      "values": {
+        "name": "Metallorum Edelmetallhandels GmbH",
+        "city": "Aschaffenburg",
+        "street": "Weißenburger Str. 18",
+        "postcode": "63739",
+        "phone": "06021 4542399",
+        "email": "info@edelmetallshop-aschaffenburg.de",
+        "opening_hours": "Mo-Fr 9:30-13:00 und 14:00-18:00, Sa (1. und 3. im Monat) 9:30-13:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://metallorum.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "ba254e93f250fc199ac563b5a7d7b84f0267fe6c666585c546962fa21a5a85d5",
+      "seed_hash": "6650d0daadb34e4a",
+      "geo": [
+        49.9776743,
+        9.1462504
+      ],
+      "dropoff_json": "{}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "by-aschaffenburg-huth-schrott-metall-huth",
+      "values": {
+        "name": "Huth Schrott Metall GmbH (Huth GmbH)",
+        "city": "Aschaffenburg",
+        "street": "Hafenkopfstr. 7",
+        "postcode": "63741",
+        "phone": "06021 412323",
+        "email": "info@huth-recycling.de",
+        "opening_hours": "Mo-Fr 07:30-12:00+13:00-16:30, Sa 07:30-11:30",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://www.huth-recycling.de/",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "8fe956a1c0ae24c5dd8bbf8a021fe4c2415dcbe5c12a89e981334fecad159e08",
+      "seed_hash": "b7f3d7b02aa9c619",
+      "geo": [
+        49.967827,
+        9.1080555
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[\"Entsorgungsfachbetrieb nach § 56 KrWG (ZUUM Gesellschaft für techn. Überwachung und Zertifizierung mbH, Ringstraße 26, 36396 Steinau an der Straße; Zertifikat ZUUM-272-0718-63-25-0923, Vorgangsnummer ZZFT013000318011; Prüfungsdatum 19.11.2025, Ausstellungsdatum 03.12.2025, gültig bis zum 18.03.2027; 3 Anlagen; Entsorgungsfachbetrieb Huth Schrott-Metall GmbH, Hafenkopfstraße 7, 63741 Aschaffenburg, HRB 5758 Registergericht Aschaffenburg; Anlage 1 dem Standort Hafenkopfstraße 7, 63741 Aschaffenburg zugeordnet, Tätigkeit Sammeln, Befördern, Kennnummer nach § 28 NachwV I661T02919; Anlage 2 gleicher Standort, Tätigkeit Lagern, Kennnummer I661S00397; Anlage 3 gleicher Standort, Tätigkeit Behandeln, Kennnummer I661S00397)\"]"
+    },
+    {
+      "slug": "ni-braunschweig-neuwert-schrott-altmetallhandel",
+      "values": {
+        "name": "NEUWERT Schrott & Altmetallhandel OHG",
+        "city": "Braunschweig",
+        "street": "Benzstraße 2",
+        "postcode": "38112",
+        "phone": "0531 / 28 76 60 08",
+        "email": "info@neu-wert.de",
+        "opening_hours": "",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "metallhaendler",
+        "website": "https://neu-wert.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "c3fc6b01c86bd67d9979710a60987ec5bbf2bceef75ad791b4661465d573416e",
+      "seed_hash": "f94609782af5695a",
+      "geo": [
+        52.3110865,
+        10.5067605
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    },
+    {
+      "slug": "ni-friesoythe-h-henken-friesoythe-auch-cloppenburg-pap",
+      "values": {
+        "name": "H. Henken GmbH",
+        "city": "Friesoythe",
+        "street": "Jadestraße 8",
+        "postcode": "26169",
+        "phone": "04491 21 91",
+        "email": "info@henkengmbh.de",
+        "opening_hours": "Mo–Fr 08:00–17:00 (Annahme bis 16:30); 1. Sa/Monat 08:00–13:00",
+        "description": "",
+        "status": "aktiv",
+        "trader_type": "schrotthaendler",
+        "website": "https://henkengmbh.de",
+        "website_status": "aktiv"
+      },
+      "notes_sha256": "81bad3df6723ad2e79aa6a3f657075dcdc5ef4281456254f38b77d8ab785fda6",
+      "seed_hash": "05746c50fdffc108",
+      "geo": [
+        53.0172818,
+        7.8480582
+      ],
+      "dropoff_json": "{\"allowed\":true}",
+      "pickup_json": "{}",
+      "certifications": "[]"
+    }
+  ]
+}
