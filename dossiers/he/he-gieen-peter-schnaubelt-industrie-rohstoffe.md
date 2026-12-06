@@ -50,3 +50,7 @@ Die Seedzeile führt Peter Schnaubelt Industrie-Rohstoffe GmbH & Co. KG an der S
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird entfernt** ✓✓ — **beide** ✓✓ **Registereinträge** ✓✓ (**HRA 2203** ✓✓ und **HRB 2761** ✓✓) ✓✓ sind **gelöscht** ✓✓, und die Domain `schnaubelt-metalle.de` ✓✓ ist seit **08.04.2022** ✓✓ eine **Parkseite** ✓✓ ✓✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Die frische Websuche findet „Schrott Schnaubelt Peter Industrierohstoffe GmbH & Co KG“ an Schlachthofstr. 38, 35398 Gießen nur in einem Branchenportal (https://www.schrottplatz.org/giessen). Aktuell sichtbare 11880-Ergebnisse führen an derselben Anschrift dagegen M.P. Schneider Metallhandel; die Betreiberseite/Impressum von MP Schneider war bereits als eigener Rechtsträger dokumentiert. Das Suchergebnis des Portals ist kein Beleg für Fortbestand oder Nachfolge Schnaubelt; MP-Schneider-Leistungen/-Preise bleiben strikt getrennt. Keine neuen Ankauf-/Verkaufspreise oder Gebühren für den Seed, keine Geokodierung der konkurrierenden Anschrift.]

@@ -66,3 +66,7 @@ Die Betreiberseiten waren am 21.10.2026 über HTTP direkt lesbar und nennen Sasc
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird ersetzt** ✓✓ — auf **49.780265 / 6.690349** ✓✓ **Die Beleglage** ✓✓: Die **Betreiberseite** ✓✓ (Start ✓✓, Leistungen ✓✓, Impressum ✓✓) ✓✓ ist **vollständig** ✓✓ **live** ✓✓ und nennt die **USt-IdNr. DE 242 6429 64** ✓✓ ✓✓ · `way/448614718` ✓✓ trägt genau diese **Hausnummer** ✓✓ (`addr:housenumber`=**11** ✓✓ · `addr:street`=**Pfalzeler Straße** ✓✓ · `addr:postcode`=**54293** ✓✓ · `addr:city`=**Trier** ✓✓) ✓✓ **Der gespeicherte Punkt** ✓✓ liegt **4853 m** ✓✓ daneben ✓✓ → er wird **ersetzt** ✓✓ ✓ ✓ ✓✓ **Reichweite:** Das **Register** ✓✓ kennt den Betrieb **nicht** ✓✓ — die **Efb**- und die **AfV**-Anerkennung sind **freiwillig** ✓✓ ✓ ✓ ✓✓]
+
+### Korrektur 06.12.2026 (Owner, Post-Rollout-Abgleich)
+
+- [Korrektur 06.12.2026: **Post-Rollout-Abgleich, keine Änderung:** Read-only Produktion bestätigt die bereits dokumentierte Koordinate **49.780265 / 6.690349**. Die Anschrift bleibt unverändert. Das Adressobjekt `way/448614718` trägt Hausnummer **11** an der Pfalzeler Straße, 54293 Trier; die Koordinate liegt auf diesem Objekt. Die in der Korrektur vom 24.11.2026 festgehaltene Entfernung bezog sich auf den damaligen, vor der Korrektur gespeicherten Punkt und ist kein Maß für den aktuellen Produktionspunkt. Quelle(n): live geprüftes OpenStreetMap-Objekt `way/448614718`; read-only `public.db` (06.12.2026).]

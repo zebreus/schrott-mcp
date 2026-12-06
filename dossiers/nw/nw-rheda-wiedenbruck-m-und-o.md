@@ -65,3 +65,7 @@ Ein 11880-Detailprofil führt `Schrotthandel M und O` mit Bismarckstr. 25, 33378
 ### Korrektur 04.12.2026 (Owner, Geokodierung)
 
 - [Korrektur 04.12.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers bleibt unverändert** ✓✓. Die rechtlichen Angaben des Betreiberprofils nennen `Bismarckstr. 25, 33378 Rheda-Wiedenbrück` mit Inhaber und USt-IdNr ✓✓ ✓✓. Der gespeicherte Punkt trifft das Adressobjekt `way/284438675` mit `addr:housenumber`=25 ✓✓ und `addr:postcode`=33378 ✓✓ (0,000 km ✓✓) ✓✓ ✓✓. Reichweite: Ohne ein **adressiertes** ✓✓ Objekt ✓✓ mit **genau dieser** ✓✓ **Hausnummer** ✓✓ **und** ✓✓ **passender** ✓✓ **Postleitzahl** ✓✓ und **Ort** ✓✓ darf **kein** ✓✓ **Standortpunkt** ✓✓ **stehenbleiben** ✓✓ ✓✓]
+
+### Recherche 06.12.2026: Lead- und Preisstatus
+
+- [Recherche 06.12.2026: Erneute Websuche bestätigt den öffentlichen 11880-Eintrag „Schrotthandel M und O“ an der Bismarckstr. 25. Die bereits dokumentierte stärkere Betreiberprofil-/VIES-Beleglage vom 04.12.2026 bleibt maßgeblich; die frischen Suchtreffer bringen keine neuen belegten Ankaufsbeträge, Verkaufspreise oder Gebühren. Betreiberleistungen wie Abholung/Entkernung sind Dienstleistungen und keine veröffentlichten Vergütungskurse. Quelle: https://11880.com/branchenbuch/rheda-wiedenbrueck/120674719B107318584/schrotthandel-m-und-o.html (Suchindex 06.12.2026).]

@@ -114,3 +114,7 @@ Der 11880-Detaillead führt „Schrott und Metall Reimann Metallschrotthandlung�
 ### Korrektur 23.11.2026 (Owner, Geokodierung) — der Standortpunkt bleibt unverändert
 
 - [Korrektur 23.11.2026: **Für dieses Dossier wird **kein** Standortpunkt gesetzt ✓ ✓ — Für dieses Dossier ist **kein** ✓✓ Punkt gespeichert ✓✓ — die Adresse **Daimlerstraße 12** ✓✓ trägt **IF Italy Foodworld GmbH** ✓✓, ein **fremder** ✓✓ Betrieb ✓✓ ✓ ✓ ✓ ✓ **Reichweite:** Die EfbV-/AltFahrzeugV-Anerkennung ist **freiwillig** ✓ ✓, ein Register-Nichteintrag ist **kein** Nichtexistenzbeweis ✓ ✓ ✓ ✓ Ein Verzeichnislead ist **kein** belegter Standort des Betriebs ✓ ✓ ✓ ✓ ✓ ✓ **Belege** ✓ ✓: **erstens** ✓ ✓ die Wellennotiz mit der Rückauflösung des gespeicherten Punktes ✓ ✓ (Abruf 23.11.2026 ✓ ✓), **zweitens** ✓ ✓ das **Adressobjekt** ✓ ✓ in OpenStreetMap ✓ ✓ ✓ ✓]
+
+### Recherche 06.12.2026: unabhängige Namenssuche
+
+- [Recherche 06.12.2026: Neue Websuche nach Reimann/Schrotthandel/Köln ergab keinen hinreichenden Betreiberbeleg oder eine eindeutige Verbindung zwischen Namenslead und Seed. Es werden daher keine Kontakt-, Standort- oder Konditionsdaten ergänzt. **Ankauf:** nicht verifiziert; **Verkauf:** keine zuordenbare Preisliste; **Gebühren:** keine zuordenbare Tarifangabe. Vor Geocoding bleibt Betreiber- und Adressidentität zu klären. Die Indexsuche ist kein vollständiger Gewerbenachweis.]

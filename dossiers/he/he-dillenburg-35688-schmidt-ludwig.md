@@ -108,3 +108,7 @@ Namens-/PLZ-Klärfall: Suche findet „Ludwig Schmidt Metallhandel“ als Credit
 ### Korrektur 24.11.2026 (Owner, Postleitzahl)
 
 - [Korrektur 24.11.2026: **Die Felder `city` und `postcode` sind **berichtigt** ✓✓: der Ort **Dillenburg** ✓✓ stand im Feld `city` ✓✓ **mit** der Postleitzahl **35688** ✓✓, das Feld `postcode` ✓✓ war **leer** ✓✓ ✓✓ Die Angaben stammen aus demselben **Seed-Wert** ✓✓ desselben Feldes ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Schmidt Ludwig** ✓✓, **ohne** ✓✓ Straße ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Die aktuelle Suche reproduziert den Verzeichnislead „Schmidt Metallhandel GbR Ludwig Schmidt Nico Schmidt“, Obere Mühlseite 26, 35688 Dillenburg, Tel. 02771 21040: https://gowork.de/schmidt-metallhandel-gbr-dillenburg . Das Profil weist selbst unverifizierte Nutzerinformationen/Handelsrubrik aus; es ist keine Betreiber- oder Registerquelle. Es nennt Metallwarenhandel, nicht ausdrücklich Schrottankauf. Die Dossieridentität und ältere 35687-Spur bleiben offen; keine Namens-/PLZ-Korrektur, kein Ankaufangebot abgeleitet. Keine neue GEO-Koordinate gesetzt.]

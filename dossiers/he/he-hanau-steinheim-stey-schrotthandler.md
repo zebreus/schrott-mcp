@@ -75,3 +75,7 @@ provenance_origin: table
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird entfernt** ✓✓ — die Seite führt weiterhin **kein** ✓✓ **Impressum** ✓✓, **keine** ✓✓ **Anschrift** ✓✓ und **keine** ✓✓ **Preise** ✓✓; `/impressum` ✓✓ und `/preise` ✓✓ antworten **404** ✓✓ ✓✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Die Suche nach „Stey Schrotthändler Hanau“ führt zur Website REINMAINSCHROTT. Die Website nennt 0178 9321274, MO–SA 8–17 Uhr, Schrottabholung, Demontage und Entsorgung; sie listet unter den Materialien u. a. Katalysatoren, aber keine händlerspezifischen Ankaufbeträge. Wichtig: Der Webauftritt enthält im Footer die offensichtlich generische Anschrift „Musterstraße 1, 12345 Berlin“ und nennt den Seed-Namen „Stey“ nicht. Deshalb ist weder Identität noch die Nummer dem Seed zurechenbar; keine Kontakt-/Adressfelder übernommen und keine Katalysatorpreise abgeleitet. Quelle: https://www.reinmainschrott.de/ (Betreiberseiten-Kandidat, Namens-/Impressumszuordnung offen; Abruf über Websuche 06.12.2026).]

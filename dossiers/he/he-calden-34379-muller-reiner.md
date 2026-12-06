@@ -71,3 +71,7 @@ Status bleibt pruefung.
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Calden 34379** ✓✓ stand dort **mit** der Postleitzahl **34379** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Müller Reiner** ✓✓, Straße **Oberweg 19 A** ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Die Suche nach „Reiner Müller Schrott- und Metallhandel Calden“ zeigte keinen neuen Betreiberauftritt oder unabhängigen Rechtsträger-/Standortbeleg; die bisherigen 11880- und BranchenbuchDeutschland-Einträge bleiben die einzigen bekannten Adress-/Telefonleads. Der aktuelle Suchlauf ändert nichts an der offenen Hausnummer 19/19 A, die beide als getrennte Adressobjekte dokumentiert sind. Keine neue Adresse, kein GEO, keine Ankauf-/Verkaufs-/Gebührentarife ergänzt.]

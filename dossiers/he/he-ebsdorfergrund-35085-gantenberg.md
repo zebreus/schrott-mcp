@@ -64,3 +64,7 @@ Thorsten Gantenberg ist nur der konkrete Portal-Kandidat zur erhaltenen Ebsdorfe
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Ebsdorfergrund 35085** ✓✓ stand dort **mit** der Postleitzahl **35085** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Gantenberg** ✓✓, Straße **Ebsdorfer Str. 11** ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Der 11880-Suchergebnisstand führt weiterhin Thorsten Gantenberg Schrotthandel, Ebsdorfer Str. 11, 35085 Ebsdorfergrund (Leidenhofen), Telefon 06424 928671 (https://www.11880.com/suche/entsorgung/ebsdorfergrund). Das bestätigt die Aktualität des Verzeichnisleads, nicht Betreiberidentität oder Annahmebedingungen. Keine Primärquelle, keine Ankaufkurse, Verkaufsliste oder Gebührenangaben gefunden; keine Felder ergänzt.]

@@ -54,3 +54,7 @@ certifications: '["Entsorgungsfachbetrieb nach § 56 KrWG: kein Eintrag im amtli
 ### Korrektur 24.11.2026 (Owner, Postleitzahl)
 
 - [Korrektur 24.11.2026: **Die Felder `city` und `postcode` sind **berichtigt** ✓✓: der Ort **Rüsselsheim** ✓✓ stand im Feld `city` ✓✓ **mit** der Postleitzahl **65428** ✓✓, das Feld `postcode` ✓✓ war **leer** ✓✓ ✓✓ Die Angaben stammen aus demselben **Seed-Wert** ✓✓ desselben Feldes ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Otto Matthias** ✓✓, **ohne** ✓✓ Straße ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Frische Suchen nach „Otto Matthias“ plus Schrotthandel/Rüsselsheim lieferten weiterhin keine klar zuordenbare Firma, Betreiberseite oder Anschrift. Regionale Treffer zu anderen Schrotthändlern (u. a. SRM in Messel, HWP im Rhein-Main-Gebiet) sind keine Identitätsbelege und wurden nicht verbunden. Seed-Hinweis „evtl. Ankauf“ bleibt unbestätigt; Ankauf/Verkauf/Gebühren nicht belegbar, keine GEO-Adresse vorhanden.]

@@ -74,3 +74,7 @@ Zusätzlicher Verwechslungsschutz: An der **Coermühle 4a** tritt laut eigenem I
 ### Korrektur 17.11.2026 (Nachprüfung des Shards wellec-s2)
 
 - [Korrektur 17.11.2026: **Positivkontrolle 17.11.2026:** die Standortabfrage mit **10 km** um 48147 Münster (7.6173198/52.0061943) liefert **56** Efb-Treffer und **1** Altfahrzeug-Treffer; **kein** Treffer nennt SMB.]
+
+### Recherche 06.12.2026: Verzeichnisrauschen nicht als Betreiberbeleg gewertet
+
+- [Recherche 06.12.2026: Neue Websuche findet SMB/Coermühle 12 mehrfach auf Schrotthändler- und Preisaggregatoren. Diese Seiten reproduzieren die gleiche Anschrift, ohne eine Betreiberquelle, Impressum oder aktuelle Annahmebedingungen zu liefern; ein aggregierter Materialkurs ist kein SMB-verifizierter Ankaufskurs. Keine Beziehung zu SRM/A-Z neu belegt. **Ankauf/Verkauf/Gebühren:** weiterhin keine SMB-spezifischen Konditionen belegt. Keine GEO-Änderung. Quellen: https://schrottfinder.de/smb-schrott-und-metallhandel-munster/ ; https://schrottplatzmetall.de/smb-schrott-und-metallhandel-munster/ (Suchindex 06.12.2026).]

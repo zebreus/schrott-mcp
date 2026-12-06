@@ -56,3 +56,7 @@ Ein 11880-Eintrag führt „Nagel Schrott GmbH“ an Akazienweg 8, jedoch ohne B
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Bad Vilbel 61118** ✓✓ stand dort **mit** der Postleitzahl **61118** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Nagel** ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Die aktuelle Suche zeigt weiterhin den 11880-Lead „Nagel Schrott GmbH“, Akazienweg 8, 61118 Bad Vilbel, ohne Telefon (https://www.11880.com/suche/schrotthandel/offenbach). Separat weisen registerdatengestützte Treffer Nagel Grund GmbH (HRB 90089) und Nagel Grund GmbH & Co. Wohnpark Prohn KG an Akazienweg 8 aus (https://www.registercheck.de/companies/nagel-grund-gmbh ; https://www.registercheck.de/companies/nagel-grund-gmbh-co-wohnpark-prohn-kg). Diese belegen Grundstücksgesellschaften, nicht deren Verbindung zur Schrottmarke; keine Vermengung oder Felderfüllung. Keine Annahmebedingungen, Ankaufpreise oder Gebühren für den Seed verifiziert.]

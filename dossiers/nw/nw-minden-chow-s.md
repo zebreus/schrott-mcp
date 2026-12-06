@@ -93,3 +93,7 @@ provenance_origin: table
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird entfernt** ✓✓ — das **Archiv** ✓✓ umfasst **genau fünf** ✓✓ Seiten ✓✓ (alle von **09/2015** ✓✓) ✓✓, **ohne** ✓✓ **Preisseite** ✓✓ und **ohne** ✓✓ **Straßenanschrift** ✓✓ ✓✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ ✓✓ ✓✓]
+
+### Recherche 06.12.2026: ergänzende Exaktsuche und Adressvarianten
+
+- [Recherche 06.12.2026: Die aktuelle Suchindex-Abfrage zeigt weiterhin konkurrierende Chow-Spuren: „Schrotthandel S. Chow“ wird unter Meißener Weg 222 geführt, während 11880/Gelbe Seiten einen Chow-Eintrag an Grille 75a/75b führen; außerdem erscheint „Christian Chow Schrotthandel“ an Lichtenbergstr. 10. Das sind nicht ohne Weiteres dieselbe Person bzw. derselbe Betrieb. Die exakten Treffer bestätigen den bereits dokumentierten Adresskonflikt, liefern aber keinen Betreiberbeleg oder belastbare Annahmestelle. Keine Adresse, Koordinate oder Preis übernommen. Quellen: https://minden-mi.branchen-info.net/schrotthandel-s-chow/4707996/ ; https://www.gelbeseiten.de/branchen/schrotthaendler/minden%20westfalen%20stadtteil%20mei%C3%9Fen ; https://www.11880.com/branchenbuch/minden-westfalen/060440092B102259574/christian-chow-schrotthandel.html (Suchindex, 06.12.2026).]

@@ -117,3 +117,7 @@ Preisangabe.
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Dietzenbach 63128** ✓✓ stand dort **mit** der Postleitzahl **63128** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Manuel** ✓✓, Straße **Rohrbrunner Weg 2-4** ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Neue Suchtreffer führen „Manuel.&.Schrotthändler“ weiterhin an Rohrbrunner Weg 2–4, 63128 Dietzenbach, mit 0152 13319683 und teils der E-Mail horvathmanu86@gmail.com (https://www.gelbeseiten.de/gsbiz/d8087cbe-8083-49a5-ba6d-58dfd7475e1e ; https://www.11880.com/suche/schrotthandel/darmstadt). Das sind Verzeichnisprofile, trotz eines „vom Inhaber bestätigt“-Hinweises auf 11880 keine Betreiberseite oder Nachweis eines Annahmehofs. Die Adresse wird zugleich unter „Lorenzo Schrotthandel“ geführt; unterschiedliche Namen/Kontakte lassen gemeinsame Identität offen. ANKAUF: keine numerischen Kurse oder Bedingungen; VERKAUF/GEBÜHREN: keine belegten Listen/Tarife. Keine Felder geändert.]

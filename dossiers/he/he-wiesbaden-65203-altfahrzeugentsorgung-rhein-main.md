@@ -51,3 +51,7 @@ Unspezifischer Seedname ohne belegten Inhaber, Hofadresse oder Kontakt. Aktuelle
 ### Korrektur 24.11.2026 (Owner, Postleitzahl)
 
 - [Korrektur 24.11.2026: **Die Felder `city` und `postcode` sind **berichtigt** ✓✓: der Ort **Wiesbaden** ✓✓ stand im Feld `city` ✓✓ **mit** der Postleitzahl **65203** ✓✓, das Feld `postcode` ✓✓ war **leer** ✓✓ ✓✓ Die Angaben stammen aus demselben **Seed-Wert** ✓✓ desselben Feldes ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Altfahrzeugentsorgung Rhein-Main** ✓✓, **ohne** ✓✓ Straße ✓✓ ✓✓]
+
+### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
+
+- [Recherche 06.12.2026: Exakte Suche nach „Altfahrzeugentsorgung Rhein-Main“/Wiesbaden 65203 brachte keinen eindeutig zuordenbaren Betreiber. Die sichtbaren Treffer für Fahrzeugankauf, MOHR in 65201 bzw. allgemeine Autoverwertung sind andere Unternehmen/Leads und keine Identitätsbrücke zum generischen Seed. Weder Fahrzeugankauf noch kostenlose Abholung fremder Anbieter wurden als Seed-Leistung übernommen. Keine neue Anschrift sicher zuordenbar; keine GEO-Änderung. Quellen: https://www.schrott-mohr.de/ (separater Anbieter) ; https://www.mg-autoverwertung.de/ (separater Anbieter; Abruf 06.12.2026).]

@@ -88,3 +88,7 @@ Der Lead ist ueber drei Verzeichnisnetze stabil: 11880 fuehrt "Karin Leßel von"
 ### Korrektur 24.11.2026 (Owner, Geokodierung)
 
 - [Korrektur 24.11.2026 (Owner, Geokodierung): **Der Standortpunkt dieses Dossiers wird entfernt** ✓✓ — die **Gelben Seiten** ✓✓ führen den Eintrag **nicht mehr** ✓✓, und das **Efb**-**Register** ✓✓ kennt **0/0** ✓✓ ✓✓ ✓✓ **Reichweite:** Die **Beleglage** ✓✓ lässt **keinen** ✓✓ **Standortpunkt** ✓✓ zu — die Recherche hat **keine** ✓✓ **belegte** ✓✓ **Anschrift** ✓✓ **mit** ✓✓ **Betreiber**- **oder** ✓✓ **Registerbeleg** ✓✓ **gefunden** ✓✓ ✓✓ ✓✓]
+
+### Recherche 06.12.2026: Anschrift bleibt Verzeichnis-Lead
+
+- [Recherche 06.12.2026: Neue Websuche findet Leßel/Karin von Leßel weiterhin an Ahmser Str. 86, 32052 Herford; die Treffer sind Branchenverzeichnisse bzw. deren Suchauszüge und ändern nicht den bisherigen Befund: kein Betreiber- oder Gewerbenachweis, der Person und aktuelle Annahmestelle verbindet. Ankauf, Verkauf und Gebühren bleiben unbelegt. Die Hausnummer ist kein hinreichender Grund für einen Betriebs-GEO-Punkt. Quellen: https://www.11880.com/branchenbuch/herford/060440090B27400780/karin-lessel-von.html ; https://www.schrottplatz-info.de/schrottplatz/Herford/Lessel-K-von (Suchindex 06.12.2026).]
