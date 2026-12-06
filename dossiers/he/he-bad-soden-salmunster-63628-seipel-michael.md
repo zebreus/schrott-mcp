@@ -57,3 +57,7 @@ Creditreform-Suchauszug liefert nun den konkreten Kandidaten Michael-Alois Seipe
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Bad Soden-Salmünster 63628** ✓✓ stand dort **mit** der Postleitzahl **63628** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Seipel Michael** ✓✓, Straße **Hufeisenstr. 3** ✓✓ ✓✓]
+
+### Klarstellung 06.12.2026 (Owner-Vermerk)
+
+- [Klarstellung 06.12.2026: Der Owner-Vermerk vom 24.11.2026 bleibt unverändert erhalten. Er dokumentiert ausschließlich die Trennung von Ortswert und Postleitzahl gemäß Seedwert und Katalogkonvention; er ist kein unabhängiger Beleg für Betriebsidentität, Geschäfts- oder Annahmeanschrift oder Geokodierung.]

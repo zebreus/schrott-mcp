@@ -50,3 +50,7 @@ Der Seed „Dk“ in Weiterstadt ist nicht eindeutig genug, um ihn einem Betrieb
 ### Korrektur 24.11.2026 (Owner, Postleitzahl)
 
 - [Korrektur 24.11.2026: **Die Felder `city` und `postcode` sind **berichtigt** ✓✓: der Ort **Weiterstadt** ✓✓ stand im Feld `city` ✓✓ **mit** der Postleitzahl **64331** ✓✓, das Feld `postcode` ✓✓ war **leer** ✓✓ ✓✓ Die Angaben stammen aus demselben **Seed-Wert** ✓✓ desselben Feldes ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Dk** ✓✓, **ohne** ✓✓ Straße ✓✓ ✓✓]
+
+### Klarstellung 06.12.2026 (Owner-Vermerk)
+
+- [Klarstellung 06.12.2026: Der Owner-Vermerk vom 24.11.2026 bleibt unverändert erhalten. Er dokumentiert ausschließlich die Trennung von Ortswert und Postleitzahl gemäß Seedwert und Katalogkonvention; er ist kein unabhängiger Beleg für Betriebsidentität, Geschäfts- oder Annahmeanschrift oder Geokodierung.]

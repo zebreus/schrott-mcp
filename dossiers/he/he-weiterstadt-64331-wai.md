@@ -52,3 +52,7 @@ NorthData führt **Wai GmbH**, HRB 87307 beim AG Darmstadt, mit Geschäftsanschr
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Weiterstadt 64331** ✓✓ stand dort **mit** der Postleitzahl **64331** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Wai GmbH** ✓✓, Straße **Georg-Storm-Straße 33** ✓✓ ✓✓]
+
+### Klarstellung 06.12.2026 (Owner-Vermerk)
+
+- [Klarstellung 06.12.2026: Der Owner-Vermerk vom 24.11.2026 bleibt unverändert erhalten. Er dokumentiert ausschließlich die Trennung von Ortswert und Postleitzahl gemäß Seedwert und Katalogkonvention; er ist kein unabhängiger Beleg für Betriebsidentität, Geschäfts- oder Annahmeanschrift oder Geokodierung.]

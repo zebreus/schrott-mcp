@@ -47,3 +47,7 @@ Ein direkt gelesener Schrottplatz.org-Eintrag führt „Schrott Arbter Stefan“
 ### Korrektur 24.11.2026 (Owner, Postleitzahl)
 
 - [Korrektur 24.11.2026: **Die Felder `city` und `postcode` sind **berichtigt** ✓✓: der Ort **Wolfhagen** ✓✓ stand im Feld `city` ✓✓ **mit** der Postleitzahl **34466** ✓✓, das Feld `postcode` ✓✓ war **leer** ✓✓ ✓✓ Die Angaben stammen aus demselben **Seed-Wert** ✓✓ desselben Feldes ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Arbter Stefan** ✓✓, **ohne** ✓✓ Straße ✓✓ ✓✓]
+
+### Klarstellung 06.12.2026 (Owner-Vermerk)
+
+- [Klarstellung 06.12.2026: Der Owner-Vermerk vom 24.11.2026 bleibt unverändert erhalten. Er dokumentiert ausschließlich die Trennung von Ortswert und Postleitzahl gemäß Seedwert und Katalogkonvention; er ist kein unabhängiger Beleg für Betriebsidentität, Geschäfts- oder Annahmeanschrift oder Geokodierung.]
