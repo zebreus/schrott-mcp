@@ -75,3 +75,7 @@ Status bleibt pruefung.
 ### Recherche 06.12.2026 (unabhängiger Aktualitätscheck)
 
 - [Recherche 06.12.2026: Die Suche nach „Reiner Müller Schrott- und Metallhandel Calden“ zeigte keinen neuen Betreiberauftritt oder unabhängigen Rechtsträger-/Standortbeleg; die bisherigen 11880- und BranchenbuchDeutschland-Einträge bleiben die einzigen bekannten Adress-/Telefonleads. Der aktuelle Suchlauf ändert nichts an der offenen Hausnummer 19/19 A, die beide als getrennte Adressobjekte dokumentiert sind. Keine neue Adresse, kein GEO, keine Ankauf-/Verkaufs-/Gebührentarife ergänzt.]
+
+### Korrektur 07.12.2026 (OSM-Bounding-Box)
+
+- [Korrektur 07.12.2026: Die historische Notiz vom 11.11.2026 enthält für way/425282760 fälschlich die Bounding-Box 9.4069454/50.4106068 bis 9.4071839/50.4107523. Sie bleibt als unveränderte Recherchehistorie erhalten; maßgeblich korrigiert wird hiermit der Sachwert auf 9.4069454/51.4106068 bis 9.4071839/51.4107523, bestätigt durch die direkten Weg-Knoten. OSM führt Oberweg 19 (way/425282760) und 19a (node/8658936584) weiterhin als getrennte Adressobjekte ohne Betreiberzuordnung. Daraus wird keine Geschäftsadresse oder Koordinate für den Händler abgeleitet; GEO/Produktion bleiben unverändert. Quelle(n): https://api.openstreetmap.org/api/0.6/way/425282760/full ; https://api.openstreetmap.org/api/0.6/node/8658936584.json]
