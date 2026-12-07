@@ -24,9 +24,9 @@ provenance_origin: table
 
 ## Überblick
 
-Ein einzelnes 11880-Verzeichnisprofil führt „Joachim Götz Schrotthandel“ in Pfungstadt, Eschollbrücker Str. 102, 64319, Tel. 06157 83237, in den Rubriken Altmaterial-/Schrotthandel. Es gibt keinen bestätigten Betreiber-/Registerbeleg oder Nachweis, dass dort heute Kunden angenommen werden.
+Die Betreiberwebsite „RecyclingFix“ nennt im Impressum Joachim Götz als Betreiber des Containerdienstes und dieselbe Anschrift Eschollbrücker Str. 102, 64319 Pfungstadt sowie Festnetz, Mobilnummer und E-Mail; sie bewirbt Containervermietung für Darmstadt-Dieburg. Das belegt den Betreiber-/Adressbezug für den Containerdienst, nicht automatisch die getrennte 11880-Kategorie „Schrotthandel“ oder eine Annahmestelle für angelieferten Schrott.
 
-**Preise:** **ANKAUF** – keine Kurse; **VERKAUF** – keine Liste; **GEBÜHREN** – keine Tarife. **GEO:** Betriebsidentität und öffentlich zugängliche Annahmestelle erst unabhängig verifizieren.
+**Preise:** **ANKAUF** – keine Schrottkurse oder Annahmebedingungen; **VERKAUF** – keine Material-/Teilepreisliste; **GEBÜHREN** – Betreiberwebsite nennt für Container 14 mietfreie Tage, danach 3 €/Tag zzgl. MwSt.; dies ist kein Schrotttarif. **GEO:** Containerdienst belegt, öffentliche Schrottannahmestelle nicht.
 
 ## Timeline
 
@@ -46,3 +46,7 @@ Ein einzelnes 11880-Verzeichnisprofil führt „Joachim Götz Schrotthandel“ i
 ### Korrektur 24.11.2026 (Owner, Postleitzahl)
 
 - [Korrektur 24.11.2026: **Die Felder `city` und `postcode` sind **berichtigt** ✓✓: der Ort **Pfungstadt** ✓✓ stand im Feld `city` ✓✓ **mit** der Postleitzahl **64319** ✓✓, das Feld `postcode` ✓✓ war **leer** ✓✓ ✓✓ Die Angaben stammen aus demselben **Seed-Wert** ✓✓ desselben Feldes ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Götz Joachim** ✓✓, **ohne** ✓✓ Straße ✓✓ ✓✓]
+
+### Recherche 07.12.2026
+
+- [Recherche 07.12.2026: **Neue Betreiberquelle schließt die Lücke zur Identität des Containerdienstes, aber nicht zur Schrottannahme.** Die Website RecyclingFix nennt im Impressum „Joachim Götz / RecyclingFix Containerdienst“, Eschollbrücker Str. 102, 64319 Pfungstadt, Tel. 06157 83237, Mobil 0177 6005780, info@recyclingfix.de und USt-IdNr. DE251775083. Die Startseite bewirbt Containerlieferung im Umkreis und listet Containergrößen 5/7/10 m³; die ersten 14 Tage Miete seien kostenlos, danach 3 €/Tag zzgl. MwSt. Das sind **Containerdienst-/Mietkonditionen, keine Ankaufspreise für Schrott**. Die offizielle Selbstauskunft bestätigt namens- und adressgleiche Person/Anschrift zum 11880-Schrotthandel-Lead, belegt aber weder, dass dieser Dienst zusätzlich Schrott ankauft, noch öffentliche Selbstanlieferung. ANKAUF: weiterhin keine Schrottkurse oder Annahmebedingungen belegt. VERKAUF: keine Material-/Teilepreisliste. GEBÜHREN: nur die genannten Container-Mietkonditionen für den Betreiberauftritt; nicht auf Schrottannahme oder Abholung übertragen. Kein Frontmatter-Fill und keine GEO-Freigabe für eine Schrottannahmestelle. Quelle(n): https://recyclingfix.de/ (Betreiberwebsite, Impressum und Leistungsangaben direkt geprüft, Abruf 07.12.2026); https://www.11880.com/branchenbuch/pfungstadt/060440090B100217149/joachim-goetz-schrotthandel.html (Verzeichnislead).]
