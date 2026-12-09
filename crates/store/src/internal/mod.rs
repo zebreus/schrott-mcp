@@ -9,6 +9,7 @@ use super::error::StoreError;
 pub mod geocode;
 pub mod oauth;
 pub mod pipeline;
+mod privacy;
 pub mod sharing;
 pub mod users;
 
@@ -20,6 +21,7 @@ pub use users::{ApiTokenSecret, ApiTokenView, SessionRow, UserRow};
 /// Private internal database handle.
 pub struct InternalDb {
     conn: Mutex<rusqlite::Connection>,
+    username_key: [u8; 32],
 }
 
 impl InternalDb {
@@ -28,7 +30,7 @@ impl InternalDb {
         std::fs::create_dir_all(data_dir).map_err(|e| {
             StoreError::Db(rusqlite::Error::InvalidPath(data_dir.join(e.to_string())))
         })?;
-        let conn = rusqlite::Connection::open(data_dir.join("internal.db"))?;
+        let mut conn = rusqlite::Connection::open(data_dir.join("internal.db"))?;
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
         // Domain schemas, in dependency order (users first for FK targets).
         conn.execute_batch(users::SCHEMA)?;
@@ -36,13 +38,53 @@ impl InternalDb {
         conn.execute_batch(oauth::SCHEMA)?;
         conn.execute_batch(pipeline::SCHEMA)?;
         conn.execute_batch(sharing::SCHEMA)?;
+        let username_key = privacy::load_key(&conn, data_dir)?;
+        privacy::migrate(&mut conn, &username_key)?;
         Ok(Self {
             conn: Mutex::new(conn),
+            username_key,
         })
     }
 
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, rusqlite::Connection>, StoreError> {
         self.conn.lock().map_err(|_| StoreError::Lock)
+    }
+
+    /// Delete expired authentication/download data and old free-text reports.
+    /// Caller supplies a trusted UTC timestamp, not a request argument.
+    /// Also retries pending WAL erasure even if no additional rows expire.
+    pub fn prune_private_data(&self, now: &str) -> Result<(), StoreError> {
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let mut deleted = 0;
+            for table in [
+                "sessions",
+                "oauth_codes",
+                "oauth_access_tokens",
+                "oauth_refresh_tokens",
+                "result_blobs",
+            ] {
+                deleted += tx.execute(
+                    &format!("DELETE FROM {table} WHERE julianday(expires_at) <= julianday(?1)"),
+                    [now],
+                )?;
+            }
+            deleted += tx.execute(
+                "DELETE FROM feedback WHERE julianday(created_at) <= julianday(?1, '-90 days')",
+                [now],
+            )?;
+            Ok(((), deleted != 0))
+        })
+    }
+
+    /// Deleting an account cascades its sessions/tokens; reports are unlinked.
+    /// Success means logical deletion committed; busy WAL erasure is retried.
+    pub fn delete_user(&self, user_id: i64) -> Result<(), StoreError> {
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let deleted = tx.execute("DELETE FROM users WHERE id = ?1", [user_id])?;
+            Ok(((), deleted != 0))
+        })
     }
 }
 
@@ -128,21 +170,82 @@ mod tests {
     fn feedback_stores_and_rejects_bad_severity() {
         let dir = TempDbDir::new("feedback");
         let db = InternalDb::open(dir.path()).expect("test db opens");
-        let uid = db
-            .create_user("reporter", "hash", true, "2026-01-01T00:00:00Z")
-            .expect("user created");
         let id = db
-            .create_feedback(
-                Some(uid),
-                "high",
-                "stale price",
-                "item 12",
-                "2026-01-01T00:00:00Z",
-            )
+            .create_feedback("high", "stale price", "item 12", "2026-01-01T00:00:00Z")
             .expect("valid feedback stores");
         assert_eq!(id, 1);
         assert!(db
-            .create_feedback(None, "cosmic", "x", "", "2026-01-01T00:00:00Z")
+            .create_feedback("cosmic", "x", "", "2026-01-01T00:00:00Z")
             .is_err());
+    }
+
+    #[test]
+    fn retention_removes_expired_data_but_keeps_live_credentials() {
+        let (_dir, db) = temp_db("privacy-retention");
+        let past = "2026-01-01T00:00:00Z";
+        let now = "2026-12-08T00:00:00Z";
+        let far = "2027-01-01T00:00:00Z";
+        let uid = db.create_user("retention", "hash", true, past).unwrap();
+        db.create_session("expired", uid, past, past).unwrap();
+        db.create_session("live", uid, now, far).unwrap();
+        db.create_oauth_tokens(
+            "old-access",
+            "old-refresh",
+            uid,
+            "client",
+            "read",
+            past,
+            past,
+            past,
+        )
+        .unwrap();
+        db.create_oauth_tokens("access", "refresh", uid, "client", "read", now, far, far)
+            .unwrap();
+        db.create_result_blob("expired-result", "{}", past, past)
+            .unwrap();
+        db.create_feedback("low", "expired report", "", past)
+            .unwrap();
+        db.create_feedback("low", "current report", "", now)
+            .unwrap();
+        db.prune_private_data(now).unwrap();
+        assert!(db.find_session("expired").unwrap().is_none());
+        assert!(db.find_session("live").unwrap().is_some());
+        assert!(db.find_access_token("old-access").unwrap().is_none());
+        assert!(db.find_refresh_token("old-refresh").unwrap().is_none());
+        assert!(db.find_access_token("access").unwrap().is_some());
+        assert!(db.find_refresh_token("refresh").unwrap().is_some());
+        assert!(db.find_result_blob("expired-result").unwrap().is_none());
+        let conn = db.lock().unwrap();
+        let reports: i64 = conn
+            .query_row("SELECT COUNT(*) FROM feedback", [], |r| r.get(0))
+            .unwrap();
+        let linked: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM feedback WHERE user_id IS NOT NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(reports, 1);
+        assert_eq!(linked, 0);
+    }
+
+    #[test]
+    fn deleting_accounts_cascades_every_authentication_credential() {
+        let (_dir, db) = temp_db("privacy-delete");
+        let now = "2026-01-01T00:00:00Z";
+        let far = "2027-01-01T00:00:00Z";
+        let uid = db.create_user("delete-me", "hash", true, now).unwrap();
+        db.create_session("session", uid, now, far).unwrap();
+        db.create_oauth_tokens("access", "refresh", uid, "client", "read", now, far, far)
+            .unwrap();
+        db.create_api_token(uid, "prefix", "hash", now).unwrap();
+        assert_eq!(db.list_api_tokens(uid).unwrap()[0].name, "MCP");
+        db.delete_user(uid).unwrap();
+        assert!(db.find_user_by_username("delete-me").unwrap().is_none());
+        assert!(db.find_session("session").unwrap().is_none());
+        assert!(db.find_access_token("access").unwrap().is_none());
+        assert!(db.find_refresh_token("refresh").unwrap().is_none());
+        assert!(db.list_api_tokens(uid).unwrap().is_empty());
     }
 }

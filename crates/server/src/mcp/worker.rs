@@ -277,13 +277,8 @@ pub async fn run_query(
         // client gets the cause, not a generic death notice.
         let error = classify_death(&status, &stderr);
         if matches!(error, WorkerError::Died) {
-            tracing::warn!(
-                "query worker died: status={status} stderr={}",
-                String::from_utf8_lossy(&stderr)
-                    .chars()
-                    .take(500)
-                    .collect::<String>()
-            );
+            // Stderr can contain SQL literals or other user-controlled data.
+            tracing::warn!("query worker died: status={status}");
         }
         return Err(error);
     }

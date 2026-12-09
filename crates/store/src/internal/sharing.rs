@@ -2,7 +2,7 @@
 
 use rusqlite::{params, OptionalExtension};
 
-use super::InternalDb;
+use super::{privacy, InternalDb};
 use crate::error::StoreError;
 
 pub(super) const SCHEMA: &str = "
@@ -33,17 +33,19 @@ impl InternalDb {
         now: &str,
         expires_at: &str,
     ) -> Result<(), StoreError> {
-        let conn = self.lock()?;
-        conn.execute(
-            "DELETE FROM result_blobs WHERE expires_at <= ?1",
-            params![now],
-        )?;
-        conn.execute(
-            "INSERT INTO result_blobs (id, payload, created_at, expires_at)
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let deleted = tx.execute(
+                "DELETE FROM result_blobs WHERE expires_at <= ?1",
+                params![now],
+            )?;
+            tx.execute(
+                "INSERT INTO result_blobs (id, payload, created_at, expires_at)
              VALUES (?1, ?2, ?3, ?4)",
-            params![id, payload, now, expires_at],
-        )?;
-        Ok(())
+                params![id, payload, now, expires_at],
+            )?;
+            Ok(((), deleted != 0))
+        })
     }
 
     /// Fetch a blob's payload and expiry, if it exists.
@@ -60,15 +62,16 @@ impl InternalDb {
 
     /// Drop a blob (used once expired).
     pub fn delete_result_blob(&self, id: &str) -> Result<(), StoreError> {
-        let conn = self.lock()?;
-        conn.execute("DELETE FROM result_blobs WHERE id = ?1", params![id])?;
-        Ok(())
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let deleted = tx.execute("DELETE FROM result_blobs WHERE id = ?1", params![id])?;
+            Ok(((), deleted != 0))
+        })
     }
 
     /// Store one MCP user feedback report for later human review.
     pub fn create_feedback(
         &self,
-        user_id: Option<i64>,
         severity: &str,
         feedback: &str,
         details: &str,
@@ -78,7 +81,7 @@ impl InternalDb {
         conn.execute(
             "INSERT INTO feedback (user_id, severity, feedback, details, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![user_id, severity, feedback, details, now],
+            params![Option::<i64>::None, severity, feedback, details, now],
         )?;
         Ok(conn.last_insert_rowid())
     }

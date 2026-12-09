@@ -6,6 +6,9 @@ fn body(status: StatusCode, content_type: &str, text: String) -> Response {
     Response::builder()
         .status(status)
         .header("content-type", content_type)
+        .header("cache-control", "no-store")
+        .header("referrer-policy", "no-referrer")
+        .header("x-content-type-options", "nosniff")
         .body(Body::from(text))
         .expect("response builds")
 }
@@ -28,6 +31,9 @@ pub fn json(status: StatusCode, value: serde_json::Value) -> Response {
 /// 303 redirect, optionally setting a cookie.
 pub fn see_other(to: &str, cookie: Option<String>) -> Response {
     let mut builder = Response::builder().status(StatusCode::SEE_OTHER);
+    builder = builder
+        .header("cache-control", "no-store")
+        .header("referrer-policy", "no-referrer");
     builder = builder.header("location", to);
     if let Some(c) = cookie {
         builder = builder.header("set-cookie", c);

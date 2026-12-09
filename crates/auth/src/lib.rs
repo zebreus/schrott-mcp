@@ -8,6 +8,7 @@ use argon2::{
     Argon2,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use hmac::{Hmac, Mac as _};
 use rand::{rngs::OsRng, RngCore as _};
 use sha2::{Digest as _, Sha256};
 use thiserror::Error;
@@ -79,6 +80,23 @@ pub fn sha256_hex(input: &str) -> String {
     format!("{digest:x}")
 }
 
+/// Keyed, domain-separated username lookup. A database copy alone cannot be
+/// used to enumerate likely usernames. Preserve existing case sensitivity.
+pub fn username_lookup(key: &[u8; 32], username: &str) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("HMAC accepts a 32-byte key");
+    mac.update(b"schrottindex.username.v1\0");
+    mac.update(username.as_bytes());
+    format!("u1_{:x}", mac.finalize().into_bytes())
+}
+
+/// Callers persist this installation key separately from the database, with
+/// restrictive filesystem permissions.
+pub fn new_username_key() -> [u8; 32] {
+    let mut key = [0; 32];
+    OsRng.fill_bytes(&mut key);
+    key
+}
+
 /// Verify a PKCE `S256` code verifier against its challenge.
 pub fn verify_pkce_s256(verifier: &str, challenge: &str) -> bool {
     let digest = Sha256::digest(verifier.as_bytes());
@@ -112,6 +130,17 @@ mod tests {
         assert_ne!(new_token(32), new_token(32));
         assert_eq!(sha256_hex("abc"), sha256_hex("abc"));
         assert_eq!(new_token(0), String::new());
+    }
+
+    #[test]
+    fn username_lookup_is_keyed_stable_and_case_sensitive() {
+        let key = [7; 32];
+        let hash = super::username_lookup(&key, "Alice");
+        assert_eq!(hash, super::username_lookup(&key, "Alice"));
+        assert_ne!(hash, super::username_lookup(&[8; 32], "Alice"));
+        assert_ne!(hash, super::username_lookup(&key, "alice"));
+        assert_eq!(hash.len(), 67);
+        assert!(!hash.contains("Alice"));
     }
 
     #[test]

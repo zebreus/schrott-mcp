@@ -5,6 +5,10 @@ use thiserror::Error;
 /// Errors the store layer can return.
 #[derive(Debug, Error)]
 pub enum StoreError {
+    #[error("privacy configuration error: {0}")]
+    Privacy(&'static str),
+    #[error("private storage I/O failed: {0}")]
+    Io(#[from] std::io::Error),
     /// Underlying SQLite failure.
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),

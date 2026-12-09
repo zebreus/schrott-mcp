@@ -35,8 +35,9 @@ pub async fn dashboard(State(state): State<AppState>, headers: HeaderMap, uri: U
     let runs = state.internal.last_runs(8).unwrap_or_default();
     let flash = state.take_flash(user.id);
     let csrf = csrf_for(&state, &headers).unwrap_or_default();
+    let account_label = user.account_label();
     let data = pages::DashboardData {
-        username: &user.username,
+        username: &account_label,
         csrf: &csrf,
         stats: &stats,
         tokens: &tokens,
@@ -49,7 +50,6 @@ pub async fn dashboard(State(state): State<AppState>, headers: HeaderMap, uri: U
 
 #[derive(Deserialize)]
 pub struct TokenForm {
-    name: String,
     csrf: String,
 }
 
@@ -65,18 +65,12 @@ pub async fn create_token(
     if !check_csrf(&state, &headers, &form.csrf) {
         return forbidden(&state);
     }
-    let name = form.name.trim();
-    let name = if name.is_empty() {
-        "mcp".to_owned()
-    } else {
-        name.to_owned()
-    };
     let secret = format!("smp_{}", schrott_mcp_auth::new_token(30));
     let prefix: String = secret.chars().take(12).collect();
     let hash = schrott_mcp_auth::sha256_hex(&secret);
     match state
         .internal
-        .create_api_token(user.id, &name, &prefix, &hash, &AppState::now())
+        .create_api_token(user.id, &prefix, &hash, &AppState::now())
     {
         Ok(_) => {
             state.set_flash(

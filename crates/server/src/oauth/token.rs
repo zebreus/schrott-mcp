@@ -36,17 +36,21 @@ pub async fn token(State(state): State<AppState>, Form(form): Form<TokenForm>) -
         let now = chrono::Utc::now();
         let access_exp = (now + chrono::Duration::hours(1)).to_rfc3339();
         let refresh_exp = (now + chrono::Duration::days(30)).to_rfc3339();
-        if let Err(e) = state.internal.create_oauth_tokens(
-            &access,
-            &refresh,
-            user_id,
-            client_id,
-            scope,
-            &now.to_rfc3339(),
-            &access_exp,
-            &refresh_exp,
-        ) {
-            tracing::warn!("oauth mint failed: {e}");
+        if state
+            .internal
+            .create_oauth_tokens(
+                &access,
+                &refresh,
+                user_id,
+                client_id,
+                scope,
+                &now.to_rfc3339(),
+                &access_exp,
+                &refresh_exp,
+            )
+            .is_err()
+        {
+            tracing::warn!("oauth mint failed");
             return super::server_error();
         }
         respond::json(

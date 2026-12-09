@@ -80,7 +80,9 @@ pub fn layout(
          <header><nav aria-label=\"Konto\"><div class=\"wrap\"><a class=\"brand\" href=\"/\">Schrott<span>MCP</span></a>\
          <div class=\"sp\"></div>{auth_links}</div></nav></header>\
          <main id=\"main\"><div class=\"wrap\">{body}</div></main>\
-         <footer><div class=\"wrap\"><span>Mit Liebe für die Schrottbranche gemacht.</span></div></footer>\
+          <footer><div class=\"wrap\"><span>Mit Liebe für die Schrottbranche gemacht.</span>\
+          <p><a href=\"/plugin\">Plugin &amp; Skill</a> · <a href=\"/privacy\">Datenschutz</a> · \
+          <a href=\"/terms\">Nutzungsbedingungen</a> · <a href=\"/support\">Support</a></p></div></footer>\
          </body></html>",
         esc(description),
         esc(description),
@@ -105,7 +107,7 @@ pub fn marketing(base_url: &str, user: Option<&str>) -> String {
          <p>Schrott MCP sammelt Schrotthändler, Wertstoffhändler &amp; Co. aus ganz Deutschland \
          in einem sauberen, abfragbaren Modell — mit aktuellen und historischen Preisen, \
          transparenter Quellenlage und Anbindung per Model Context Protocol.</p>\
-         <div>{ctas}</div>\
+          <div>{ctas} <a class=\"btn ghost\" href=\"/plugin\">Plugin &amp; SQL-Skill</a></div>\
          <div class=\"connect\"><code>{mcp}</code><span>← deine MCP-Server-URL</span></div></div>\
          <div class=\"grid\">\
          <div class=\"card\"><h2>Eine URL, keine Konfiguration</h2><p>Trage die MCP-Server-URL in deinem \
@@ -187,7 +189,8 @@ pub fn signup(
              <label for=\"signup-user\">Benutzername</label>\
              <input id=\"signup-user\" type=\"text\" name=\"username\" value=\"{}\" autocomplete=\"username\" \
              autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" maxlength=\"32\" required>\
-             <p class=\"hint\" id=\"signup-user-hint\">3–32 Zeichen: Buchstaben, Ziffern, '_' und '-'.</p>\
+              <p class=\"hint\" id=\"signup-user-hint\">3–32 Zeichen: Buchstaben, Ziffern, '_' und '-'. \
+              Wähle ein Pseudonym. Wir speichern nur einen geschützten Lookup-Hash.</p>\
              <label for=\"signup-pass\">Passwort (min. 8 Zeichen)</label>\
              <input id=\"signup-pass\" type=\"password\" name=\"password\" autocomplete=\"new-password\" \
              minlength=\"8\" aria-describedby=\"signup-pass-hint\" required>\
@@ -197,7 +200,9 @@ pub fn signup(
              minlength=\"8\" required>\
              <label class=\"check\"><input type=\"checkbox\" name=\"professional\" value=\"yes\"{checked}>\
              <span>Ich bestätige, dass ich <b>professioneller Datennutzer</b> bin und mit den Daten verantwortungsvoll umgehe.</span></label>\
-             <div class=\"rowb\"><button class=\"btn\" type=\"submit\">Registrieren</button>\
+              <p class=\"hint\">Mit der Registrierung akzeptierst du die <a href=\"/terms\">Nutzungsbedingungen</a>. \
+              Informationen zur Datenverarbeitung stehen im <a href=\"/privacy\">Datenschutz</a>.</p>\
+              <div class=\"rowb\"><button class=\"btn\" type=\"submit\">Registrieren</button>\
              <a class=\"btn ghost\" href=\"/login?next={}\">Schon ein Konto?</a></div></form>",
             esc(next),
             esc(username),
@@ -408,7 +413,6 @@ pub fn dashboard(base_url: &str, d: DashboardData<'_>) -> String {
          <code>Authorization: Bearer</code>-Header für deinen MCP-Client.</p>\
          <form method=\"post\" action=\"/tokens/create\" class=\"tokrow\">\
          <input type=\"hidden\" name=\"csrf\" value=\"{}\">\
-         <input type=\"text\" name=\"name\" placeholder=\"Token-Name (z. B. claude)\" aria-label=\"Token-Name\" autocomplete=\"off\">\
          <button class=\"btn\" type=\"submit\">Anlegen</button></form>\
          <div class=\"tablewrap\"><table><tr><th scope=\"col\">Name</th><th scope=\"col\">Präfix</th><th scope=\"col\">Erstellt</th><th scope=\"col\">Zuletzt genutzt</th><th scope=\"col\"><span class=\"vh\">Aktionen</span></th></tr>{token_rows}</table></div></div>\
          <div class=\"card\"><h3>Datenerfassung</h3>\
@@ -418,11 +422,21 @@ pub fn dashboard(base_url: &str, d: DashboardData<'_>) -> String {
          <form method=\"post\" action=\"/api/ingest/run\">\
          <input type=\"hidden\" name=\"csrf\" value=\"{}\">\
          <button class=\"btn\" type=\"submit\">Jetzt erfassen</button></form>\
-         <div class=\"tablewrap\"><table style=\"margin-top:12px\"><tr><th scope=\"col\">Lauf</th><th scope=\"col\">Gestartet</th><th scope=\"col\">Beendet</th><th scope=\"col\">Status</th><th scope=\"col\">Detail</th></tr>{run_rows}</table></div></div>",
+          <div class=\"tablewrap\"><table style=\"margin-top:12px\"><tr><th scope=\"col\">Lauf</th><th scope=\"col\">Gestartet</th><th scope=\"col\">Beendet</th><th scope=\"col\">Status</th><th scope=\"col\">Detail</th></tr>{run_rows}</table></div></div>\
+          <div class=\"card\"><h3>Konto löschen</h3>\
+          <p>Entfernt dein Konto und widerruft alle Sitzungen und Token. Unverknüpfte Datenmeldungen \
+          bleiben bis zu ihrer Löschfrist bestehen. Diese Aktion ist nicht rückgängig zu machen.</p>\
+          <form method=\"post\" action=\"/account/delete\">\
+          <input type=\"hidden\" name=\"csrf\" value=\"{}\">\
+          <label for=\"delete-password\">Aktuelles Passwort</label>\
+          <input id=\"delete-password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required>\
+          <button class=\"btn ghost\" type=\"submit\" onclick=\"return confirm('Konto und alle Zugangstoken endgültig löschen?')\">Konto endgültig löschen</button>\
+          </form></div>",
         esc(d.username),
         d.stats.traders,
         d.stats.materials,
         d.stats.prices,
+        esc(d.csrf),
         esc(d.csrf),
         esc(d.csrf)
     );

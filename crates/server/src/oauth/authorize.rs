@@ -89,6 +89,7 @@ pub async fn authorize_get(
         .map(|t| state.issue_csrf(&t))
         .unwrap_or_default();
     let scope = q.scope.clone().unwrap_or_else(|| "read".to_owned());
+    let account_label = user.account_label();
     respond::html(crate::web::pages::consent(
         crate::web::pages::ConsentData {
             client_id: &client.client_id,
@@ -96,7 +97,7 @@ pub async fn authorize_get(
             redirect_uri: &redirect_uri,
             scope: &scope,
             raw_query: &raw,
-            username: &user.username,
+            username: &account_label,
             csrf: &csrf,
             code_challenge: &challenge,
             oauth_state: q.state.as_deref(),

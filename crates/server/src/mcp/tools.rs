@@ -26,20 +26,20 @@ pub(super) fn tool_catalog() -> Value {
         {
             "name": TOOL_QUERY,
             "title": "Schrottdaten per SQL abfragen",
-            "annotations": {"readOnlyHint": true},
+            "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false},
             "description": format!("Führe genau ein lesendes SELECT (oder WITH … SELECT) über den geteilten Schrott-Datenbestand aus und erhalte {{download_url, columns, rows}}. {SCHEMA_DOC} columns listet {{name, type}} je Spalte; rows sind Objekte mit Spaltennamen als Schlüsseln. Regeln: genau eine Anweisung (ein Semikolon am Ende ist erlaubt), keine Schreib-/Pragma-Anweisungen (werden abgelehnt). Die Inline-Vorschau ist größenbegrenzt; download_url enthält immer das komplette Ergebnis als JSON und bleibt 7 Tage gültig. Beispiele: SELECT trader, city, price, unit FROM v_current_prices WHERE material_slug = 'kupfer-millberry' ORDER BY price DESC LIMIT 10 — SELECT slug, name, city, postcode FROM traders WHERE city = 'Berlin' LIMIT 20 — SELECT observed_at, price, source_type, published FROM prices WHERE trader_id = 1 AND material_id = 2 ORDER BY observed_at DESC LIMIT 50."),
             "inputSchema": {"type": "object",
                 "properties": {
                     "sql": {"type": "string", "description": "Eine einzelne, eigenständige SELECT-Anweisung"},
-                    "max_rows": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Zeilenlimit; truncated=true, wenn mehr Zeilen existieren"},
+                    "max_rows": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximale Inline-Vorschau; truncated_after nennt die Anzahl angezeigter Zeilen, wenn weitere existieren"},
                 },
                 "required": ["sql"], "additionalProperties": false},
         },
         {
             "name": TOOL_FEEDBACK,
             "title": "Datenproblem melden",
-            "annotations": {"readOnlyHint": false},
-            "description": "Melde ein Problem mit den Schrottdaten — falsche Werte, veraltete Preise, fehlende Händler. Meldungen werden für Menschen zur Prüfung gespeichert.",
+            "annotations": {"readOnlyHint": false, "destructiveHint": false, "openWorldHint": false, "idempotentHint": false},
+            "description": "Melde auf ausdrücklichen Nutzerauftrag ein Problem mit den Schrottdaten — falsche Werte, veraltete Preise, fehlende Händler. Text und Details werden ohne Kontozuordnung für Menschen zur Prüfung gespeichert und nach 90 Tagen gelöscht. Nur nötige Händler-Slugs/Quellen, keine Zugangsdaten, privaten Kontaktdaten oder Chatverläufe senden. Kein automatischer Bericht bei Abfragefehlern.",
             "inputSchema": {"type": "object",
                 "properties": {
                     "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
@@ -65,7 +65,7 @@ fn str_arg(params: &Value, key: &str) -> Option<String> {
 
 /// Handle the feedback tool: validate, store, acknowledge.
 /// The response is exactly one fixed string — nothing else leaks out.
-fn feedback_tool(state: &AppState, user_id: i64, id: &Option<Value>, args: &Value) -> Value {
+fn feedback_tool(state: &AppState, id: &Option<Value>, args: &Value) -> Value {
     const SEVERITIES: &[&str] = &["low", "medium", "high", "critical"];
     let severity = str_arg(args, "severity")
         .map(|s| s.trim().to_lowercase())
@@ -84,7 +84,6 @@ fn feedback_tool(state: &AppState, user_id: i64, id: &Option<Value>, args: &Valu
     };
     let details = str_arg(args, "details").unwrap_or_default();
     match state.internal.create_feedback(
-        Some(user_id),
         &severity,
         feedback.trim(),
         details.trim(),
@@ -110,7 +109,6 @@ fn int_arg(params: &Value, key: &str) -> Option<i64> {
 
 pub(super) async fn call_tool(
     state: &AppState,
-    user_id: i64,
     id: &Option<Value>,
     params: Option<Value>,
 ) -> Value {
@@ -128,7 +126,7 @@ pub(super) async fn call_tool(
         return rpc_result(id, tool_error(msg));
     }
     if name == TOOL_FEEDBACK {
-        return feedback_tool(state, user_id, id, &args);
+        return feedback_tool(state, id, &args);
     }
     let Some(sql) = str_arg(&args, "sql").filter(|s| !s.trim().is_empty()) else {
         return rpc_result(id, tool_error("missing required argument: sql".to_owned()));
@@ -197,4 +195,20 @@ pub(super) async fn call_tool(
         shown -= 1;
     };
     rpc_result(id, text_result(preview))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_tool_has_explicit_safety_annotations() {
+        let catalog = super::tool_catalog();
+        for tool in catalog.as_array().unwrap() {
+            for flag in ["readOnlyHint", "destructiveHint", "openWorldHint"] {
+                assert!(tool["annotations"][flag].is_boolean());
+            }
+        }
+        assert_eq!(catalog[0]["name"], "schrott_query_sql");
+        assert_eq!(catalog[0]["annotations"]["readOnlyHint"], true);
+        assert_eq!(catalog[1]["annotations"]["readOnlyHint"], false);
+    }
 }

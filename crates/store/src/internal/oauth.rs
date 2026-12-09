@@ -2,7 +2,7 @@
 
 use rusqlite::{params, OptionalExtension};
 
-use super::InternalDb;
+use super::{privacy, InternalDb};
 use crate::error::StoreError;
 
 pub(super) const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS oauth_clients (
@@ -11,7 +11,7 @@ pub(super) const SCHEMA: &str = "CREATE TABLE IF NOT EXISTS oauth_clients (
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS oauth_codes (
-    code TEXT PRIMARY KEY,
+    code_hash TEXT PRIMARY KEY,
     client_id TEXT NOT NULL,
     redirect_uri TEXT NOT NULL,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS oauth_codes (
     expires_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS oauth_access_tokens (
-    token TEXT PRIMARY KEY,
+    token_hash TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     client_id TEXT NOT NULL,
     scope TEXT NOT NULL DEFAULT 'read',
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS oauth_access_tokens (
     expires_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS oauth_refresh_tokens (
-    token TEXT PRIMARY KEY,
+    token_hash TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     client_id TEXT NOT NULL,
     scope TEXT NOT NULL DEFAULT 'read',
@@ -47,7 +47,6 @@ pub struct OAuthClientRow {
 
 #[derive(Debug, Clone)]
 pub struct OAuthCodeRow {
-    pub code: String,
     pub client_id: String,
     pub redirect_uri: String,
     pub user_id: i64,
@@ -124,11 +123,11 @@ impl InternalDb {
         let conn = self.lock()?;
         conn.execute(
             "INSERT INTO oauth_codes
-             (code, client_id, redirect_uri, user_id, code_challenge,
+              (code_hash, client_id, redirect_uri, user_id, code_challenge,
               code_challenge_method, scope, created_at, expires_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![
-                code,
+                schrott_mcp_auth::sha256_hex(code),
                 client_id,
                 redirect_uri,
                 user_id,
@@ -144,31 +143,37 @@ impl InternalDb {
 
     /// Consume (select + delete) an authorization code.
     pub fn take_oauth_code(&self, code: &str) -> Result<Option<OAuthCodeRow>, StoreError> {
-        let conn = self.lock()?;
-        let row: Option<OAuthCodeRow> = conn
-            .query_row(
-                "SELECT code, client_id, redirect_uri, user_id, code_challenge,
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let row: Option<OAuthCodeRow> = tx
+                .query_row(
+                    "SELECT client_id, redirect_uri, user_id, code_challenge,
                         code_challenge_method, scope, expires_at
-                 FROM oauth_codes WHERE code = ?1",
-                params![code],
-                |r| {
-                    Ok(OAuthCodeRow {
-                        code: r.get(0)?,
-                        client_id: r.get(1)?,
-                        redirect_uri: r.get(2)?,
-                        user_id: r.get(3)?,
-                        code_challenge: r.get(4)?,
-                        code_challenge_method: r.get(5)?,
-                        scope: r.get(6)?,
-                        expires_at: r.get(7)?,
-                    })
-                },
-            )
-            .optional()?;
-        if row.is_some() {
-            conn.execute("DELETE FROM oauth_codes WHERE code = ?1", params![code])?;
-        }
-        Ok(row)
+                 FROM oauth_codes WHERE code_hash = ?1",
+                    params![schrott_mcp_auth::sha256_hex(code)],
+                    |r| {
+                        Ok(OAuthCodeRow {
+                            client_id: r.get(0)?,
+                            redirect_uri: r.get(1)?,
+                            user_id: r.get(2)?,
+                            code_challenge: r.get(3)?,
+                            code_challenge_method: r.get(4)?,
+                            scope: r.get(5)?,
+                            expires_at: r.get(6)?,
+                        })
+                    },
+                )
+                .optional()?;
+            let deleted = if row.is_some() {
+                tx.execute(
+                    "DELETE FROM oauth_codes WHERE code_hash = ?1",
+                    params![schrott_mcp_auth::sha256_hex(code)],
+                )?
+            } else {
+                0
+            };
+            Ok((row, deleted != 0))
+        })
     }
 
     /// Store a fresh access/refresh token pair.
@@ -187,15 +192,29 @@ impl InternalDb {
         let conn = self.lock()?;
         conn.execute(
             "INSERT INTO oauth_access_tokens
-             (token, user_id, client_id, scope, created_at, expires_at)
+              (token_hash, user_id, client_id, scope, created_at, expires_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![access, user_id, client_id, scope, now, access_exp],
+            params![
+                schrott_mcp_auth::sha256_hex(access),
+                user_id,
+                client_id,
+                scope,
+                now,
+                access_exp
+            ],
         )?;
         conn.execute(
             "INSERT INTO oauth_refresh_tokens
-             (token, user_id, client_id, scope, created_at, expires_at)
+              (token_hash, user_id, client_id, scope, created_at, expires_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![refresh, user_id, client_id, scope, now, refresh_exp],
+            params![
+                schrott_mcp_auth::sha256_hex(refresh),
+                user_id,
+                client_id,
+                scope,
+                now,
+                refresh_exp
+            ],
         )?;
         Ok(())
     }
@@ -204,8 +223,8 @@ impl InternalDb {
     pub fn find_access_token(&self, token: &str) -> Result<Option<AccessTokenRow>, StoreError> {
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT user_id, client_id, expires_at FROM oauth_access_tokens WHERE token = ?1",
-            params![token],
+            "SELECT user_id, client_id, expires_at FROM oauth_access_tokens WHERE token_hash = ?1",
+            params![schrott_mcp_auth::sha256_hex(token)],
             |r| {
                 Ok(AccessTokenRow {
                     user_id: r.get(0)?,
@@ -222,8 +241,8 @@ impl InternalDb {
     pub fn find_refresh_token(&self, token: &str) -> Result<Option<RefreshTokenRow>, StoreError> {
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT user_id, client_id, scope, expires_at FROM oauth_refresh_tokens WHERE token = ?1",
-            params![token],
+            "SELECT user_id, client_id, scope, expires_at FROM oauth_refresh_tokens WHERE token_hash = ?1",
+            params![schrott_mcp_auth::sha256_hex(token)],
             |r| {
                 Ok(RefreshTokenRow {
                     user_id: r.get(0)?,
@@ -239,11 +258,13 @@ impl InternalDb {
 
     /// Drop a refresh token (used when rotating).
     pub fn delete_refresh_token(&self, token: &str) -> Result<(), StoreError> {
-        let conn = self.lock()?;
-        conn.execute(
-            "DELETE FROM oauth_refresh_tokens WHERE token = ?1",
-            params![token],
-        )?;
-        Ok(())
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let deleted = tx.execute(
+                "DELETE FROM oauth_refresh_tokens WHERE token_hash = ?1",
+                params![schrott_mcp_auth::sha256_hex(token)],
+            )?;
+            Ok(((), deleted != 0))
+        })
     }
 }

@@ -1,0 +1,8 @@
+{
+  "type": "oauth",
+  "authorizationUrl": "https://schrottindex.de/oauth/authorize",
+  "tokenUrl": "https://schrottindex.de/oauth/token",
+  "client": { "mode": "cimd" },
+  "resource": "https://schrottindex.de/mcp",
+  "baseScopes": ["read"]
+}

@@ -299,6 +299,23 @@ impl PublicDb {
         self.conn.lock().map_err(|_| StoreError::Lock)
     }
 
+    /// Schema only, from this database after migrations. Exclude SQLite and
+    /// FTS shadow internals; never copy records into the downloadable skill.
+    pub fn schema_ddl(&self) -> Result<String, StoreError> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT sql FROM sqlite_schema
+             WHERE type IN ('table', 'view') AND sql IS NOT NULL
+               AND name NOT LIKE 'sqlite_%'
+               AND name NOT GLOB 'traders_fts_*'
+             ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, name",
+        )?;
+        let statements = stmt
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(statements.join(";\n\n") + ";\n")
+    }
+
     /// Run one validated read-only query and materialize every row.
     /// Queries must be self-contained: no bound parameters. An optional
     /// trailing semicolon is allowed; anything stacked behind it is rejected.
@@ -381,6 +398,22 @@ impl PublicDb {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn exported_schema_tracks_actual_columns_without_exporting_records() {
+        let dir = crate::test_support::TempDbDir::new("schema-export");
+        let db = super::PublicDb::open(dir.path()).unwrap();
+        db.lock().unwrap().execute_batch(
+            "ALTER TABLE materials ADD COLUMN schema_export_marker TEXT;
+             INSERT INTO materials(slug, name_de, category, unit, description, extra_json, updated_at)
+             VALUES ('private-marker-record', 'Record not for export', 'test', 'EUR/kg', '', '{}', 'now');",
+        ).unwrap();
+        let ddl = db.schema_ddl().unwrap();
+        assert!(ddl.contains("schema_export_marker"));
+        assert!(ddl.contains("CREATE VIEW v_current_prices"));
+        assert!(!ddl.contains("private-marker-record"));
+        assert!(!ddl.contains("users"));
+    }
+
     #[test]
     fn readonly_sql_accepts_plain_selects() {
         use super::validate_readonly_sql;

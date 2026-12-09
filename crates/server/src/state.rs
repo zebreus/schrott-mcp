@@ -24,6 +24,8 @@ pub struct AppState {
     pub public: Arc<PublicDb>,
     pub http: reqwest::Client,
     pub base_url: String,
+    pub legal: Arc<crate::web::legal::LegalInfo>,
+    pub plugin_bundle: Arc<Vec<u8>>,
     /// Data directory, handed to the isolated query worker per query.
     pub data_dir: std::path::PathBuf,
     /// Pending one-time payloads per user id.

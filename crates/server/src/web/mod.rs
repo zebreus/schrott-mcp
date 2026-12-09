@@ -10,6 +10,7 @@ use crate::state::{session_token, AppState};
 
 pub mod auth;
 pub mod dashboard;
+pub mod legal;
 pub mod pages;
 pub mod site;
 pub(super) mod style;

@@ -198,3 +198,50 @@ pub async fn logout(
     }
     respond::see_other("/", Some(clear_session_cookie(state.secure_cookies())))
 }
+
+#[derive(Deserialize)]
+pub struct DeleteAccountForm {
+    csrf: String,
+    password: String,
+}
+
+/// Require a live session, CSRF and password reauthentication for deletion.
+pub async fn delete_account(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<DeleteAccountForm>,
+) -> Response {
+    let Some(user) = session_user(&state, &headers) else {
+        return respond::see_other("/login?next=/dashboard", None);
+    };
+    if !check_csrf(&state, &headers, &form.csrf) {
+        return forbidden(&state);
+    }
+    if !schrott_mcp_auth::verify_password(&user.password_hash, &form.password) {
+        state.set_flash(
+            user.id,
+            crate::state::Flash {
+                token_secret: None,
+                notice: Some("Konto nicht gelöscht: Passwort falsch.".to_owned()),
+            },
+        );
+        return respond::see_other("/dashboard", None);
+    }
+    if state.internal.delete_user(user.id).is_err() {
+        state.set_flash(
+            user.id,
+            crate::state::Flash {
+                token_secret: None,
+                notice: Some(
+                    "Konto konnte nicht gelöscht werden. Bitte versuche es erneut.".to_owned(),
+                ),
+            },
+        );
+        return respond::see_other("/dashboard", None);
+    }
+    state.take_flash(user.id);
+    if let Some(session) = session_token(&headers) {
+        state.drop_csrf(&session);
+    }
+    respond::see_other("/", Some(clear_session_cookie(state.secure_cookies())))
+}

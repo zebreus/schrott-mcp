@@ -2,19 +2,19 @@
 
 use rusqlite::{params, OptionalExtension};
 
-use super::InternalDb;
+use super::{privacy, InternalDb};
 use crate::error::StoreError;
 
 pub(super) const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE,
+    username_hash TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     professional INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS sessions (
-    token TEXT PRIMARY KEY,
+    token_hash TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
@@ -36,10 +36,16 @@ CREATE INDEX IF NOT EXISTS idx_api_tokens_user ON api_tokens(user_id);
 #[derive(Debug, Clone)]
 pub struct UserRow {
     pub id: i64,
-    pub username: String,
     pub password_hash: String,
     pub professional: bool,
     pub created_at: String,
+}
+
+impl UserRow {
+    /// Display an opaque account reference; the username is not retained.
+    pub fn account_label(&self) -> String {
+        format!("Konto {}", self.id)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -73,11 +79,12 @@ impl InternalDb {
         professional: bool,
         now: &str,
     ) -> Result<i64, StoreError> {
+        let username_hash = schrott_mcp_auth::username_lookup(&self.username_key, username);
         let conn = self.lock()?;
         let taken: Option<i64> = conn
             .query_row(
-                "SELECT id FROM users WHERE username = ?1",
-                params![username],
+                "SELECT id FROM users WHERE username_hash = ?1",
+                params![username_hash],
                 |r| r.get(0),
             )
             .optional()?;
@@ -85,26 +92,26 @@ impl InternalDb {
             return Err(StoreError::Exists("username"));
         }
         conn.execute(
-            "INSERT INTO users (username, password_hash, professional, created_at)
+            "INSERT INTO users (username_hash, password_hash, professional, created_at)
              VALUES (?1, ?2, ?3, ?4)",
-            params![username, password_hash, i64::from(professional), now],
+            params![username_hash, password_hash, i64::from(professional), now],
         )?;
         Ok(conn.last_insert_rowid())
     }
 
     /// Look a user up by username.
     pub fn find_user_by_username(&self, username: &str) -> Result<Option<UserRow>, StoreError> {
+        let username_hash = schrott_mcp_auth::username_lookup(&self.username_key, username);
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT id, username, password_hash, professional, created_at FROM users WHERE username = ?1",
-            params![username],
+            "SELECT id, password_hash, professional, created_at FROM users WHERE username_hash = ?1",
+            params![username_hash],
             |r| {
                 Ok(UserRow {
                     id: r.get(0)?,
-                    username: r.get(1)?,
-                    password_hash: r.get(2)?,
-                    professional: r.get::<_, i64>(3)? != 0,
-                    created_at: r.get(4)?,
+                    password_hash: r.get(1)?,
+                    professional: r.get::<_, i64>(2)? != 0,
+                    created_at: r.get(3)?,
                 })
             },
         )
@@ -116,15 +123,14 @@ impl InternalDb {
     pub fn find_user_by_id(&self, id: i64) -> Result<Option<UserRow>, StoreError> {
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT id, username, password_hash, professional, created_at FROM users WHERE id = ?1",
+            "SELECT id, password_hash, professional, created_at FROM users WHERE id = ?1",
             params![id],
             |r| {
                 Ok(UserRow {
                     id: r.get(0)?,
-                    username: r.get(1)?,
-                    password_hash: r.get(2)?,
-                    professional: r.get::<_, i64>(3)? != 0,
-                    created_at: r.get(4)?,
+                    password_hash: r.get(1)?,
+                    professional: r.get::<_, i64>(2)? != 0,
+                    created_at: r.get(3)?,
                 })
             },
         )
@@ -144,8 +150,8 @@ impl InternalDb {
     ) -> Result<(), StoreError> {
         let conn = self.lock()?;
         conn.execute(
-            "INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)",
-            params![token, user_id, now, expires_at],
+            "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4)",
+            params![schrott_mcp_auth::sha256_hex(token), user_id, now, expires_at],
         )?;
         Ok(())
     }
@@ -154,8 +160,8 @@ impl InternalDb {
     pub fn find_session(&self, token: &str) -> Result<Option<SessionRow>, StoreError> {
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT user_id, expires_at FROM sessions WHERE token = ?1",
-            params![token],
+            "SELECT user_id, expires_at FROM sessions WHERE token_hash = ?1",
+            params![schrott_mcp_auth::sha256_hex(token)],
             |r| {
                 Ok(SessionRow {
                     user_id: r.get(0)?,
@@ -169,9 +175,14 @@ impl InternalDb {
 
     /// Drop a browser session token.
     pub fn delete_session(&self, token: &str) -> Result<(), StoreError> {
-        let conn = self.lock()?;
-        conn.execute("DELETE FROM sessions WHERE token = ?1", params![token])?;
-        Ok(())
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let deleted = tx.execute(
+                "DELETE FROM sessions WHERE token_hash = ?1",
+                params![schrott_mcp_auth::sha256_hex(token)],
+            )?;
+            Ok(((), deleted != 0))
+        })
     }
 
     // -- API tokens -----------------------------------------------------
@@ -180,7 +191,6 @@ impl InternalDb {
     pub fn create_api_token(
         &self,
         user_id: i64,
-        name: &str,
         prefix: &str,
         hash: &str,
         now: &str,
@@ -189,7 +199,7 @@ impl InternalDb {
         conn.execute(
             "INSERT INTO api_tokens (user_id, name, prefix, hash, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![user_id, name, prefix, hash, now],
+            params![user_id, "MCP", prefix, hash, now],
         )?;
         Ok(conn.last_insert_rowid())
     }
@@ -244,11 +254,13 @@ impl InternalDb {
 
     /// Delete one of a user's tokens.
     pub fn delete_api_token(&self, id: i64, user_id: i64) -> Result<bool, StoreError> {
-        let conn = self.lock()?;
-        let n = conn.execute(
-            "DELETE FROM api_tokens WHERE id = ?1 AND user_id = ?2",
-            params![id, user_id],
-        )?;
-        Ok(n == 1)
+        let mut conn = self.lock()?;
+        privacy::with_erasure(&mut conn, |tx| {
+            let n = tx.execute(
+                "DELETE FROM api_tokens WHERE id = ?1 AND user_id = ?2",
+                params![id, user_id],
+            )?;
+            Ok((n == 1, n != 0))
+        })
     }
 }

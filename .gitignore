@@ -4,6 +4,7 @@
 *.db-shm
 /data/
 .env
+**/username-hmac.key
 
 __pycache__/
 

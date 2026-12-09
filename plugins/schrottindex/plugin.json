@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "schrottindex",
+  "version": "0.1.0",
+  "description": "German scrap traders, material acceptance and sourced current and historical prices through read-only SQL.",
+  "homepage": "https://schrottindex.de/plugin",
+  "repository": "https://github.com/zebreus/schrott-mcp",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Schrottindex",
+        "shortDescription": "Schrottpreise und Händler",
+        "longDescription": "Recherche zu deutschen Schrotthändlern, Materialien und Preisbeobachtungen mit Quellen, Einheiten, Sorten und Zeitbezug. SQL-first mit begleitendem Recherche-Skill. Daten sind unverbindlich und können unvollständig oder veraltet sein.",
+        "category": "Productivity",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://schrottindex.de",
+        "supportURL": "https://schrottindex.de/support",
+        "privacyPolicyURL": "https://schrottindex.de/privacy",
+        "termsOfServiceURL": "https://schrottindex.de/terms",
+        "defaultPrompt": [
+          "Welche Händler in Berlin veröffentlichen Ankaufspreise für Kupfer?",
+          "Vergleiche belegte Preise derselben Kupfersorte und zeige Quellen und Preisstand."
+        ],
+        "brandColor": "#e8832a"
+      }
+    }
+  }
+}

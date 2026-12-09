@@ -52,9 +52,9 @@ fn unauthorized(state: &AppState) -> Response {
 /// executor; plain GET explains itself with 405.
 pub async fn mcp_post(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
     let started = std::time::Instant::now();
-    let Some(user_id) = bearer_user(&state, &headers) else {
+    if bearer_user(&state, &headers).is_none() {
         return unauthorized(&state);
-    };
+    }
     // DNS-rebinding protection applies to browser contexts (Origin set).
     if !origin_allowed(
         headers.get("origin").and_then(|v| v.to_str().ok()),
@@ -97,8 +97,9 @@ pub async fn mcp_post(State(state): State<AppState>, headers: HeaderMap, body: B
     let is_notification = req.id.is_none();
     // Ad-hoc SQL runs in a confined worker process, so there is no
     // blocking store work left here — awaiting it never stalls the executor.
-    let method = req.method.clone();
-    let response = dispatch(&state, user_id, req).await;
+    // Unknown JSON-RPC method strings are user input, not safe log labels.
+    let method = log_method(&req.method);
+    let response = dispatch(&state, req).await;
     // `isError` lives beside `content` on the result object (per MCP);
     // a missing result (RPC error) counts as failure too.
     let failed = match response.get("result") {
@@ -121,6 +122,18 @@ pub async fn mcp_post(State(state): State<AppState>, headers: HeaderMap, body: B
     }
 }
 
+fn log_method(method: &str) -> &'static str {
+    match method {
+        "initialize" => "initialize",
+        "notifications/initialized" => "notifications/initialized",
+        "notifications/cancelled" => "notifications/cancelled",
+        "ping" => "ping",
+        "tools/list" => "tools/list",
+        "tools/call" => "tools/call",
+        _ => "unknown",
+    }
+}
+
 /// Direct GETs at the endpoint get a hint instead of a stream.
 pub async fn mcp_get() -> Response {
     respond::json(
@@ -129,7 +142,7 @@ pub async fn mcp_get() -> Response {
     )
 }
 
-async fn dispatch(state: &AppState, user_id: i64, req: RpcRequest) -> Value {
+async fn dispatch(state: &AppState, req: RpcRequest) -> Value {
     let id = &req.id;
     match req.method.as_str() {
         "initialize" => {
@@ -157,7 +170,7 @@ async fn dispatch(state: &AppState, user_id: i64, req: RpcRequest) -> Value {
         "notifications/initialized" | "notifications/cancelled" => rpc_result(id, json!({})),
         "ping" => rpc_result(id, json!({})),
         "tools/list" => rpc_result(id, json!({"tools": tool_catalog()})),
-        "tools/call" => call_tool(state, user_id, id, req.params).await,
+        "tools/call" => call_tool(state, id, req.params).await,
         _ => rpc_error(id, -32601, "method not found"),
     }
 }
@@ -213,6 +226,12 @@ fn is_batch(body: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{accepts_json, is_batch, origin_allowed, origin_of};
+
+    #[test]
+    fn log_labels_never_echo_user_controlled_methods() {
+        assert_eq!(super::log_method("tools/call"), "tools/call");
+        assert_eq!(super::log_method("alice@example.test secret"), "unknown");
+    }
 
     #[test]
     fn accept_negotiation() {

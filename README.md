@@ -10,6 +10,24 @@ identifiers stay English so agents query compactly.
 
 With love as the secret ingredient.
 
+## ChatGPT plugin and privacy
+
+The SQL-first integration package is available at `/plugin`, with a ZIP at
+`/downloads/schrottindex-plugin.zip`: MCP/OAuth configuration, a domain skill,
+live-schema reference and SQL examples. This is a downloadable package, not
+an assertion of public-directory approval. The website also exposes
+`/privacy`, `/terms` and `/support`.
+
+Account names use installation-keyed HMAC lookups instead of plaintext;
+passwords remain Argon2id hashes. Existing accounts and tokens are migrated
+without changing login credentials. Preserve `DATA_DIR/username-hmac.key`
+(mode `0600`) securely and separately from database exports. Never regenerate
+it for an existing pseudonymized database.
+
+See [design, required legal configuration and release checks](docs/chatgpt-plugin-and-privacy.md)
+before deployment, especially the private-schema rollback requirements and
+the separately applied nginx logging changes.
+
 ## Layout (cargo workspace)
 
 - `crates/core` — config, username/password validation, shared data-model types.
@@ -348,6 +366,10 @@ structured records. Every ingestion event carries `slug` (and errors)
 as top-level fields; failures are also visible in `ingestion_runs`
 (`partial`), per-trader `ingestion_steps` (`failed` + message) and the
 `raw_fetches` journal (failed attempts: `status_code` 0).
+Only application targets are enabled; `RUST_LOG` cannot activate dependency
+HTTP/TLS tracing. MCP diagnostics use fixed method labels, outcome and duration,
+not usernames, raw SQL, URLs or worker stderr. Reverse-proxy logging is a
+separate deployment concern documented under `ops/nginx/`.
 
 ```sh
 journalctl -u schrott-mcp.service -f                    # follow
