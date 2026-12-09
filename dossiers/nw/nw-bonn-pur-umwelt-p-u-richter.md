@@ -8,7 +8,7 @@ street: Friesdorfer Str. 176
 postcode: '53175'
 lat: 50.6904621
 lon: 7.1437919
-phone: 0228 9512918
+phone: '+49 228 95129-0'
 email: entsorgung@pur-umwelt.com
 opening_hours: Mo-Fr 07:00-17:00, Sa 08:00-12:00
 website: https://www.pur-umwelt.com/
@@ -106,3 +106,7 @@ Preisrunde führen und ob eine Anerkennung nach AltfahrzeugV besteht.
 ### Preisliste 05.12.2026
 
 - [Recherche 05.12.2026: **Die Ticker-Preisliste des Betriebs gehoert zum Bonn-Standort und wurde damals vom Bonn-Handler gelesen.** Die Seite `https://pur-umwelt.com/metallankauf` traegt den Stand `23.11.2026`, zeigt 29 Positionen, davon 28 numerisch bepreist, jeweils in EUR/t. Der Bonn-Handler-Lauf am 05.12.2026 15:36:11 UTC uebernahm 26 Preise und uebersprang drei Sorten (`Eisenspaene`, `Verhuettung`, `Alu-Spaene (unbekanntes Material)`); der Handler rechnet die NE-Metalle durch 1000 in EUR/kg um. Die Seite nennt Anlieferung und Waage in Bonn-Bad Godesberg. Das ist ein belegter Bonn-Lauf, aber für sich allein keine Aussage, ob dieselbe Unternehmenspreisliste auch für Aufträge oder Abholung in Hannover gilt. Quellen: https://pur-umwelt.com/metallankauf ; https://pur-umwelt.com/agb ; read-only `internal.db` (Lauf 6689, 05.12.2026).]
+
+### Korrektur 09.12.2026 (Owner, Telefonabgleich)
+
+- [Korrektur 09.12.2026: Das alte Frontmatter-Telefon `0228 9512918` wird auf die vom Betreiber aktuell gepflegte Bonner Rufnummer `+49 228 95129-0` berichtigt. Kontaktseite und Impressum nennen diese Nummer fuer P. U. Richter Umweltdienste Rheinland GmbH an der Friesdorfer Strasse 176, 53175 Bonn; das Impressum nennt HRB 8793 Amtsgericht Bonn. Die Hannoverer Kontaktangaben werden separat gefuehrt und nicht nach Bonn uebertragen. Die alte Seednummer ist auf den beiden direkt gelesenen Seiten nicht belegt; ob sie weiterhin erreichbar ist, wurde nicht behauptet. Die Korrektur verhindert, dass die bestehende, mit dem Betreiber kongruente Produktionsnummer bei einer reinen Notizaktualisierung unbelegt ueberschrieben wird. Belegbasis: autoritative Betreiberprimaerquelle fuer eigene Kontakt-/Standortfakten, kein unabhaengiges Zwei-Quellen-Identitaetspaket. Alle bisherigen Timeline-Eintraege bleiben erhalten. Quellen: https://pur-umwelt.com/kontakt ; https://pur-umwelt.com/impressum (direkt gelesen 09.12.2026).]
