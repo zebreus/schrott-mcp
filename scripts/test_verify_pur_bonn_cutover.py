@@ -296,6 +296,15 @@ class VerifierTests(unittest.TestCase):
         self.assertEqual(result["counts"]["new_contract_observations"], 26)
         self.assertEqual(result["counts"]["bonn_history"], 117)
 
+    def test_valid_v4_timestamp_only_reviewed_refresh(self):
+        manifest = "pur-bonn-20261209-v4"
+        before, after = self.root / "v4-before.db", self.root / "v4-after.db"
+        make_before(before, manifest)
+        apply_fixture(before, after, manifest, now="2026-12-09T18:00:00.123456001Z")
+        result = self.invoke(before=before, after=after, rollout="2026-12-09T17:59:59.999999999Z")
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["counts"]["unchanged_original_price_rows"], 116)
+
     def test_manifest_full_rows_match_rust_contract(self):
         source = (SCRIPT.parent.parent / "crates/store/src/public/pur_bonn.rs").read_text()
         compact = json.loads(re.search(r'const LEGACY_ROWS: &str = r#"(.*?)"#;', source, re.S)[1])

@@ -809,68 +809,78 @@ async fn pur_atomic_record_malformed_persisted_control_scope_fails_closed() {
 }
 
 #[tokio::test]
-async fn pur_atomic_record_accepts_only_the_complete_reviewed_v3_refresh() {
-    let refreshed = "2026-12-09T09:19:55.610677740+00:00";
-    let after_refresh: DateTime<Utc> = "2026-12-09T12:00:00Z".parse().unwrap();
-    for mixed in [false, true] {
-        let (dir, public, internal) = fixture();
-        let conn = Connection::open(dir.path().join("public.db")).unwrap();
-        conn.execute(
-            "UPDATE prices SET observed_at=?1,ingested_at=?1 WHERE trader_id=1096",
-            [refreshed],
-        )
-        .unwrap();
-        conn.execute(
-            "UPDATE trader_materials SET observed_at=?1,updated_at=?1 WHERE trader_id=1096",
-            [refreshed],
-        )
-        .unwrap();
-        if mixed {
+async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
+    let after_refresh: DateTime<Utc> = "2026-12-09T18:00:00Z".parse().unwrap();
+    for (refreshed, manifest) in [
+        (
+            "2026-12-09T09:19:55.610677740+00:00",
+            "pur-bonn-20261209-v3",
+        ),
+        (
+            "2026-12-09T15:22:55.445469146+00:00",
+            "pur-bonn-20261209-v4",
+        ),
+    ] {
+        for mixed in [false, true] {
+            let (dir, public, internal) = fixture();
+            let conn = Connection::open(dir.path().join("public.db")).unwrap();
             conn.execute(
-                "UPDATE trader_materials SET updated_at='2026-12-09T03:16:39.003801808+00:00'
-                 WHERE trader_id=1096 AND material_id=3",
-                [],
+                "UPDATE prices SET observed_at=?1,ingested_at=?1 WHERE trader_id=1096",
+                [refreshed],
             )
             .unwrap();
-        }
-        drop(conn);
-        let before = state(&public);
-        let original_prices = prices_before(&public);
-        let result = super::record(
-            &public,
-            &internal,
-            pur_umwelt_bonn::SLUG,
-            &outcome(),
-            &after_refresh,
-        )
-        .await;
-        if mixed {
-            assert!(
-                result.is_err(),
-                "v3 must not accept a mixed/unreviewed population"
-            );
-            assert_eq!(state(&public), before);
-        } else {
-            assert_eq!(result.unwrap().recorded, 25);
-            assert_eq!(
-                rows(&public, "SELECT manifest_id FROM pur_bonn_cutovers"),
-                vec![vec![Value::from("pur-bonn-20261209-v3")]]
-            );
-            assert_eq!(
-                rows(
-                    &public,
-                    "SELECT COUNT(*) FROM current_prices WHERE trader_id=1096"
-                )[0][0],
-                0
-            );
-            assert_eq!(
-                rows(
-                    &public,
-                    "SELECT COUNT(*) FROM current_prices WHERE trader_id=1438"
-                )[0][0],
-                27
-            );
-            assert_eq!(prices_before(&public), original_prices);
+            conn.execute(
+                "UPDATE trader_materials SET observed_at=?1,updated_at=?1 WHERE trader_id=1096",
+                [refreshed],
+            )
+            .unwrap();
+            if mixed {
+                conn.execute(
+                    "UPDATE trader_materials SET updated_at='2026-12-09T03:16:39.003801808+00:00'
+                 WHERE trader_id=1096 AND material_id=3",
+                    [],
+                )
+                .unwrap();
+            }
+            drop(conn);
+            let before = state(&public);
+            let original_prices = prices_before(&public);
+            let result = super::record(
+                &public,
+                &internal,
+                pur_umwelt_bonn::SLUG,
+                &outcome(),
+                &after_refresh,
+            )
+            .await;
+            if mixed {
+                assert!(
+                    result.is_err(),
+                    "reviewed refresh must not accept a mixed/unreviewed population"
+                );
+                assert_eq!(state(&public), before);
+            } else {
+                assert_eq!(result.unwrap().recorded, 25);
+                assert_eq!(
+                    rows(&public, "SELECT manifest_id FROM pur_bonn_cutovers"),
+                    vec![vec![Value::from(manifest)]]
+                );
+                assert_eq!(
+                    rows(
+                        &public,
+                        "SELECT COUNT(*) FROM current_prices WHERE trader_id=1096"
+                    )[0][0],
+                    0
+                );
+                assert_eq!(
+                    rows(
+                        &public,
+                        "SELECT COUNT(*) FROM current_prices WHERE trader_id=1438"
+                    )[0][0],
+                    27
+                );
+                assert_eq!(prices_before(&public), original_prices);
+            }
         }
     }
 }

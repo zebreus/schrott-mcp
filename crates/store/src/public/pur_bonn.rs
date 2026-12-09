@@ -21,6 +21,7 @@ const EXTRA: &str = "{\"map_v\":2,\"published_at_basis\":\"page_stated\"}";
 const HISTORICAL_AT: &str = "2026-12-08T21:13:30.566058965+00:00";
 const RECAPTURED_AT: &str = "2026-12-09T03:16:39.003801808+00:00";
 const REVIEWED_V3_AT: &str = "2026-12-09T09:19:55.610677740+00:00";
+const REVIEWED_V4_AT: &str = "2026-12-09T15:22:55.445469146+00:00";
 const BONN_AT: &str = "2026-12-05T15:36:12.410879310+00:00";
 
 pub(super) const SCHEMA: &str = "
@@ -636,6 +637,8 @@ impl PublicDb {
             manifest_id = "";
         } else if empty_branch(&before["bonn"]) && empty_branch(&before["hannover"]) {
             manifest_id = "pur-bonn-fresh-v1";
+        } else if before == expected_legacy(&legacy, REVIEWED_V4_AT) {
+            manifest_id = "pur-bonn-20261209-v4";
         } else if before == expected_legacy(&legacy, REVIEWED_V3_AT) {
             manifest_id = "pur-bonn-20261209-v3";
         } else if before == expected_legacy(&legacy, RECAPTURED_AT) {
@@ -854,6 +857,16 @@ impl PublicDb {
 // publication dates and 91/25 history totals matched v2 EXCEPT the same four
 // Hannover timestamp fields advanced uniformly to REVIEWED_V3_AT (98 changes).
 // v3 accepts only that complete image, never mixed or unknown newer timestamps.
+//
+// v4: separately owner-reviewed PUBLIC capture and comparison:
+// target/pur-preimage-20261209-1717/{capture.json,owner-comparison.json}.
+// Exact capture.json byte SHA256:
+// 0acd669c27e61233f1d8aeb4c338a1eb404feeef5923f671e422bd42a3d74b00
+// Capture snapshot: 2026-12-09T17:18:22.786141+00:00; SQLite mode=ro,
+// verified query_only=1, explicit read transaction. Only the same 98 Hannover
+// observation/ingestion/acceptance timestamp fields advanced to REVIEWED_V4_AT.
+// All other branch rows, counts, history summaries and schema matched v3.
+// This is another exact whole-row image, never a timestamp interval or cutoff.
 //
 // Row columns: price_id, material_id, material_slug, variant, exact_f64_decimal,
 // unit, notes, current_prices.updated_at. All shared columns are explicit in
@@ -1147,10 +1160,10 @@ mod tests {
 
     #[test]
     fn pur_bonn_exact_cutover_preserves_every_old_price_and_full_preimage() {
-        for at in [HISTORICAL_AT, RECAPTURED_AT, REVIEWED_V3_AT] {
+        for at in [HISTORICAL_AT, RECAPTURED_AT, REVIEWED_V3_AT, REVIEWED_V4_AT] {
             let (_dir, db, bonn) = setup("pur-exact-cutover", Some(at), false);
             let prepared = Prepared::new(&db);
-            let prices = prepared.prices(bonn, "2026-12-09T12:00:00Z");
+            let prices = prepared.prices(bonn, "2026-12-09T18:00:00Z");
             let acceptances = prepared.acceptances(&db);
             let before = state(&db);
             let preimage = population(&db.lock().unwrap(), bonn, Some(1096))
@@ -2106,6 +2119,31 @@ mod tests {
     }
 
     #[test]
+    fn pur_bonn_v4_owner_reviewed_timestamp_matches_complete_legacy_population() {
+        let (_dir, db, bonn) = setup("pur-v4-reviewed-preimage", Some(REVIEWED_V4_AT), false);
+        let prepared = Prepared::new(&db);
+        let result = db
+            .record_pur_bonn_snapshot(
+                &prepared.prices(bonn, "2026-12-09T18:00:00Z"),
+                &prepared.acceptances(&db),
+            )
+            .unwrap();
+        assert_eq!(
+            result,
+            PurBonnSnapshotResult {
+                recorded_prices: 25,
+                retired_hannover_prices: 25,
+                retired_bonn_prices: 10,
+                withdrawn_hannover_acceptances: 24
+            }
+        );
+        assert_eq!(
+            db.test_query("SELECT manifest_id FROM pur_bonn_cutovers")[0][0],
+            "pur-bonn-20261209-v4"
+        );
+    }
+
+    #[test]
     fn pur_bonn_r2_malformed_control_shape_cannot_hide_scope_from_old_or_new_writes() {
         for legacy_at in [None, Some(RECAPTURED_AT)] {
             let shifted = legacy_at.is_none();
@@ -2451,6 +2489,39 @@ mod tests {
             let before = state(&db);
             assert!(db.record_pur_bonn_snapshot(
                 &prepared.prices(bonn,"2026-12-09T12:00:00Z"),&prepared.acceptances(&db),
+            ).is_err(),"{change}");
+            assert_eq!(state(&db),before,"{change}");
+        }
+    }
+
+    #[test]
+    fn pur_bonn_v4_refuses_mixed_unknown_or_otherwise_changed_preimages() {
+        for change in [
+            format!("UPDATE prices SET observed_at='{REVIEWED_V3_AT}' WHERE id=188083"),
+            format!("UPDATE prices SET ingested_at='{REVIEWED_V3_AT}' WHERE id=188083"),
+            format!("UPDATE trader_materials SET observed_at='{REVIEWED_V3_AT}' WHERE trader_id=1096 AND material_id=3"),
+            format!("UPDATE trader_materials SET updated_at='{REVIEWED_V3_AT}' WHERE trader_id=1096 AND material_id=3"),
+            format!("UPDATE prices SET observed_at='{REVIEWED_V3_AT}',ingested_at='{REVIEWED_V3_AT}' WHERE trader_id=1096"),
+            format!("UPDATE trader_materials SET observed_at='{REVIEWED_V3_AT}',updated_at='{REVIEWED_V3_AT}' WHERE trader_id=1096"),
+            "UPDATE prices SET observed_at='2026-12-09T15:22:55.445469147+00:00',ingested_at='2026-12-09T15:22:55.445469147+00:00' WHERE trader_id=1096;
+             UPDATE trader_materials SET observed_at='2026-12-09T15:22:55.445469147+00:00',updated_at='2026-12-09T15:22:55.445469147+00:00' WHERE trader_id=1096".into(),
+            "UPDATE prices SET observed_at='2026-12-09T15:22:55.445469145+00:00',ingested_at='2026-12-09T15:22:55.445469145+00:00' WHERE trader_id=1096;
+             UPDATE trader_materials SET observed_at='2026-12-09T15:22:55.445469145+00:00',updated_at='2026-12-09T15:22:55.445469145+00:00' WHERE trader_id=1096".into(),
+            "UPDATE prices SET observed_at='2026-12-09T15:22:56+00:00',ingested_at='2026-12-09T15:22:56+00:00' WHERE trader_id=1096;
+             UPDATE trader_materials SET observed_at='2026-12-09T15:22:56+00:00',updated_at='2026-12-09T15:22:56+00:00' WHERE trader_id=1096".into(),
+            "UPDATE prices SET price=171 WHERE id=188083".into(),
+            "UPDATE prices SET published_at='2026-12-09T00:00:00Z' WHERE id=188083".into(),
+            "UPDATE trader_materials SET conditions='independent evidence' WHERE trader_id=1096 AND material_id=3".into(),
+            "UPDATE current_prices SET price_id=1 WHERE trader_id=1096 AND material_id=3".into(),
+            "DELETE FROM prices WHERE id=1".into(),
+            format!("UPDATE prices SET observed_at='{REVIEWED_V4_AT}' WHERE id=123553"),
+        ] {
+            let (_dir,db,bonn) = setup("pur-v4-exact-only",Some(REVIEWED_V4_AT),false);
+            let prepared = Prepared::new(&db);
+            db.lock().unwrap().execute_batch(&change).unwrap();
+            let before = state(&db);
+            assert!(db.record_pur_bonn_snapshot(
+                &prepared.prices(bonn,"2026-12-09T18:00:00Z"),&prepared.acceptances(&db),
             ).is_err(),"{change}");
             assert_eq!(state(&db),before,"{change}");
         }

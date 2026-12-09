@@ -53,7 +53,15 @@ const STYLESHEET_PATH: &str = "/assets/css/gesamt.min.css";
 /// `.ablage--bereit .ablage__feld` technique (1 px, `opacity: 0`) still does
 /// not occur in the page at all. No new rule hides a consumed element on
 /// screen, so the content stays reviewable and the hash is pinned anew.
-const STYLESHEET_SHA256: &str = "b930e6ab384f486667892d47316225d8eaaa6592754f1dd81e6e3d695f81476d";
+///
+/// The owner-approved 09.12.2026 review (`?v=1796826441`, 80,030 bytes)
+/// found exactly 47 appended bytes before the final newline:
+/// `.footer__urheber{font-size: inherit !important}`. Every other byte is
+/// identical to the reviewed 05.12.2026 body. The selector matches only the
+/// footer's software-credit link, never a consumed price element or ancestor.
+/// Evidence: `research/mkm-asset-drift-20261209-1717.md`. This remains a
+/// whole-body content pin, not permission for further footer or price changes.
+const STYLESHEET_SHA256: &str = "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499";
 
 pub fn handler() -> Handler {
     Handler {

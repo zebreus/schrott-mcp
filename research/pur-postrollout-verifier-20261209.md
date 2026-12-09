@@ -1,6 +1,6 @@
 # PUR post-rollout public-data verifier — 9 December 2026
 
-**Implemented, owner-reviewed, all 37 synthetic tests green. No production
+**Implemented, owner-reviewed, all 38 synthetic tests green. No production
 verification, repair, deployment, commit, configuration or Rust change performed
 by this verifier task. This is not predeploy approval.**
 
@@ -94,7 +94,23 @@ suite after the matching Rust addition: **37 passed, zero failures**. The earlie
 36-pass result alone does not cover these changed bytes. No production verifier
 run is claimed.
 
-Owner-checked final SHA-256:
+Owner-checked v3 SHA-256 (historical):
 
 - Verifier: `cb7f1199aea825706106eb40eff9a98fdfbbdee54d5670fc60066326bf15d974`
 - Tests: `4c8d7c9e43256bcc88ab10bb0304e39776350b65fdcc63d3ce3017d2d7e4a235`
+
+## Exact v4 timestamp-only extension, 17:18 UTC
+
+The [new full public capture](pur-preimage-20261209-1717.md) differs only in the
+same 98 Hannover time fields, now uniformly
+`2026-12-09T15:22:55.445469146+00:00`. The verifier adds one named exact
+manifest, not an accepted time range. A dedicated v4 fixture cuts over after
+18:00; all **38** tests pass, including Rust/Python manifest parity.
+
+Current owner-checked SHA-256:
+
+- Verifier: `9997eded77f63b0d4f61a316ba5d5d1a1000ffbb000ff882baebe4fe31de27c9`
+- Tests: `9bb67f1c693e1f667c5efc17bae63cbd73e67d41c6b0dfb63295b229aa2419d0`
+
+The saved v3 rehearsal remains historical evidence for `2449673e`; a new exact
+v4 candidate/source-copy rehearsal is required before execution approval.
