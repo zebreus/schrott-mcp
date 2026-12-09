@@ -1,7 +1,6 @@
 //! PUR Umwelt (Bonn, Friesdorfer Straße 176): the operator publishes the
 //! purchase prices in a ticker on the metal purchase page - 29 sorts with
-//! the quantity class and the price per tonne, under the date "Stand
-//! 23.11.2026".
+//! the quantity class and the price per tonne, under an explicit "Stand" date.
 //!
 //! Quirks, all pinned by tests:
 //! - The prices stand in the header ticker (`span.ticker__item`), not in a
@@ -17,8 +16,8 @@
 //! - Three sorts have no catalogue fraction and skip loudly: the brake
 //!   discs, the iron swarf and the aluminium tableware. "Verhüttung" is a
 //!   process, not a material (the Kalkmann precedent), and skips too.
-//! - The date stands in the ticker label ("Schrottpreise · Stand
-//!   23.11.2026") and becomes the published_at.
+//! - The ticker's explicit "Stand" date supplies both published_at and price
+//!   notes. Missing or invalid dates stay unknown; no date is inferred here.
 
 use std::collections::HashSet;
 
@@ -29,7 +28,7 @@ use super::super::{
 };
 use crate::IngestError;
 
-pub const SLUG: &str = "ni-hannover-p-u-richter-umweltdienste-rheinland";
+pub const SLUG: &str = "nw-bonn-pur-umwelt-p-u-richter";
 /// Bespoke, live-verified price URL (the purchase page with the ticker).
 pub const URL: &str = "https://pur-umwelt.com/metallankauf";
 
@@ -47,7 +46,17 @@ type Sorte = (String, String, f64);
 
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
-    let (published_at, sorten) = parse(&html)?;
+    prices_from_html(&html, status)
+}
+
+/// Build the same priced outcome for HTTP responses and offline fixtures.
+pub(crate) fn prices_from_html(html: &str, status: u16) -> Result<HandlerOutcome, IngestError> {
+    let (published_at, sorten) = parse(html)?;
+    let date_note = published_at
+        .as_deref()
+        .and_then(|date| chrono::DateTime::parse_from_rfc3339(date).ok())
+        .map(|date| format!("; Stand {}", date.format("%d.%m.%Y")))
+        .unwrap_or_default();
     let mut prices = Vec::with_capacity(sorten.len());
     let mut seen = HashSet::new();
     let mut skipped_labels = Vec::new();
@@ -88,7 +97,7 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
             price_max: None,
             confidence: Some(1.0),
             label: format!(
-                "{label} ({betrag:.3} EUR/t{}; Stand 23.11.2026)",
+                "{label} ({betrag:.3} EUR/t{}{date_note})",
                 if ziel == "EUR/t" {
                     String::new()
                 } else {
@@ -187,8 +196,7 @@ fn parse(html: &str) -> Result<(Option<String>, Vec<Sorte>), IngestError> {
             detail: "keine Preiszeile gelesen".to_owned(),
         });
     }
-    // Der **Stand** ✓✓ steht im **Ticker**-**Label** ✓✓ („Schrottpreise · Stand
-    // 23.11.2026“ ✓✓) ✓ ✓
+    // Der **Stand** ✓✓ steht im **Ticker**-**Label** ✓✓ ✓ ✓
     let text: String = doc
         .root_element()
         .text()
@@ -259,6 +267,20 @@ mod tests {
     const FIXTURE: &str = include_str!("../../../tests/fixtures/pur-preise-20261205.html");
 
     #[test]
+    fn the_registered_bonn_tariff_belongs_to_bonn_not_hannover() {
+        let handlers = crate::traders::handlers::all();
+        let registered: Vec<_> = handlers
+            .iter()
+            .filter(|handler| handler.url == "https://pur-umwelt.com/metallankauf")
+            .collect();
+        assert_eq!(registered.len(), 1, "one owner for the Bonn tariff");
+        assert_eq!(registered[0].slug, "nw-bonn-pur-umwelt-p-u-richter");
+        assert!(!handlers
+            .iter()
+            .any(|handler| { handler.slug == "ni-hannover-p-u-richter-umweltdienste-rheinland" }));
+    }
+
+    #[test]
     fn the_ticker_yields_every_sort() {
         let (published, sorten) = parse(FIXTURE).expect("parses");
         assert_eq!(
@@ -311,12 +333,156 @@ mod tests {
     }
 
     #[test]
-    fn the_metals_convert_into_the_catalog_unit() {
-        // Die **Umrechnung** ✓✓ ist eine **Division** ✓✓ durch 1000 ✓✓ - keine
-        // ✓✓ **Schätzung** ✓✓ ✓ ✓
-        assert_eq!(8800.0 / 1000.0, 8.8);
-        assert_eq!(25000.0 / 1000.0, 25.0);
-        assert_eq!(13000.0 / 1000.0, 13.0);
+    fn the_outcome_contains_all_25_real_prices_variants_and_units() {
+        let out = prices_from_html(FIXTURE, 200).expect("priced outcome");
+        // Literal contracts from the operator tariff, independently checked in
+        // research/pur-location-owner-20261209.md; not recomputed conversions.
+        let expected = vec![
+            ("mischschrott", "Händler", 160.0, "EUR/t"),
+            ("mischschrott", "Privat, ab 100 kg", 120.0, "EUR/t"),
+            ("eisenschrott-gussbruch", "", 170.0, "EUR/t"),
+            ("kupfer-millberry", "", 8.8, "EUR/kg"),
+            ("kupfer-gemischt", "Raff 95%", 7.0, "EUR/kg"),
+            ("kupfer-spaene", "", 6.5, "EUR/kg"),
+            ("messing", "", 4.8, "EUR/kg"),
+            ("messing", "Späne", 4.5, "EUR/kg"),
+            ("aluminium-blech", "rein/alt", 1.4, "EUR/kg"),
+            ("aluminium-felgen", "unsauber", 1.7, "EUR/kg"),
+            ("aluminium-isoprofile", "", 1.5, "EUR/kg"),
+            ("aluminium-guss", "ohne Eisen", 1.3, "EUR/kg"),
+            ("aluminium-spaene", "", 0.7, "EUR/kg"),
+            ("kabel-alu", "", 0.8, "EUR/kg"),
+            ("kabel-ohne-stecker", "", 3.0, "EUR/kg"),
+            ("kabel-mit-stecker", "", 1.2, "EUR/kg"),
+            ("edelstahl-v2a", "", 0.7, "EUR/kg"),
+            ("edelstahl-v4a", "", 1.3, "EUR/kg"),
+            ("edelstahl-v2a", "Späne", 0.5, "EUR/kg"),
+            ("blei", "", 1.0, "EUR/kg"),
+            ("batterien-blei", "", 0.29, "EUR/kg"),
+            ("zink", "", 1.7, "EUR/kg"),
+            ("elektromotoren", "klein", 0.65, "EUR/kg"),
+            ("zinn-geschirr", "", 13.0, "EUR/kg"),
+            ("hartmetall", "", 25.0, "EUR/kg"),
+        ];
+        let actual: Vec<_> = out
+            .prices
+            .iter()
+            .map(|price| {
+                (
+                    price.material,
+                    price.variant.as_ref(),
+                    price.price,
+                    price.unit,
+                )
+            })
+            .collect();
+        assert_eq!(
+            actual, expected,
+            "duplicated tickers must not duplicate prices"
+        );
+        for price in &out.prices {
+            assert_eq!(price.currency, "EUR");
+            assert_eq!(price.price_kind, "exact");
+            assert_eq!(price.price_min, None);
+            assert_eq!(price.price_max, None);
+            assert_eq!(price.confidence, Some(1.0));
+        }
+        assert!(out.prices[0]
+            .label
+            .starts_with("FE-Schrott gemischt Händler (160.000 EUR/t"));
+        assert!(out.prices[1]
+            .label
+            .starts_with("FE-Schrott gemischt Privat, ab 100 kg (120.000 EUR/t"));
+        assert!(out.prices[3]
+            .label
+            .starts_with("Kupfer blank (Millberry) (8800.000 EUR/t = 8.80 EUR/kg"));
+    }
+
+    #[test]
+    fn still_offered_unmapped_grades_are_skipped_not_withdrawn() {
+        let out = prices_from_html(FIXTURE, 200).expect("priced outcome");
+        assert_eq!(
+            out.skipped_labels,
+            [
+                "Bremsscheiben (keine Katalogfraktion)",
+                "Eisenspäne (keine Katalogfraktion)",
+                "Alu-Geschirr (keine Katalogfraktion)",
+                "Verhüttung (keine Katalogfraktion)",
+            ]
+        );
+        assert!(
+            out.acceptances.is_empty(),
+            "no explicit acceptance/withdrawal claims"
+        );
+    }
+
+    #[test]
+    fn the_outcome_preserves_default_price_acceptances_and_fetch_provenance() {
+        let out = prices_from_html(FIXTURE, 200).expect("priced outcome");
+        assert!(
+            !out.skip_price_acceptances,
+            "keep automatic price acceptances"
+        );
+        assert!(out.acceptances.is_empty());
+        assert!(out.trader_info.is_empty());
+        assert!(out.website_alive);
+        assert_eq!(out.fetch_url, "https://pur-umwelt.com/metallankauf");
+        assert_eq!(out.status_code, 200);
+        assert_eq!(out.byte_len, FIXTURE.len());
+    }
+
+    #[test]
+    fn price_notes_use_the_actual_08_december_source_date() {
+        let html = FIXTURE.replace("23.11.2026", "08.12.2026");
+        let out = prices_from_html(&html, 200).expect("priced outcome");
+        assert_eq!(
+            out.published_at.as_deref(),
+            Some("2026-12-08T00:00:00+00:00")
+        );
+        for price in &out.prices {
+            assert!(
+                price.label.ends_with("; Stand 08.12.2026)"),
+                "{}",
+                price.label
+            );
+            assert!(!price.label.contains("23.11.2026"), "{}", price.label);
+        }
+    }
+
+    #[test]
+    fn price_notes_follow_a_changed_source_date_without_hardcoding() {
+        let html = FIXTURE.replace("23.11.2026", "17.02.2027");
+        let out = prices_from_html(&html, 200).expect("priced outcome");
+        assert_eq!(
+            out.published_at.as_deref(),
+            Some("2027-02-17T00:00:00+00:00")
+        );
+        for price in &out.prices {
+            assert!(
+                price.label.ends_with("; Stand 17.02.2027)"),
+                "{}",
+                price.label
+            );
+        }
+    }
+
+    #[test]
+    fn price_notes_do_not_infer_a_missing_source_date() {
+        let html = FIXTURE.replace(" · Stand 23.11.2026", "");
+        let out = prices_from_html(&html, 200).expect("undated priced outcome");
+        assert_eq!(out.published_at, None);
+        for price in &out.prices {
+            assert!(!price.label.contains("Stand"), "{}", price.label);
+            assert!(!price.label.contains("2026"), "{}", price.label);
+        }
+        assert_eq!(
+            out.prices[0].label,
+            "FE-Schrott gemischt Händler (160.000 EUR/t)"
+        );
+        assert_eq!(
+            out.prices[3].label,
+            "Kupfer blank (Millberry) (8800.000 EUR/t = 8.80 EUR/kg)"
+        );
     }
 
     #[test]

@@ -31,12 +31,17 @@ P.U. Richter Umweltdienste Rheinland GmbH, Friesdorfer Straße 176, 53175 Bonn-B
 Schrottannahme am Schrottplatz mit 50-t-Fahrzeugwaage, Containerabholung und veröffentlichte
 Ankaufspreisliste. Das amtliche Fachbetrieberegister weist den Betrieb mit dem
 PÜG-Zertifikat K10582-20260512-Efb-de, gültig bis 18.08.2027, und einer Anlage für Sammeln
-und Befördern aus; das Zertifikat nennt HRB 8793 Amtsgericht Bonn. Die Preisliste trägt das
-Datum 26.10.2026, 14:30 Uhr, wurde am 01.11.2026 erneut live geprüft und ist gegenüber der
-Vorwelle unverändert; sie listet 19 bepreiste Sorten in €/t, während der Seitenkopf eine
-zweite Darstellung mit 28 Positionen in €/kg führt, mit Mindermengenabzug von 10 % unter 200
-kg und Preisanfrage ab 500 kg je Sorte. Offen bleibt, ob beide Darstellungen dieselbe
-Preisrunde führen und ob eine Anerkennung nach AltfahrzeugV besteht.
+und Befördern aus; das Zertifikat nennt HRB 8793 Amtsgericht Bonn. Die am 09.12.2026 direkt
+geprüfte neue Metallankauf-Seite trägt den Preisstand 08.12.2026 und zeigt 29 numerische
+Positionen in EUR/t. Sie nennt ausdrücklich die Anlieferung an dieser Bonner Adresse und
+die Waage Bonn-Bad Godesberg. Die AGB nennen 10 % Mindermengenabzug unter 200 kg je
+Metallsorte, Vergütung von Blech-/Mischschrott erst über 100 kg je Materialgruppe und
+Preisanfrage ab 500 kg je Sorte. Die alte Darstellung vom Oktober bleibt historische
+Evidenz. Ob diese Zahlen ebenso für konkrete Hannoverer Anlieferungen oder Abholungen
+gelten, ist nicht belegt; das ist keine Aussage gegen Metallankauf als Unternehmensleistung.
+Die bestehende Handler-Zuordnung zu Hannover und der Bonner Aktualisierungsstopp sind als
+offener Korrekturauftrag dokumentiert, nicht bereits in Produktion behoben. Die Frage
+einer Anerkennung nach AltfahrzeugV bleibt offen.
 ## Timeline
 
 ### Importiert (Seed-Stand 2026-09-30)
@@ -110,3 +115,7 @@ Preisrunde führen und ob eine Anerkennung nach AltfahrzeugV besteht.
 ### Korrektur 09.12.2026 (Owner, Telefonabgleich)
 
 - [Korrektur 09.12.2026: Das alte Frontmatter-Telefon `0228 9512918` wird auf die vom Betreiber aktuell gepflegte Bonner Rufnummer `+49 228 95129-0` berichtigt. Kontaktseite und Impressum nennen diese Nummer fuer P. U. Richter Umweltdienste Rheinland GmbH an der Friesdorfer Strasse 176, 53175 Bonn; das Impressum nennt HRB 8793 Amtsgericht Bonn. Die Hannoverer Kontaktangaben werden separat gefuehrt und nicht nach Bonn uebertragen. Die alte Seednummer ist auf den beiden direkt gelesenen Seiten nicht belegt; ob sie weiterhin erreichbar ist, wurde nicht behauptet. Die Korrektur verhindert, dass die bestehende, mit dem Betreiber kongruente Produktionsnummer bei einer reinen Notizaktualisierung unbelegt ueberschrieben wird. Belegbasis: autoritative Betreiberprimaerquelle fuer eigene Kontakt-/Standortfakten, kein unabhaengiges Zwei-Quellen-Identitaetspaket. Alle bisherigen Timeline-Eintraege bleiben erhalten. Quellen: https://pur-umwelt.com/kontakt ; https://pur-umwelt.com/impressum (direkt gelesen 09.12.2026).]
+
+### Korrektur 09.12.2026 (Owner, Preisstand und Handler-Standort)
+
+- [Korrektur 09.12.2026: Die aktuelle Metallankauf-Seite nennt Stand 08.12.2026, 29 numerische Positionen in EUR/t, Anlieferung Friesdorfer Straße 176 in Bonn und die Waage Bonn-Bad Godesberg. Der Bonn-Lauf 6689 vom 05.12.2026 bleibt historisch korrekt; danach wurde der Handler durch Commit aeeb884c auf den Hannover-Slug umgestellt. Der read-only Abgleich am 09.12.2026 bestätigt 26 stehengebliebene Bonner Current-Preise und 25 unter Hannover veröffentlichte Preise derselben Bonner Quelle. Ein gemeinsamer Unternehmensauftritt und AGB-Geltungsbereich belegen keine standortspezifische Zahlenfreigabe für Entenfangweg. Die technische Zuordnung ist deshalb zu korrigieren; diese Notiz behauptet weder einen bereits erfolgten Rollout noch rückwirkend neue Bonner Beobachtungen. Die alte Quellenhistorie und ursprünglichen Händler-IDs bleiben zu erhalten. Vor Übernahme sind außerdem zehn überholte Bonner Material-/Variantenschlüssel kontrolliert abzugleichen; Bremsscheiben und Alu-Geschirr werden weiterhin bepreist und dürfen nicht allein wegen Parser-Skips als zurückgezogen gelten. Waagegebühren von 15/20 EUR netto sind keine Ankaufspreise. Identität, Anschrift, GEO und Servicefelder werden hier nicht neu freigegeben. Quellen: https://pur-umwelt.com/metallankauf ; https://pur-umwelt.com/agb ; https://pur-umwelt.com/leistungen/sekundaerrohstoffe (Owner-Direktabruf 09.12.2026); read-only public.db/internal.db im Bericht research/pur-location-owner-20261209.md.]
