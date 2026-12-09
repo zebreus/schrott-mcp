@@ -14,11 +14,13 @@ bash scripts/release/run_cycle.sh <commit> <short> /tmp/opencode/release-targets
 #    Emdash-Check, Notenformat)
 python3 scripts/release/wave_gate.py HEAD
 
-# 3) Rollout (Backup, Binärtausch, Neustart, Health-Check, Post-Rollout-Lauf)
+# 3) Rollout nur nach separater Freigabe und verifiziertem Maintenance-Fenster
+#    (Stop, DB/Key/Binary-Backup, Migration, gepaarte Sicherung, Post-Rollout-Lauf)
 #    RELEASE_SHORT ist Pflicht: ohne sie greifen Rollout und Nachprüfung in
 #    fremde Verifier-Pins.
 RELEASE_SHORT=<short> RELEASE_COMMIT=<commit> RELEASE_TREE=<tree> \
   RELEASE_TARGET_SLUGS=/tmp/opencode/release-targets-next.json \
+  RELEASE_APPROVAL=/root/release-approvals/<candidate>.json \
   python3 scripts/release/rollout.py
 
 # 4) Nachprüfung read-only
@@ -74,3 +76,32 @@ inzwischen eine Koordinate).
 - **Vor dem Rollout** steht die Pre-Deploy-Freigabe für **exakt** den geprüften Commit, den
   Seed-Bestand und die Release-Binaries. Nach dem Rollout wird der Post-Rollout-Verifier mit dem
   tatsächlichen Rollout-Zeitpunkt read-only ausgeführt.
+
+## Private Schema-Umstellung
+
+Der gehärtete Rollout verlangt zusätzlich eine explizite, root-eigene
+`0600`-Freigabedatei. Sie bindet Commit/Tree, Probe-Manifest, beide Binaries,
+Workspace-Testlog, effektive Slug-Liste und den SHA-256 des tatsächlich
+ausgeführten Rollout-Skripts. Der Release-Zyklus erzeugt diese Freigabe nicht.
+Die Slug-Liste muss den **gemessenen effektiven Seed-Delta-Scope** abdecken,
+nicht nur die anfängliche Regressionsstichprobe.
+
+Vor dem ersten Stop müssen die scoped nginx-Entry-Points das Maintenance-Flag
+auswerten und öffentliche Prüfungen HTTP 503 ergeben. Das Flag enthält den
+vollen freigegebenen Commit. Ein exklusiver Release-Lock bleibt bis zum Ende
+gehalten; `KillMode=control-group` muss alle privaten App-Schreiber stoppen.
+Erst danach folgen WAL-sichere Backups und der Binärtausch.
+
+Das Skript entfernt weder auf Erfolg noch bei Fehler das Maintenance-Flag.
+Vor Freigabe des Verkehrs müssen die migrierten Datenbanken mit dem passenden
+geschützten Benutzernamenschlüssel gesichert und alle erforderlichen
+Post-Rollout-Prüfungen read-only grün sein. Es gibt keinen automatischen
+Produktionsdatenbank-Restore. Ein Restore älterer Kontodaten außerhalb des
+eingefrorenen Fensters kann Löschungen/Widerrufe rückgängig machen.
+
+**Stand 09.12.2026:** Die zunächst auf `316f7396` gebundene Implementierung ist
+noch kein ausführbarer Produktionsauftrag. Dieser Kandidat ist wegen zweier
+Seed-Befunde gesperrt. Nach deren Korrektur müssen Kandidat, Testzahlen, Scope
+und operative Pins neu geprüft werden; keine Freigabedatei für `316f7396`
+erstellen. Die Bedienlogik ist synthetisch zu testen und unabhängig zu prüfen,
+bevor sie für einen korrigierten Kandidaten freigegeben wird.
