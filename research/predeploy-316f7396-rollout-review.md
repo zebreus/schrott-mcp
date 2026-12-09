@@ -113,3 +113,101 @@ pending.** The delegated follow-up hit the usage limit. This addition is not
 an independent reviewer sign-off or approval of the obsolete candidate/pins.
 All remaining release conditions above still apply, including the separately
 documented atomic PUR location/data repair.
+
+## Independent R1 re-review — 2026-12-09 07:22 UTC
+
+**Disposition: R1 RESOLVED for the exact corrected bytes below. No new concrete
+P0/P1/P2 finding identified in this bounded re-review.** This supersedes the
+earlier module-R1 blocking disposition and pending independent-review status,
+not the candidate's **BLOCKED** status or the other release conditions.
+
+Independently checked on `main` at `fb131aa97b6e95d09bf5d0099c6884502a25b8d5`:
+
+- `scripts/release/rollout.py` SHA-256:
+  `6bfa4340fbb28975036a496c8ee7ea407af7ebea3cf757e9a8589db5c5306be5`.
+- `scripts/release/tests/test_rollout.py` SHA-256:
+  `6e0009ac58084ba2d2eb209716933e62d439fb19b7a04239eaefd58dde0f9116`.
+
+Both hashes were checked before and after the fresh tests. No script, supplied
+test, candidate pin or production approval file was changed.
+
+### Spec: actual durability ordering and failure preservation
+
+The corrected barriers at `rollout.py:538–546` precede both
+`disrupted = True`/the first service stop and `install_binaries()`.
+The independent harness wraps **actual `os.fsync` descriptors**, records their
+device/inode and directory type, and calls the real `fsync` before recording
+successful completion. It also observes completed directory creation and actual
+synthetic binary `os.replace` operations; this is not just a helper-call count.
+
+For a newly created backup root, the saved trace establishes:
+
+```text
+mkdir(backup_root)
+fsync(backup_root.parent) completed
+mkdir(release_directory)
+fsync(backup_root) completed
+initial manifest and release-directory fsync completed
+synthetic service stopped; pre-upgrade backups and their directory entries synced
+both saved old binaries and updated manifest/release directory synced
+replace(server); replace(query_worker)
+```
+
+The same real-inode barriers precede both replacements with an existing backup
+root. Retries after either injected publication failure re-sync the existing
+root's parent; retrying a failed release publication uses a new release directory.
+
+Injected `EIO` at **each** namespace-publication barrier, with both a new
+root/absent key and an existing root/existing synthetic key, returns blocked
+before any stop/start or binary-replacement attempt. All fixture production-file,
+installed-binary and maintenance-marker hashes, sizes and modes are unchanged;
+the original synthetic service remains active and maintenance remains intact.
+This is safe **pre-disruption preservation**, rather than a claimed stop: no
+backup/cutover operation has begun. An initial-manifest directory-fsync failure
+has the same preservation result.
+
+Separately, a directory-fsync failure **after pre-upgrade backups**, once
+disruption has begun, invokes containment, leaves the synthetic service stopped,
+preserves old binaries and DB/key contents and retains the backups and maintenance.
+Only the already-authorized private DB mode hardening has occurred. Injected
+exception text is not emitted. Two in-memory negative controls omit one parent
+barrier at a time; the independent ordering assertions reject both traces.
+Those controls do not modify the source or justify skipping either barrier.
+
+### Fresh evidence and bounded standards result
+
+**23 supplied tests passed; 12 additional independent checks passed; zero
+failures/errors.** Static inspection of the corrected ordering, failure phases
+and regressions found no additional concrete P0/P1/P2 standards/safety issue.
+This verifies the script's durability barriers, not an actual power-loss or
+storage-hardware persistence experiment.
+
+Reproduce the isolated review:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 \
+python3 target/review-temp/rollout-r1-6bfa4340-independent/review_r1.py
+```
+
+Paths below are relative to
+`target/review-temp/rollout-r1-6bfa4340-independent/`:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `review_r1.py` | `dbe4580162bf3a8821ae927bc5b65242e5f5ca7f3076c3296baab9ae195cfbdf` |
+| `supplied-tests.log` | `3183ccaa48ec7641e25c11738f937462fdd253a2ef5d0f2b6434cc9383ec3872` |
+| `independent-tests.log` | `47644e11628ac7caa0641abe82f724514c8393db5d3ac02aa775e9f587fd3051` |
+| `observations.json` | `52c4144e09b0c027ceeae316f646859fdaa02c28d4bd4800fd73b61485a9aaff` |
+| `evidence.json` | `b03f46198b2800ff8712925f40668858f8b6bfd27018609a25f5ff9723daaf53` |
+
+All databases, keys, service responses and HTTP responses were synthetic fixtures
+under `target/tmp/rollout-unit-*`. Audit guards reject subprocess/network
+operations and SQLite/key access outside those fixtures. No live cutover,
+`systemctl` operation, production DB/key access, production write or commit was
+performed. Unrelated concurrent PUR implementation work was not modified/reviewed.
+
+**Overall release remains BLOCKED:** candidate `316f7396` is not approved, its
+obsolete pins were not retargeted, and the separately gated atomic PUR
+location/data repair, a newly built/probed/source-reviewed exact candidate,
+effective configuration checks and explicit exact-artifact approval remain
+required before any live cutover or traffic reopening.

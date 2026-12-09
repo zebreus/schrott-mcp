@@ -1,8 +1,5 @@
-//! UNCOMPILED DESIGN DRAFT, not wired into the application.
-//! The proposed store method is not implemented yet. This preserves preparation
-//! work interrupted by the agent usage limit; it is not a tested correction.
-//! Bonn-owned PUR tariff: prepare all fallible catalog work before the store's
-//! proposed atomic location/mapping cutover.
+//! Bonn-owned PUR tariff: resolve the complete catalog and acceptance map
+//! before the store's atomic location/mapping cutover. No best-effort writes.
 
 use std::collections::BTreeMap;
 
@@ -45,7 +42,7 @@ pub(super) fn record_snapshot(
         .ok_or_else(|| parse_error("PUR Bonn source date is missing"))?;
     let publication = DateTime::parse_from_rfc3339(published)
         .map_err(|_| parse_error("PUR Bonn source date is invalid"))?;
-    if publication > *now {
+    if publication.with_timezone(&Utc) > *now {
         return Err(parse_error("PUR Bonn source date is in the future"));
     }
     let trader = public
@@ -78,9 +75,7 @@ pub(super) fn record_snapshot(
             .current_price_for(trader, material, price.variant.as_ref())
             .map_err(&catalog_error)?
         {
-            if previous.unit == unit
-                && previous.currency == price.currency
-                && previous.price > 0.0
+            if previous.unit == unit && previous.currency == price.currency && previous.price > 0.0
             {
                 let ratio = amount / previous.price;
                 if ratio >= CANARY_JUMP_RATIO || ratio <= 1.0 / CANARY_JUMP_RATIO {
@@ -112,28 +107,30 @@ pub(super) fn record_snapshot(
         .prices
         .iter()
         .zip(&prepared)
-        .map(|(price, (material, amount, minimum, maximum, unit))| NewPrice {
-            trader_id: trader,
-            material_id: *material,
-            variant: price.variant.as_ref(),
-            price: *amount,
-            currency: price.currency,
-            unit,
-            price_kind: price.price_kind,
-            price_min: *minimum,
-            price_max: *maximum,
-            confidence: price.confidence,
-            source_type: "haendler_angabe",
-            published: true,
-            source_url: pur_umwelt_bonn::URL,
-            observed_at: &now_s,
-            published_at: Some(published),
-            valid_from: None,
-            valid_to: None,
-            notes: &price.label,
-            extra_json: &extra,
-            ingested_at: &now_s,
-        })
+        .map(
+            |(price, (material, amount, minimum, maximum, unit))| NewPrice {
+                trader_id: trader,
+                material_id: *material,
+                variant: price.variant.as_ref(),
+                price: *amount,
+                currency: price.currency,
+                unit,
+                price_kind: price.price_kind,
+                price_min: *minimum,
+                price_max: *maximum,
+                confidence: price.confidence,
+                source_type: "haendler_angabe",
+                published: true,
+                source_url: pur_umwelt_bonn::URL,
+                observed_at: &now_s,
+                published_at: Some(published),
+                valid_from: None,
+                valid_to: None,
+                notes: &price.label,
+                extra_json: &extra,
+                ingested_at: &now_s,
+            },
+        )
         .collect();
     let acceptances: Vec<_> = acceptances.into_iter().collect();
     public

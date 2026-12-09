@@ -57,7 +57,12 @@ filters using values actually discovered from the catalog.
   bypass those exclusions. Inspect `prices.notes` and `extra_json` for
   conditions omitted by the convenience view.
 - History is an observation series, not a complete daily market-price index.
-  Report gaps and keep different variants separate.
+  Report gaps and keep different variants separate. For historical answers,
+  join `pur_bonn_price_corrections.price_id` to `prices.id` and annotate affected
+  observations with `correction_kind` and `reason`; inspect other available
+  correction/cutover ledgers as relevant. A retained observation may have a corrected
+  material or location assignment; retention does not validate its original
+  trader attribution. Absence of a ledger entry is not independent source proof.
 
 ## Trader and acceptance uncertainty
 

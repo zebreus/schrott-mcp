@@ -37,13 +37,17 @@ ORDER BY t.name
 LIMIT 30;
 
 -- Historical observations retain the trader's grade and date provenance.
+-- Correction reasons annotate retained observations; they are not valid offers
+-- for the original material/location merely because their history is retained.
 -- Replace the discovered trader slug before running a real history lookup.
 SELECT t.slug, m.slug AS material_slug, p.variant, p.price, p.unit,
        p.price_kind, p.observed_at, p.published_at, p.source_url,
-       p.notes, json_extract(p.extra_json, '$.published_at_basis') AS date_basis
+       p.notes, json_extract(p.extra_json, '$.published_at_basis') AS date_basis,
+       c.correction_kind, c.reason AS correction_reason
 FROM prices p
 JOIN traders t ON t.id = p.trader_id
 JOIN materials m ON m.id = p.material_id
+LEFT JOIN pur_bonn_price_corrections c ON c.price_id = p.id
 WHERE t.slug = 'replace-with-discovered-trader-slug'
   AND m.slug = 'kupfer-millberry'
 ORDER BY p.observed_at DESC, p.id DESC

@@ -44,7 +44,9 @@ pub fn bundle(db: &PublicDb, origin: &str) -> Result<Vec<u8>, Box<dyn std::error
          - `v_current_prices` is the current-price interface, with freshness exclusions in its WHERE clause.\n\
          - `traders_fts.rowid` joins `traders.id`; it indexes name, city and postcode.\n\
          - JSON condition/provenance fields and interpretation rules are explained in `../SKILL.md`.\n\
-         - Additional source-snapshot tables are ingestion provenance, not additional price quotes.\n\
+          - Additional source-snapshot tables are ingestion provenance, not additional price quotes.\n\
+          - `pur_bonn_price_corrections.price_id` joins `prices.id`: annotate historical rows with \
+          `correction_kind`/`reason` instead of treating retained misattributed/superseded observations as validated quotes.\n\
          - Empty text/NULL means unknown unless a field's semantics explicitly say otherwise.\n\n\
          ## Field conventions\n\n\
          - `traders.trader_type`: {trader_types}.\n\
@@ -140,6 +142,9 @@ mod tests {
         assert!(schema.contains("CREATE TABLE traders"));
         assert!(schema.contains("v_current_prices"));
         assert!(schema.contains("traders_fts"));
+        assert!(schema.contains("CREATE TABLE pur_bonn_price_corrections"));
+        assert!(SKILL.contains("pur_bonn_price_corrections.price_id"));
+        assert!(QUERIES.contains("c.reason AS correction_reason"));
         assert!(!schema.contains("username_hash"));
         assert!(!schema.contains("traders_fts_data"));
         for query in QUERIES.split(";\n").filter(|q| !q.trim().is_empty()) {

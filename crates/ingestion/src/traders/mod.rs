@@ -25,6 +25,9 @@
 //!   automatically; history is append-only.
 
 pub mod handlers;
+mod pur_bonn;
+#[cfg(test)]
+mod pur_bonn_tests;
 pub mod scheduler;
 
 use std::borrow::Cow;
@@ -611,6 +614,17 @@ pub async fn record(
     outcome: &HandlerOutcome,
     now: &DateTime<Utc>,
 ) -> Result<RecordSummary, super::IngestError> {
+    if outcome.fetch_url == handlers::pur_umwelt_bonn::URL
+        && handler_slug != handlers::pur_umwelt_bonn::SLUG
+    {
+        return Err(super::IngestError::Parse {
+            url: outcome.fetch_url.clone(),
+            detail: "Bonn PUR tariff cannot be recorded under another trader".to_owned(),
+        });
+    }
+    if handler_slug == handlers::pur_umwelt_bonn::SLUG {
+        return pur_bonn::record_snapshot(public, outcome, now);
+    }
     if handler_slug == handlers::mkm_metals::SLUG {
         return Err(super::IngestError::Parse {
             url: outcome.fetch_url.clone(),

@@ -2035,6 +2035,7 @@ impl PublicDb {
         conn: &rusqlite::Connection,
         p: &NewPrice<'_>,
     ) -> Result<i64, StoreError> {
+        super::pur_bonn::guard_write_on(conn, p)?;
         let hofmann_time = super::hofmann_tin::guard_write_on(conn, p)?;
         if !PRICE_KINDS.contains(&p.price_kind) {
             return Err(StoreError::Rejected("unknown price_kind"));
@@ -2248,8 +2249,12 @@ impl PublicDb {
         observed_at: &str,
         now: &str,
     ) -> Result<(), StoreError> {
-        let conn = self.lock()?;
-        conn.execute(
+        let mut conn = self.lock()?;
+        // Reserve the writer before proving the PUR chronology boundary, so an
+        // external SQLite writer cannot change the evidence before this upsert.
+        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        super::pur_bonn::guard_acceptance_write_on(&tx, trader_id, material_id, observed_at, now)?;
+        tx.execute(
             "INSERT INTO trader_materials
              (trader_id, material_id, accepts, conditions,
               valid_from, valid_to, observed_at, updated_at)
@@ -2269,6 +2274,7 @@ impl PublicDb {
                 now
             ],
         )?;
+        tx.commit()?;
         Ok(())
     }
 

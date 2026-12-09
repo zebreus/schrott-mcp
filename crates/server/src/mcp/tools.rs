@@ -19,6 +19,8 @@ const SCHEMA_DOC: &str = "Tabellen: traders(id, slug, name, trader_type, descrip
 pub(super) const TOOL_QUERY: &str = "schrott_query_sql";
 pub(super) const TOOL_FEEDBACK: &str = "schrott_feedback";
 
+const HISTORY_CORRECTIONS_DOC: &str = "Historie: pur_bonn_price_corrections(price_id, cutover_id, correction_kind, reason, preimage_json) dokumentiert begrenzte geprüfte Standort-/Materialkorrekturen. Per LEFT JOIN price_id=prices.id anbinden und correction_kind/reason mit ausgeben. Erhaltene Beobachtungen sind dadurch nicht als gültige Preise des ursprünglichen Standorts bestätigt; ein fehlender Korrektureintrag ist keine unabhängige Quellenprüfung.";
+
 /// The single query tool every client sees: read-only SQL over the corpus.
 /// The description carries the schema so agents can query without guessing.
 pub(super) fn tool_catalog() -> Value {
@@ -27,7 +29,7 @@ pub(super) fn tool_catalog() -> Value {
             "name": TOOL_QUERY,
             "title": "Schrottdaten per SQL abfragen",
             "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false},
-            "description": format!("Führe genau ein lesendes SELECT (oder WITH … SELECT) über den geteilten Schrott-Datenbestand aus und erhalte {{download_url, columns, rows}}. {SCHEMA_DOC} columns listet {{name, type}} je Spalte; rows sind Objekte mit Spaltennamen als Schlüsseln. Regeln: genau eine Anweisung (ein Semikolon am Ende ist erlaubt), keine Schreib-/Pragma-Anweisungen (werden abgelehnt). Die Inline-Vorschau ist größenbegrenzt; download_url enthält immer das komplette Ergebnis als JSON und bleibt 7 Tage gültig. Beispiele: SELECT trader, city, price, unit FROM v_current_prices WHERE material_slug = 'kupfer-millberry' ORDER BY price DESC LIMIT 10 — SELECT slug, name, city, postcode FROM traders WHERE city = 'Berlin' LIMIT 20 — SELECT observed_at, price, source_type, published FROM prices WHERE trader_id = 1 AND material_id = 2 ORDER BY observed_at DESC LIMIT 50."),
+            "description": format!("Führe genau ein lesendes SELECT (oder WITH … SELECT) über den geteilten Schrott-Datenbestand aus und erhalte {{download_url, columns, rows}}. {SCHEMA_DOC} {HISTORY_CORRECTIONS_DOC} columns listet {{name, type}} je Spalte; rows sind Objekte mit Spaltennamen als Schlüsseln. Regeln: genau eine Anweisung (ein Semikolon am Ende ist erlaubt), keine Schreib-/Pragma-Anweisungen (werden abgelehnt). Die Inline-Vorschau ist größenbegrenzt; download_url enthält immer das komplette Ergebnis als JSON und bleibt 7 Tage gültig. Beispiele: SELECT trader, city, price, unit FROM v_current_prices WHERE material_slug = 'kupfer-millberry' ORDER BY price DESC LIMIT 10 — SELECT slug, name, city, postcode FROM traders WHERE city = 'Berlin' LIMIT 20 — SELECT p.observed_at, p.price, p.unit, p.source_type, p.published, c.correction_kind, c.reason FROM prices p LEFT JOIN pur_bonn_price_corrections c ON c.price_id = p.id WHERE p.trader_id = 1 AND p.material_id = 2 ORDER BY p.observed_at DESC LIMIT 50."),
             "inputSchema": {"type": "object",
                 "properties": {
                     "sql": {"type": "string", "description": "Eine einzelne, eigenständige SELECT-Anweisung"},
@@ -210,5 +212,14 @@ mod tests {
         assert_eq!(catalog[0]["name"], "schrott_query_sql");
         assert_eq!(catalog[0]["annotations"]["readOnlyHint"], true);
         assert_eq!(catalog[1]["annotations"]["readOnlyHint"], false);
+    }
+
+    #[test]
+    fn standalone_sql_guidance_keeps_historical_corrections_visible() {
+        let catalog = super::tool_catalog();
+        let description = catalog[0]["description"].as_str().unwrap();
+        assert!(description.contains("LEFT JOIN pur_bonn_price_corrections"));
+        assert!(description.contains("c.correction_kind, c.reason"));
+        assert!(description.contains("keine unabhängige Quellenprüfung"));
     }
 }
