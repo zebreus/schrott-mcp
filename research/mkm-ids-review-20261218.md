@@ -1,0 +1,26 @@
+# MKM-Artikelidentitäten · unabhängige Offline-Prüfung, 18.12.2026
+
+**Beide gespeicherten Übersichten belegen dieselben 61 Anfrageartikel in acht Gruppen, keinen numerischen Preis.** Gegen das [Oracle vom 24.11.](../crates/ingestion/src/traders/handlers/fixtures/mkm-reviewed-mapping-oracle-20261124.json) stimmt die Identitätsmenge; seine **Preispartition stimmt für genau 47 IDs nicht mehr**. Der Befund trägt eine erneute Prüfung eines datierten 0/61-Vertrags, ist aber weder ein neues Release-Oracle noch eine Freigabe.
+
+| Vergleich je Artikel-ID | Ergebnis in beiden Captures |
+|---|---|
+| Gruppe, Titel, Produktlink | Alle 61 stimmen mit der [sanitisierten Übersicht vom 22.11.](../crates/ingestion/src/traders/handlers/fixtures/mkm-overview-20261122-sanitized.html) **und** dem [HTML vom 09.12.](../target/mkm-asset-update-20261209/metallpreise.html) überein. Je 61 eindeutige IDs und Produkt-URLs; keine fehlenden, zusätzlichen oder vertauschten Identitäten. |
+| Historische Material-/Variantenpaare | 61 eindeutige Paare für 40 Materialien, per identischer ID aus `expected` des 24.11.-Oracles übernommen, einschließlich leerer Varianten. Das sind keine neuen Materialangaben des Betreibers. |
+| Bisher → jetzt | Beide historischen HTMLs bestätigen je ID die alte Teilung: **45 Staffelpreise → Anfrage**, **2 flache Preise → Anfrage**, **14 Anfragen → Anfrage**. Die beiden flachen waren [Nickel rein ab 99 %, `MKM-NE-05`](../target/mkm-source-recheck-20261218-0130/overview/body.html#L1487-L1504) und [Zinn 30%, `SW10041`](../target/mkm-source-recheck-20261218-0130/overview/body.html#L1541-L1558). |
+| Preis, Datum und Aktion am 18.12. | In jeder Höchstpreiszelle ausschließlich `auf Anfrage`; `Geändert` = `–`, kein `<time>`/`datetime`. In der Mengenzelle nur `Angebot` → `/angebot`; das ist **nicht** der Produktlink. In keiner Artikelzeile Formular, Eingabefeld, `data-price`, `data-staffel` oder sonstiges `data-*`. Damit: `request_only=true`, Preis/Staffelminimum/Produktdatum `null`, `tiers=[]`, `flat_quote=false`; **nicht 0 €/kg**. |
+
+**Beleg pro ID:** [articles.json](../target/review-mkm-ids-20261218/articles.json) enthält die vollständige Anfrage-ID-Liste, Gruppenbesetzung, sämtliche Sollfelder, `previous_status` und **je vier Fundstellen** (Tabelle, Zeile im `tbody`, HTML-Zeilennummern). [review.py](../target/review-mkm-ids-20261218/review.py) liest alle Tabellen und Zeilen beider Rohantworten separat mit Pythons `html.parser`; es prüft Tabellenkopf, Gruppenüberschrift gegen `caption` und angekündigte Gruppengröße gegen tatsächliche Zeilenzahl. Texte werden nach HTML-Entity-Dekodierung und Leerraum-Normalisierung verglichen; relative Produktlinks werden gegen die kanonische Übersichts-URL aufgelöst. Die Zuordnung erfolgt nach ID, **nicht nach Reihenfolge**. Keine Rust-Ausgabe, Ledger-Daten oder Vergleichs-JSON des früheren Quellenchecks als Sollquelle.
+
+## Bindung an die Rohantworten
+
+| Lokaler Primärbeleg | HTTP-`Date` (UTC am 18.12.) | Bytes | SHA-256 der Rohbytes |
+|---|---|---:|---|
+| [Übersicht 1](../target/mkm-source-recheck-20261218-0130/overview/body.html) | 01:32:42 | 173385 | `6092c0c4a0e9c3a209772832dfa9e7724e6e154979da381c3b2a39ff0533b86e` |
+| [Übersicht 2](../target/mkm-source-recheck-20261218-0130/overview-repeat/body.html) | 01:38:03 | 173385 | `401cc0102a80a3acea0af835783d51420cfff8f0e582161459ac6e01e70e197d` |
+| [CSS der Warn-URL](../target/mkm-source-recheck-20261218-0130/warning-css/body.css) / [referenziertes CSS](../target/mkm-source-recheck-20261218-0130/referenced-css/body.css) | 01:32:19 / 01:34:12 | je 80030 | `835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499` |
+
+In den gespeicherten HTTP-Metadaten jeweils GET/200, null Redirects, angefragte und effektive URL gleich. Beide HTMLs unterscheiden sich byteweise **nur im Wert** des einen versteckten Felds `formularzeit`. In beiden Dokumenten genau ein Stylesheet, Z. 43: `/assets/css/gesamt.min.css?v=1796977947`. Beide CSS-Körper sind [mit der Kopie vom 09.12.](../target/mkm-asset-update-20261209/gesamt.current.css) bytegleich; kein CR, also gleicher SHA-256 nach CRLF/CR → LF. Entscheidend ist der Body, nicht `?v`. Die [Provenienz](../target/review-mkm-ids-20261218/provenance.json) enthält URLs, UTC-Abruffenster, Dateipfade und Prüfsummen aller Eingaben, einschließlich des Impressums (nur Abrufbeleg/Hash, kein Artikelbeleg).
+
+**Reproduzieren** vom Repo-Root, ohne Installation oder Schreibzugriff: `python3 -IB target/review-mkm-ids-20261218/review.py`. Die Prüfung rekonstruiert beide JSON-Dateien und vergleicht sie bytegenau. Geprüfte SHA-256: `articles.json` = `a456917c1867e7d0a8d0880743ff95e65803f4bcb9ccd5a96c6da6e484c14d09`; `provenance.json` = `4eeae7a6a8b009e302bcbd1804c40d5c4548968fbac069ee1fdcfe394e6a930d`; `review.py` = `f32b146079db9785175c53bc141abe3c8cb0c20d32a9fffea07a34a4c8cadd5a`.
+
+**Grenzen:** Zwei gespeicherte Antworten derselben Seite, keine neue Netzbeobachtung. „Zuletzt geändert 16.12.2026“ (je Z. 466) ist ein Seitendatum, kein Artikeldatum und kein Beleg für den Umschaltzeitpunkt oder die Dauer. Kein Browser-/JS-/Detailseitentest, keine Aussage zum laufenden Binary oder zur Speicherung von Conditions, Ledger, Current oder Historie. Kein Cargo-, DB-, Service- oder Git-Schreibzugriff; Fixture und Oracle unverändert.

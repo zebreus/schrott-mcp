@@ -1,0 +1,3987 @@
+{
+  "scope": "Candidate evidence for these two captures only; not a release oracle.",
+  "partition": {
+    "numeric": [],
+    "request": [
+      "MET-KA-60",
+      "MET-KA-70",
+      "MET-KU-MILL",
+      "MET-KU-RAFF",
+      "MKM-AL-01",
+      "MKM-AL-02",
+      "MKM-AL-03",
+      "MKM-AL-04",
+      "MKM-AL-05",
+      "MKM-AL-06",
+      "MKM-BL-01",
+      "MKM-CU-01",
+      "MKM-CU-02",
+      "MKM-CU-03",
+      "MKM-CU-04",
+      "MKM-HM-01",
+      "MKM-HM-02",
+      "MKM-MS-01",
+      "MKM-NE-01",
+      "MKM-NE-02",
+      "MKM-NE-03",
+      "MKM-NE-04",
+      "MKM-NE-05",
+      "MKM-NE-06",
+      "MKM-SCH-01",
+      "MKM-SCH-02",
+      "MKM-SCH-03",
+      "SW10000",
+      "SW10001",
+      "SW10002",
+      "SW10003",
+      "SW10004",
+      "SW10011",
+      "SW10012",
+      "SW10013",
+      "SW10014",
+      "SW10015",
+      "SW10016",
+      "SW10017",
+      "SW10018",
+      "SW10019",
+      "SW10020",
+      "SW10021",
+      "SW10022",
+      "SW10023",
+      "SW10024",
+      "SW10025",
+      "SW10026",
+      "SW10028",
+      "SW10029",
+      "SW10030",
+      "SW10031",
+      "SW10033",
+      "SW10035",
+      "SW10036",
+      "SW10037",
+      "SW10038",
+      "SW10039",
+      "SW10040",
+      "SW10041",
+      "SW10042"
+    ]
+  },
+  "flat_quote_articles": [],
+  "group_counts": {
+    "Aluminium": 13,
+    "Blei, Zink & E-Motoren": 4,
+    "Edelstahl": 3,
+    "Hartmetall": 5,
+    "Kupfer": 14,
+    "Messing & Rotguss": 9,
+    "NE-Metalle": 10,
+    "Schrott": 3
+  },
+  "distinct_materials": 40,
+  "articles": [
+    {
+      "article_id": "MET-KA-60",
+      "group": "Kupfer",
+      "title": "Kupferkabel ca. 60%",
+      "product_href": "/metallankauf/produkt/kupferkabel-ca-60",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupferkabel-ca-60",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kabel-kupfer",
+      "variant": "60%",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 11,
+          "lines": [
+            821,
+            838
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 11,
+          "lines": [
+            821,
+            838
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 11,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 11,
+          "lines": [
+            1062,
+            1102
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MET-KA-70",
+      "group": "Kupfer",
+      "title": "Kupferkabel ca. 70%",
+      "product_href": "/metallankauf/produkt/kupferkabel-ca-70",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupferkabel-ca-70",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kabel-kupfer",
+      "variant": "70%",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 9,
+          "lines": [
+            785,
+            802
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 9,
+          "lines": [
+            785,
+            802
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 9,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 9,
+          "lines": [
+            980,
+            1020
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MET-KU-MILL",
+      "group": "Kupfer",
+      "title": "Kupfer Millberry",
+      "product_href": "/metallankauf/produkt/kupfer-millberry",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupfer-millberry",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-millberry",
+      "variant": "",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 1,
+          "lines": [
+            641,
+            658
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 1,
+          "lines": [
+            641,
+            658
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 1,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 1,
+          "lines": [
+            652,
+            692
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MET-KU-RAFF",
+      "group": "Kupfer",
+      "title": "Kupfer Raff",
+      "product_href": "/metallankauf/produkt/kupfer-raff",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupfer-raff",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-gemischt",
+      "variant": "Raff",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 7,
+          "lines": [
+            749,
+            766
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 7,
+          "lines": [
+            749,
+            766
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 5,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 7,
+          "lines": [
+            898,
+            938
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-AL-01",
+      "group": "Aluminium",
+      "title": "Alu Profile mit Farbe",
+      "product_href": "/metallankauf/produkt/alu-profile-farbe",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-profile-farbe",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-profile-beschichtet",
+      "variant": "Alu Profile mit Farbe",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 6,
+          "lines": [
+            1219,
+            1236
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 6,
+          "lines": [
+            1219,
+            1236
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 5,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 6,
+          "lines": [
+            1876,
+            1916
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-AL-02",
+      "group": "Aluminium",
+      "title": "Alu Bleche neu blank",
+      "product_href": "/metallankauf/produkt/alu-bleche-neu",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-bleche-neu",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-blech",
+      "variant": "Alu Bleche neu blank",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 7,
+          "lines": [
+            1237,
+            1254
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 7,
+          "lines": [
+            1237,
+            1254
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 8,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 7,
+          "lines": [
+            1917,
+            1957
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-AL-03",
+      "group": "Aluminium",
+      "title": "Aluminium gemischt",
+      "product_href": "/metallankauf/produkt/aluminium-gemischt",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/aluminium-gemischt",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-gemischt",
+      "variant": "Aluminium gemischt",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 11,
+          "lines": [
+            1309,
+            1326
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 11,
+          "lines": [
+            1309,
+            1326
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 10,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 11,
+          "lines": [
+            2081,
+            2121
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-AL-04",
+      "group": "Aluminium",
+      "title": "Alu Guss sauber",
+      "product_href": "/metallankauf/produkt/alu-guss-sauber",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-guss-sauber",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-guss",
+      "variant": "Alu Guss sauber",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 10,
+          "lines": [
+            1291,
+            1308
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 10,
+          "lines": [
+            1291,
+            1308
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 11,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 10,
+          "lines": [
+            2040,
+            2080
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-AL-05",
+      "group": "Aluminium",
+      "title": "Aluminiumkabel",
+      "product_href": "/metallankauf/produkt/aluminiumkabel",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/aluminiumkabel",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kabel-alu",
+      "variant": "Aluminiumkabel",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 13,
+          "lines": [
+            1345,
+            1362
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 13,
+          "lines": [
+            1345,
+            1362
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 12,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 13,
+          "lines": [
+            2163,
+            2203
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-AL-06",
+      "group": "Aluminium",
+      "title": "Alu Profile Neu",
+      "product_href": "/metallankauf/produkt/alu-profile",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-profile",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-profile",
+      "variant": "Alu Profile Neu",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 2,
+          "lines": [
+            1147,
+            1164
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 2,
+          "lines": [
+            1147,
+            1164
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 2,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 2,
+          "lines": [
+            1712,
+            1752
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-BL-01",
+      "group": "Blei, Zink & E-Motoren",
+      "title": "Geschossblei",
+      "product_href": "/metallankauf/produkt/geschossblei",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/geschossblei",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "blei-geschoss",
+      "variant": "Geschossblei",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 6,
+          "row": 4,
+          "lines": [
+            1758,
+            1775
+          ]
+        },
+        "overview-repeat": {
+          "table": 6,
+          "row": 4,
+          "lines": [
+            1758,
+            1775
+          ]
+        },
+        "2026-11-22": {
+          "table": 6,
+          "row": 4,
+          "lines": [
+            16,
+            16
+          ]
+        },
+        "2026-12-09": {
+          "table": 6,
+          "row": 4,
+          "lines": [
+            2796,
+            2836
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-CU-01",
+      "group": "Kupfer",
+      "title": "Kupfer Kerze",
+      "product_href": "/metallankauf/produkt/kupfer-kerze",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupfer-kerze",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-stanzabfaelle",
+      "variant": "Kerze",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 3,
+          "lines": [
+            677,
+            694
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 3,
+          "lines": [
+            677,
+            694
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 2,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 3,
+          "lines": [
+            734,
+            774
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-CU-02",
+      "group": "Kupfer",
+      "title": "Kupfergranulat",
+      "product_href": "/metallankauf/produkt/kupfergranulat",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupfergranulat",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-granulat",
+      "variant": "Kupfergranulat",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 5,
+          "lines": [
+            713,
+            730
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 5,
+          "lines": [
+            713,
+            730
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 6,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 5,
+          "lines": [
+            816,
+            856
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-CU-03",
+      "group": "Kupfer",
+      "title": "Kupfer Sammelschienen",
+      "product_href": "/metallankauf/produkt/kupfer-sammelschienen",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupfer-sammelschienen",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-gemischt",
+      "variant": "Sammelschienen",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 2,
+          "lines": [
+            659,
+            676
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 2,
+          "lines": [
+            659,
+            676
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 3,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 2,
+          "lines": [
+            693,
+            733
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-CU-04",
+      "group": "Kupfer",
+      "title": "Kupfer leicht",
+      "product_href": "/metallankauf/produkt/kupfer-leicht",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/kupfer-leicht",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-gemischt",
+      "variant": "leicht",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 8,
+          "lines": [
+            767,
+            784
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 8,
+          "lines": [
+            767,
+            784
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 8,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 8,
+          "lines": [
+            939,
+            979
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-HM-01",
+      "group": "Hartmetall",
+      "title": "Hartmetall gemischt",
+      "product_href": "/metallankauf/produkt/hartmetall-gemischt",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/hartmetall-gemischt",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "hartmetall",
+      "variant": "Hartmetall gemischt",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 7,
+          "row": 1,
+          "lines": [
+            1811,
+            1828
+          ]
+        },
+        "overview-repeat": {
+          "table": 7,
+          "row": 1,
+          "lines": [
+            1811,
+            1828
+          ]
+        },
+        "2026-11-22": {
+          "table": 7,
+          "row": 1,
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "2026-12-09": {
+          "table": 7,
+          "row": 1,
+          "lines": [
+            2872,
+            2889
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-HM-02",
+      "group": "Hartmetall",
+      "title": "Hartmetall Stückschrott",
+      "product_href": "/metallankauf/produkt/hartmetall-stueckschrott",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/hartmetall-stueckschrott",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "hartmetall",
+      "variant": "Hartmetall Stückschrott",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 7,
+          "row": 2,
+          "lines": [
+            1829,
+            1846
+          ]
+        },
+        "overview-repeat": {
+          "table": 7,
+          "row": 2,
+          "lines": [
+            1829,
+            1846
+          ]
+        },
+        "2026-11-22": {
+          "table": 7,
+          "row": 2,
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "2026-12-09": {
+          "table": 7,
+          "row": 2,
+          "lines": [
+            2890,
+            2907
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-MS-01",
+      "group": "Messing & Rotguss",
+      "title": "Messing 58 blank neu",
+      "product_href": "/metallankauf/produkt/messing-58-blank-neu",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-58-blank-neu",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing",
+      "variant": "Messing 58 blank neu",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 6,
+          "lines": [
+            1020,
+            1037
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 6,
+          "lines": [
+            1020,
+            1037
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 6,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 6,
+          "lines": [
+            1469,
+            1509
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-NE-01",
+      "group": "NE-Metalle",
+      "title": "Leiterplatten",
+      "product_href": "/metallankauf/produkt/leiterplatten",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/leiterplatten",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "platinen",
+      "variant": "Leiterplatten",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 5,
+          "lines": [
+            1559,
+            1576
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 5,
+          "lines": [
+            1559,
+            1576
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 5,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 5,
+          "lines": [
+            2527,
+            2544
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-NE-02",
+      "group": "NE-Metalle",
+      "title": "Neodym-Magnete",
+      "product_href": "/metallankauf/produkt/neodym-magnete",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/neodym-magnete",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "neodym-magnete",
+      "variant": "Neodym-Magnete",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 6,
+          "lines": [
+            1577,
+            1594
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 6,
+          "lines": [
+            1577,
+            1594
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 6,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 6,
+          "lines": [
+            2545,
+            2562
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-NE-03",
+      "group": "NE-Metalle",
+      "title": "Lötzinn",
+      "product_href": "/metallankauf/produkt/loetzinn",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/loetzinn",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "loetzinn",
+      "variant": "Lötzinn",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 3,
+          "lines": [
+            1523,
+            1540
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 3,
+          "lines": [
+            1523,
+            1540
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 3,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 3,
+          "lines": [
+            2463,
+            2503
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-NE-04",
+      "group": "NE-Metalle",
+      "title": "Nickel 60-99 %",
+      "product_href": "/metallankauf/produkt/nickel-60-99",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/nickel-60-99",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "nickel",
+      "variant": "Nickel 60-99 %",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 2,
+          "lines": [
+            1505,
+            1522
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 2,
+          "lines": [
+            1505,
+            1522
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 2,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 2,
+          "lines": [
+            2422,
+            2462
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-NE-05",
+      "group": "NE-Metalle",
+      "title": "Nickel rein ab 99 %",
+      "product_href": "/metallankauf/produkt/nickel-rein",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/nickel-rein",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "nickel",
+      "variant": "Nickel rein ab 99 %",
+      "previous_status": "numeric_flat",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 1,
+          "lines": [
+            1487,
+            1504
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 1,
+          "lines": [
+            1487,
+            1504
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 1,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 1,
+          "lines": [
+            2399,
+            2421
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-NE-06",
+      "group": "NE-Metalle",
+      "title": "Wolfram ab 99 %",
+      "product_href": "/metallankauf/produkt/wolfram",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/wolfram",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "wolfram",
+      "variant": "Wolfram ab 99 %",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 7,
+          "lines": [
+            1595,
+            1612
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 7,
+          "lines": [
+            1595,
+            1612
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 7,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 7,
+          "lines": [
+            2563,
+            2580
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-SCH-01",
+      "group": "Schrott",
+      "title": "Eisenschrott",
+      "product_href": "/metallankauf/produkt/eisenschrott",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/eisenschrott",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "mischschrott",
+      "variant": "Eisenschrott",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 8,
+          "row": 1,
+          "lines": [
+            1934,
+            1951
+          ]
+        },
+        "overview-repeat": {
+          "table": 8,
+          "row": 1,
+          "lines": [
+            1934,
+            1951
+          ]
+        },
+        "2026-11-22": {
+          "table": 8,
+          "row": 1,
+          "lines": [
+            20,
+            20
+          ]
+        },
+        "2026-12-09": {
+          "table": 8,
+          "row": 1,
+          "lines": [
+            2995,
+            3012
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-SCH-02",
+      "group": "Schrott",
+      "title": "Mischschrott",
+      "product_href": "/metallankauf/produkt/mischschrott",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/mischschrott",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "schrott-eisen-ne-gemischt",
+      "variant": "Mischschrott",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 8,
+          "row": 3,
+          "lines": [
+            1970,
+            1987
+          ]
+        },
+        "overview-repeat": {
+          "table": 8,
+          "row": 3,
+          "lines": [
+            1970,
+            1987
+          ]
+        },
+        "2026-11-22": {
+          "table": 8,
+          "row": 3,
+          "lines": [
+            20,
+            20
+          ]
+        },
+        "2026-12-09": {
+          "table": 8,
+          "row": 3,
+          "lines": [
+            3031,
+            3048
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "MKM-SCH-03",
+      "group": "Schrott",
+      "title": "Metallschrott",
+      "product_href": "/metallankauf/produkt/metallschrott",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/metallschrott",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "metallschrott-gemischt",
+      "variant": "Metallschrott",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 8,
+          "row": 2,
+          "lines": [
+            1952,
+            1969
+          ]
+        },
+        "overview-repeat": {
+          "table": 8,
+          "row": 2,
+          "lines": [
+            1952,
+            1969
+          ]
+        },
+        "2026-11-22": {
+          "table": 8,
+          "row": 2,
+          "lines": [
+            20,
+            20
+          ]
+        },
+        "2026-12-09": {
+          "table": 8,
+          "row": 2,
+          "lines": [
+            3013,
+            3030
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10000",
+      "group": "Aluminium",
+      "title": "Alu Iso Profile Ausbau",
+      "product_href": "/metallankauf/produkt/alu-iso-profile-ausbau",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-iso-profile-ausbau",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-isoprofile",
+      "variant": "Alu Iso Profile Ausbau",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 5,
+          "lines": [
+            1201,
+            1218
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 5,
+          "lines": [
+            1201,
+            1218
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 4,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 5,
+          "lines": [
+            1835,
+            1875
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10001",
+      "group": "Aluminium",
+      "title": "Alu Profile blank/max. 10%eloxiert",
+      "product_href": "/metallankauf/produkt/alu-profile-blank-max-10-eloxiert",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-profile-blank-max-10-eloxiert",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-profile",
+      "variant": "Alu Profile blank/max. 10%eloxiert",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 3,
+          "lines": [
+            1165,
+            1182
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 3,
+          "lines": [
+            1165,
+            1182
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 3,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 3,
+          "lines": [
+            1753,
+            1793
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10002",
+      "group": "Aluminium",
+      "title": "Alu Felgen sauber",
+      "product_href": "/metallankauf/produkt/alu-felgen-sauber",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-felgen-sauber",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-felgen",
+      "variant": "Alu Felgen sauber",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 4,
+          "lines": [
+            1183,
+            1200
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 4,
+          "lines": [
+            1183,
+            1200
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 6,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 4,
+          "lines": [
+            1794,
+            1834
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10003",
+      "group": "Aluminium",
+      "title": "Alu Felgen unsauber",
+      "product_href": "/metallankauf/produkt/alu-felgen-unsauber",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-felgen-unsauber",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-felgen",
+      "variant": "Alu Felgen unsauber",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 8,
+          "lines": [
+            1255,
+            1272
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 8,
+          "lines": [
+            1255,
+            1272
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 7,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 8,
+          "lines": [
+            1958,
+            1998
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10004",
+      "group": "Aluminium",
+      "title": "Alu Geschirr max. 10% Anhaftungen",
+      "product_href": "/metallankauf/produkt/alu-geschirr-max-10-anhaftungen",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-geschirr-max-10-anhaftungen",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-gemischt",
+      "variant": "Alu Geschirr max. 10% Anhaftungen",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 9,
+          "lines": [
+            1273,
+            1290
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 9,
+          "lines": [
+            1273,
+            1290
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 9,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 9,
+          "lines": [
+            1999,
+            2039
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10011",
+      "group": "Aluminium",
+      "title": "Alu Kupfer Kühler Fe frei",
+      "product_href": "/metallankauf/produkt/alu-kupfer-kuehler-fe-frei",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-kupfer-kuehler-fe-frei",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "alu-cu-kuehler",
+      "variant": "Alu Kupfer Kühler Fe frei",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 1,
+          "lines": [
+            1129,
+            1146
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 1,
+          "lines": [
+            1129,
+            1146
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 1,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 1,
+          "lines": [
+            1671,
+            1711
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10012",
+      "group": "Aluminium",
+      "title": "Alu Späne Basis 5%",
+      "product_href": "/metallankauf/produkt/alu-spaene-basis-5",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-spaene-basis-5",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "aluminium-spaene",
+      "variant": "Alu Späne Basis 5%",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 3,
+          "row": 12,
+          "lines": [
+            1327,
+            1344
+          ]
+        },
+        "overview-repeat": {
+          "table": 3,
+          "row": 12,
+          "lines": [
+            1327,
+            1344
+          ]
+        },
+        "2026-11-22": {
+          "table": 3,
+          "row": 13,
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "2026-12-09": {
+          "table": 3,
+          "row": 12,
+          "lines": [
+            2122,
+            2162
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10013",
+      "group": "Kupfer",
+      "title": "Kupfer (Cu) schwer Basis 95% Kupfer-Inhalt",
+      "product_href": "/metallankauf/produkt/cu-schwer-basis-95-kupfer-inhalt",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/cu-schwer-basis-95-kupfer-inhalt",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-gemischt",
+      "variant": "schwer",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 4,
+          "lines": [
+            695,
+            712
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 4,
+          "lines": [
+            695,
+            712
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 4,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 4,
+          "lines": [
+            775,
+            815
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10014",
+      "group": "Kupfer",
+      "title": "Kupfer Berry/98%",
+      "product_href": "/metallankauf/produkt/cu-berry-98",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/cu-berry-98",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kupfer-berry",
+      "variant": "Berry 98%",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 6,
+          "lines": [
+            731,
+            748
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 6,
+          "lines": [
+            731,
+            748
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 7,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 6,
+          "lines": [
+            857,
+            897
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10015",
+      "group": "Kupfer",
+      "title": "Kupferkabel gemischt (38-40% Kupfer)",
+      "product_href": "/metallankauf/produkt/cu-kabel-gemischt-38-40-cu",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/cu-kabel-gemischt-38-40-cu",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kabel-kupfer",
+      "variant": "38-40%",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 12,
+          "lines": [
+            839,
+            856
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 12,
+          "lines": [
+            839,
+            856
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 12,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 12,
+          "lines": [
+            1103,
+            1143
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10016",
+      "group": "Kupfer",
+      "title": "Kupfer Steckerkabel (30% Kupfer)",
+      "product_href": "/metallankauf/produkt/cu-steckerkabel-30-cu",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/cu-steckerkabel-30-cu",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kabel-mit-stecker",
+      "variant": "Stecker 30%",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 13,
+          "lines": [
+            857,
+            874
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 13,
+          "lines": [
+            857,
+            874
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 13,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 13,
+          "lines": [
+            1144,
+            1184
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10017",
+      "group": "Kupfer",
+      "title": "Kupfer/Messing Kühler ohne Eisen",
+      "product_href": "/metallankauf/produkt/cu-ms-kuehler-ohne-fe",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/cu-ms-kuehler-ohne-fe",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "cu-ms-kuehler",
+      "variant": "Kupfer/Messing Kühler ohne Eisen",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 10,
+          "lines": [
+            803,
+            820
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 10,
+          "lines": [
+            803,
+            820
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 10,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 10,
+          "lines": [
+            1021,
+            1061
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10018",
+      "group": "Messing & Rotguss",
+      "title": "Messing 58 Abfälle",
+      "product_href": "/metallankauf/produkt/messing-58-abfaelle",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-58-abfaelle",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing",
+      "variant": "Messing 58 Abfälle",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 5,
+          "lines": [
+            1002,
+            1019
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 5,
+          "lines": [
+            1002,
+            1019
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 5,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 5,
+          "lines": [
+            1428,
+            1468
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10019",
+      "group": "Messing & Rotguss",
+      "title": "Messing 63 Abfälle",
+      "product_href": "/metallankauf/produkt/messing-63-abfaelle",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-63-abfaelle",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing",
+      "variant": "Messing 63 Abfälle",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 4,
+          "lines": [
+            984,
+            1001
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 4,
+          "lines": [
+            984,
+            1001
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 4,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 4,
+          "lines": [
+            1387,
+            1427
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10020",
+      "group": "Messing & Rotguss",
+      "title": "Messing Hülsen",
+      "product_href": "/metallankauf/produkt/messing-huelsen",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-huelsen",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing",
+      "variant": "Messing Hülsen",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 3,
+          "lines": [
+            966,
+            983
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 3,
+          "lines": [
+            966,
+            983
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 3,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 3,
+          "lines": [
+            1346,
+            1386
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10021",
+      "group": "Messing & Rotguss",
+      "title": "Messing schwer",
+      "product_href": "/metallankauf/produkt/messing-schwer",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-schwer",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing",
+      "variant": "Messing schwer",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 7,
+          "lines": [
+            1038,
+            1055
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 7,
+          "lines": [
+            1038,
+            1055
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 7,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 7,
+          "lines": [
+            1510,
+            1550
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10022",
+      "group": "Messing & Rotguss",
+      "title": "Messing leicht",
+      "product_href": "/metallankauf/produkt/messing-leicht",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-leicht",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing-leicht",
+      "variant": "Messing leicht",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 9,
+          "lines": [
+            1074,
+            1091
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 9,
+          "lines": [
+            1074,
+            1091
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 9,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 9,
+          "lines": [
+            1592,
+            1632
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10023",
+      "group": "Messing & Rotguss",
+      "title": "Messing Späne",
+      "product_href": "/metallankauf/produkt/messing-spaene",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/messing-spaene",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "messing",
+      "variant": "Messing Späne",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 8,
+          "lines": [
+            1056,
+            1073
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 8,
+          "lines": [
+            1056,
+            1073
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 8,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 8,
+          "lines": [
+            1551,
+            1591
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10024",
+      "group": "Messing & Rotguss",
+      "title": "Rotguss-Stücke",
+      "product_href": "/metallankauf/produkt/rotguss-stuecke",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/rotguss-stuecke",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "bronze-rotguss",
+      "variant": "Rotguss-Stücke",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 1,
+          "lines": [
+            930,
+            947
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 1,
+          "lines": [
+            930,
+            947
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 1,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 1,
+          "lines": [
+            1264,
+            1304
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10025",
+      "group": "Messing & Rotguss",
+      "title": "Rotguss-Späne",
+      "product_href": "/metallankauf/produkt/rotguss-spaene",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/rotguss-spaene",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "bronze-rotguss",
+      "variant": "Rotguss-Späne",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 2,
+          "row": 2,
+          "lines": [
+            948,
+            965
+          ]
+        },
+        "overview-repeat": {
+          "table": 2,
+          "row": 2,
+          "lines": [
+            948,
+            965
+          ]
+        },
+        "2026-11-22": {
+          "table": 2,
+          "row": 2,
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "2026-12-09": {
+          "table": 2,
+          "row": 2,
+          "lines": [
+            1305,
+            1345
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10026",
+      "group": "Edelstahl",
+      "title": "V2A Abfälle bis 1,5m",
+      "product_href": "/metallankauf/produkt/v2a-abfaelle-bis-1-5m",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/v2a-abfaelle-bis-1-5m",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "edelstahl-v2a",
+      "variant": "V2A Abfälle bis 1,5m",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 4,
+          "row": 2,
+          "lines": [
+            1416,
+            1433
+          ]
+        },
+        "overview-repeat": {
+          "table": 4,
+          "row": 2,
+          "lines": [
+            1416,
+            1433
+          ]
+        },
+        "2026-11-22": {
+          "table": 4,
+          "row": 2,
+          "lines": [
+            12,
+            12
+          ]
+        },
+        "2026-12-09": {
+          "table": 4,
+          "row": 2,
+          "lines": [
+            2281,
+            2321
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10028",
+      "group": "Edelstahl",
+      "title": "V4A Abfälle bis 1,5m",
+      "product_href": "/metallankauf/produkt/v4a-abfaelle-bis-1-5m",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/v4a-abfaelle-bis-1-5m",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "edelstahl-v4a",
+      "variant": "V4A Abfälle bis 1,5m",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 4,
+          "row": 1,
+          "lines": [
+            1398,
+            1415
+          ]
+        },
+        "overview-repeat": {
+          "table": 4,
+          "row": 1,
+          "lines": [
+            1398,
+            1415
+          ]
+        },
+        "2026-11-22": {
+          "table": 4,
+          "row": 1,
+          "lines": [
+            12,
+            12
+          ]
+        },
+        "2026-12-09": {
+          "table": 4,
+          "row": 1,
+          "lines": [
+            2240,
+            2280
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10029",
+      "group": "Edelstahl",
+      "title": "V2A-Späne",
+      "product_href": "/metallankauf/produkt/v2a-spaene",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/v2a-spaene",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "edelstahl-v2a",
+      "variant": "V2A-Späne",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 4,
+          "row": 3,
+          "lines": [
+            1434,
+            1451
+          ]
+        },
+        "overview-repeat": {
+          "table": 4,
+          "row": 3,
+          "lines": [
+            1434,
+            1451
+          ]
+        },
+        "2026-11-22": {
+          "table": 4,
+          "row": 3,
+          "lines": [
+            12,
+            12
+          ]
+        },
+        "2026-12-09": {
+          "table": 4,
+          "row": 3,
+          "lines": [
+            2322,
+            2362
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10030",
+      "group": "Blei, Zink & E-Motoren",
+      "title": "Blei",
+      "product_href": "/metallankauf/produkt/blei",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/blei",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "blei-gemischt",
+      "variant": "Blei",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 6,
+          "row": 2,
+          "lines": [
+            1722,
+            1739
+          ]
+        },
+        "overview-repeat": {
+          "table": 6,
+          "row": 2,
+          "lines": [
+            1722,
+            1739
+          ]
+        },
+        "2026-11-22": {
+          "table": 6,
+          "row": 2,
+          "lines": [
+            16,
+            16
+          ]
+        },
+        "2026-12-09": {
+          "table": 6,
+          "row": 2,
+          "lines": [
+            2714,
+            2754
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10031",
+      "group": "Blei, Zink & E-Motoren",
+      "title": "Zink",
+      "product_href": "/metallankauf/produkt/zink",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/zink",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "zink",
+      "variant": "Zink",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 6,
+          "row": 1,
+          "lines": [
+            1704,
+            1721
+          ]
+        },
+        "overview-repeat": {
+          "table": 6,
+          "row": 1,
+          "lines": [
+            1704,
+            1721
+          ]
+        },
+        "2026-11-22": {
+          "table": 6,
+          "row": 1,
+          "lines": [
+            16,
+            16
+          ]
+        },
+        "2026-12-09": {
+          "table": 6,
+          "row": 1,
+          "lines": [
+            2673,
+            2713
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10033",
+      "group": "Blei, Zink & E-Motoren",
+      "title": "E-Motoren ohne Anbauteile max. 500KG",
+      "product_href": "/metallankauf/produkt/e-motoren-ohne-anbauteile-max-500kg",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/e-motoren-ohne-anbauteile-max-500kg",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "elektromotoren",
+      "variant": "E-Motoren ohne Anbauteile max. 500KG",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 6,
+          "row": 3,
+          "lines": [
+            1740,
+            1757
+          ]
+        },
+        "overview-repeat": {
+          "table": 6,
+          "row": 3,
+          "lines": [
+            1740,
+            1757
+          ]
+        },
+        "2026-11-22": {
+          "table": 6,
+          "row": 3,
+          "lines": [
+            16,
+            16
+          ]
+        },
+        "2026-12-09": {
+          "table": 6,
+          "row": 3,
+          "lines": [
+            2755,
+            2795
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10035",
+      "group": "Kupfer",
+      "title": "Alu Kupfer Kabel",
+      "product_href": "/metallankauf/produkt/alu-kupfer-kabel",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/alu-kupfer-kabel",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "kabel-alu-cu",
+      "variant": "Alu Kupfer Kabel",
+      "previous_status": "numeric_tiered",
+      "source_rows": {
+        "overview": {
+          "table": 1,
+          "row": 14,
+          "lines": [
+            875,
+            892
+          ]
+        },
+        "overview-repeat": {
+          "table": 1,
+          "row": 14,
+          "lines": [
+            875,
+            892
+          ]
+        },
+        "2026-11-22": {
+          "table": 1,
+          "row": 14,
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "2026-12-09": {
+          "table": 1,
+          "row": 14,
+          "lines": [
+            1185,
+            1225
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10036",
+      "group": "Hartmetall",
+      "title": "Widia Wendeschneidplättchen",
+      "product_href": "/metallankauf/produkt/widia-wendeschneidplaettchen",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/widia-wendeschneidplaettchen",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "hartmetall",
+      "variant": "Widia Wendeschneidplättchen",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 7,
+          "row": 5,
+          "lines": [
+            1883,
+            1900
+          ]
+        },
+        "overview-repeat": {
+          "table": 7,
+          "row": 5,
+          "lines": [
+            1883,
+            1900
+          ]
+        },
+        "2026-11-22": {
+          "table": 7,
+          "row": 5,
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "2026-12-09": {
+          "table": 7,
+          "row": 5,
+          "lines": [
+            2944,
+            2961
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10037",
+      "group": "Hartmetall",
+      "title": "VHM Bohrer",
+      "product_href": "/metallankauf/produkt/vhm-bohrer",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/vhm-bohrer",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "hartmetall",
+      "variant": "VHM Bohrer",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 7,
+          "row": 4,
+          "lines": [
+            1865,
+            1882
+          ]
+        },
+        "overview-repeat": {
+          "table": 7,
+          "row": 4,
+          "lines": [
+            1865,
+            1882
+          ]
+        },
+        "2026-11-22": {
+          "table": 7,
+          "row": 4,
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "2026-12-09": {
+          "table": 7,
+          "row": 4,
+          "lines": [
+            2926,
+            2943
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10038",
+      "group": "Hartmetall",
+      "title": "HSS Schnellarbeitsstahl",
+      "product_href": "/metallankauf/produkt/hss-schnellarbeitsstahl",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/hss-schnellarbeitsstahl",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "hss-werkzeuge",
+      "variant": "HSS Schnellarbeitsstahl",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 7,
+          "row": 3,
+          "lines": [
+            1847,
+            1864
+          ]
+        },
+        "overview-repeat": {
+          "table": 7,
+          "row": 3,
+          "lines": [
+            1847,
+            1864
+          ]
+        },
+        "2026-11-22": {
+          "table": 7,
+          "row": 3,
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "2026-12-09": {
+          "table": 7,
+          "row": 3,
+          "lines": [
+            2908,
+            2925
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10039",
+      "group": "NE-Metalle",
+      "title": "Zinn 90%",
+      "product_href": "/metallankauf/produkt/zinn-90",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/zinn-90",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "zinn-legierungen",
+      "variant": "Zinn 90%",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 9,
+          "lines": [
+            1631,
+            1648
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 9,
+          "lines": [
+            1631,
+            1648
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 9,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 9,
+          "lines": [
+            2599,
+            2616
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10040",
+      "group": "NE-Metalle",
+      "title": "Zinn 99%",
+      "product_href": "/metallankauf/produkt/zinn-99",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/zinn-99",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "zinn-rein-formgemischt",
+      "variant": "Zinn 99%",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 10,
+          "lines": [
+            1649,
+            1666
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 10,
+          "lines": [
+            1649,
+            1666
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 10,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 10,
+          "lines": [
+            2617,
+            2634
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10041",
+      "group": "NE-Metalle",
+      "title": "Zinn 30%",
+      "product_href": "/metallankauf/produkt/zinn-30",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/zinn-30",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "loetzinn",
+      "variant": "Zinn 30%",
+      "previous_status": "numeric_flat",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 4,
+          "lines": [
+            1541,
+            1558
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 4,
+          "lines": [
+            1541,
+            1558
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 4,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 4,
+          "lines": [
+            2504,
+            2526
+          ]
+        }
+      }
+    },
+    {
+      "article_id": "SW10042",
+      "group": "NE-Metalle",
+      "title": "Zinn 60%",
+      "product_href": "/metallankauf/produkt/zinn-60",
+      "product_url": "https://mkm-metals.de/metallankauf/produkt/zinn-60",
+      "price_cell": "auf Anfrage",
+      "request_only": true,
+      "price_eur_per_kg": null,
+      "minimum_for_upper_bound_kg": null,
+      "tiers": [],
+      "flat_quote": false,
+      "product_change_text": "–",
+      "product_change_date": null,
+      "action_href": "/angebot",
+      "action_text": "Angebot",
+      "row_features": {
+        "form_elements": 0,
+        "input_elements": 0,
+        "quantity_inputs": 0,
+        "data_price_attributes": 0,
+        "data_staffel_attributes": 0,
+        "data_attributes": [],
+        "time_elements": 0,
+        "datetime_attributes": 0
+      },
+      "material": "loetzinn",
+      "variant": "Zinn 60%",
+      "previous_status": "request",
+      "source_rows": {
+        "overview": {
+          "table": 5,
+          "row": 8,
+          "lines": [
+            1613,
+            1630
+          ]
+        },
+        "overview-repeat": {
+          "table": 5,
+          "row": 8,
+          "lines": [
+            1613,
+            1630
+          ]
+        },
+        "2026-11-22": {
+          "table": 5,
+          "row": 8,
+          "lines": [
+            14,
+            14
+          ]
+        },
+        "2026-12-09": {
+          "table": 5,
+          "row": 8,
+          "lines": [
+            2581,
+            2598
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "captures": {
+    "overview": {
+      "path": "target/mkm-source-recheck-20261218-0130/overview/body.html",
+      "url": "https://mkm-metals.de/metallpreise",
+      "method": "GET",
+      "status": 200,
+      "redirects": 0,
+      "start_utc": "2026-12-18T01:32:41.552190+00:00",
+      "end_utc": "2026-12-18T01:32:41.740125+00:00",
+      "http_date": "Fri, 18 Dec 2026 01:32:42 GMT",
+      "bytes": 173385,
+      "sha256": "6092c0c4a0e9c3a209772832dfa9e7724e6e154979da381c3b2a39ff0533b86e"
+    },
+    "overview-repeat": {
+      "path": "target/mkm-source-recheck-20261218-0130/overview-repeat/body.html",
+      "url": "https://mkm-metals.de/metallpreise",
+      "method": "GET",
+      "status": 200,
+      "redirects": 0,
+      "start_utc": "2026-12-18T01:38:02.118026+00:00",
+      "end_utc": "2026-12-18T01:38:02.250349+00:00",
+      "http_date": "Fri, 18 Dec 2026 01:38:03 GMT",
+      "bytes": 173385,
+      "sha256": "401cc0102a80a3acea0af835783d51420cfff8f0e582161459ac6e01e70e197d"
+    },
+    "referenced-css": {
+      "path": "target/mkm-source-recheck-20261218-0130/referenced-css/body.css",
+      "url": "https://mkm-metals.de/assets/css/gesamt.min.css?v=1796977947",
+      "method": "GET",
+      "status": 200,
+      "redirects": 0,
+      "start_utc": "2026-12-18T01:34:11.944293+00:00",
+      "end_utc": "2026-12-18T01:34:12.031073+00:00",
+      "http_date": "Fri, 18 Dec 2026 01:34:12 GMT",
+      "bytes": 80030,
+      "sha256": "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499"
+    },
+    "warning-css": {
+      "path": "target/mkm-source-recheck-20261218-0130/warning-css/body.css",
+      "url": "https://mkm-metals.de/assets/css/gesamt.min.css?v=1796977947",
+      "method": "GET",
+      "status": 200,
+      "redirects": 0,
+      "start_utc": "2026-12-18T01:32:18.846189+00:00",
+      "end_utc": "2026-12-18T01:32:18.955848+00:00",
+      "http_date": "Fri, 18 Dec 2026 01:32:19 GMT",
+      "bytes": 80030,
+      "sha256": "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499"
+    },
+    "impressum": {
+      "path": "target/mkm-source-recheck-20261218-0130/impressum/body.html",
+      "url": "https://mkm-metals.de/impressum",
+      "method": "GET",
+      "status": 200,
+      "redirects": 0,
+      "start_utc": "2026-12-18T01:32:41.564136+00:00",
+      "end_utc": "2026-12-18T01:32:41.705575+00:00",
+      "http_date": "Fri, 18 Dec 2026 01:32:42 GMT",
+      "bytes": 28834,
+      "sha256": "2bf7a805b0c7aa0268c88487920785eb09e585b7a16cff029f225a441ca2fabd"
+    }
+  },
+  "current_pages": {
+    "overview": {
+      "stylesheet_href": "/assets/css/gesamt.min.css?v=1796977947",
+      "stylesheet_url": "https://mkm-metals.de/assets/css/gesamt.min.css?v=1796977947",
+      "stylesheet_line": 43,
+      "page_change_text": "Preisliste · zuletzt geändert 16.12.2026",
+      "page_change_line": 466
+    },
+    "overview-repeat": {
+      "stylesheet_href": "/assets/css/gesamt.min.css?v=1796977947",
+      "stylesheet_url": "https://mkm-metals.de/assets/css/gesamt.min.css?v=1796977947",
+      "stylesheet_line": 43,
+      "page_change_text": "Preisliste · zuletzt geändert 16.12.2026",
+      "page_change_line": 466
+    }
+  },
+  "masked_overview_sha256": "1b9293943239b7e3fc38b22e83d30f34e08f573b36d7d84d04f6bfabd68e568e",
+  "css_normalized_sha256": "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499",
+  "css_cr_bytes": 0,
+  "historical_html": {
+    "2026-11-22": "crates/ingestion/src/traders/handlers/fixtures/mkm-overview-20261122-sanitized.html",
+    "2026-12-09": "target/mkm-asset-update-20261209/metallpreise.html"
+  },
+  "historical_mapping": "crates/ingestion/src/traders/handlers/fixtures/mkm-reviewed-mapping-oracle-20261124.json",
+  "source_rows": "One-based document table, tbody row, and inclusive HTML line numbers. HTML entities decoded; text whitespace collapsed.",
+  "previous_status": "Per-ID historical HTML shape in both sources, checked against predecessor partition and flat_quote_articles.",
+  "inputs": {
+    "crates/ingestion/src/traders/handlers/fixtures/mkm-overview-20261122-sanitized.html": {
+      "bytes": 19399,
+      "sha256": "bd7e07c3e6dc3392e420ff18cdddff56afb7a417488e5884fa415ade4e18416a"
+    },
+    "crates/ingestion/src/traders/handlers/fixtures/mkm-reviewed-mapping-oracle-20261124.json": {
+      "bytes": 5462,
+      "sha256": "0e940a84f57566f0975a2990472dff4614ae109549346944586d9041eed5bff6"
+    },
+    "target/mkm-asset-update-20261209/gesamt.current.css": {
+      "bytes": 80030,
+      "sha256": "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499"
+    },
+    "target/mkm-asset-update-20261209/metallpreise.html": {
+      "bytes": 248260,
+      "sha256": "49b00179475f96cb83f9701b6dd9306333a059e49fc67fa6432e37590cc349ad"
+    },
+    "target/mkm-source-recheck-20261218-0130/impressum/body.html": {
+      "bytes": 28834,
+      "sha256": "2bf7a805b0c7aa0268c88487920785eb09e585b7a16cff029f225a441ca2fabd"
+    },
+    "target/mkm-source-recheck-20261218-0130/impressum/curl.json": {
+      "bytes": 18288,
+      "sha256": "741810653e2c930c5835fc629c886f5022882fa14d93273583ace6b5c8b10b62"
+    },
+    "target/mkm-source-recheck-20261218-0130/impressum/headers.txt": {
+      "bytes": 1811,
+      "sha256": "1df9c5e37baada6259ef1b8bd7af63df3e4f2d2f5491b8219c1019148094069c"
+    },
+    "target/mkm-source-recheck-20261218-0130/impressum/manifest.json": {
+      "bytes": 19751,
+      "sha256": "58e6a25d6d05b7739603f9a70348cd0e632be4f5d276d4faa26bc130bf252138"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview-repeat/body.html": {
+      "bytes": 173385,
+      "sha256": "401cc0102a80a3acea0af835783d51420cfff8f0e582161459ac6e01e70e197d"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview-repeat/curl.json": {
+      "bytes": 18308,
+      "sha256": "e502fb2c37dda08c4d32a9f6a8178e50766d10e01146890c896da62e2bbb7c0d"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview-repeat/headers.txt": {
+      "bytes": 1811,
+      "sha256": "ff6d212a87882390a76180c4a46f87630230ef8a13eaf32ae4f503ecb53cc24a"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview-repeat/manifest.json": {
+      "bytes": 19799,
+      "sha256": "11c7f2ca8d45a1a4cf07efd45d418a7b2ad004a87fa9343a147f155a7332fabe"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview/body.html": {
+      "bytes": 173385,
+      "sha256": "6092c0c4a0e9c3a209772832dfa9e7724e6e154979da381c3b2a39ff0533b86e"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview/curl.json": {
+      "bytes": 18300,
+      "sha256": "318129e3549586cdcef21b6791652222766450ac39f681f0b28f37b8da63544a"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview/headers.txt": {
+      "bytes": 1811,
+      "sha256": "4b6937d65c56e57b75fac7570f1abe7e1db5075007e7a7049b0c030f57ad4a05"
+    },
+    "target/mkm-source-recheck-20261218-0130/overview/manifest.json": {
+      "bytes": 19769,
+      "sha256": "5589673dad3e541307047923c50df26a6667e6e50ae71b0f36c4353e8b5198b0"
+    },
+    "target/mkm-source-recheck-20261218-0130/referenced-css/body.css": {
+      "bytes": 80030,
+      "sha256": "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499"
+    },
+    "target/mkm-source-recheck-20261218-0130/referenced-css/curl.json": {
+      "bytes": 18388,
+      "sha256": "9217b0eb8cb009c792f28c3d1affac3c0d6d8fcc2439b74d56f804c58922eb09"
+    },
+    "target/mkm-source-recheck-20261218-0130/referenced-css/headers.txt": {
+      "bytes": 1837,
+      "sha256": "0b7007ce8c7fb3d8cee4ff12221ace6fea3625e7f9b7f8284535204ba6b377a9"
+    },
+    "target/mkm-source-recheck-20261218-0130/referenced-css/manifest.json": {
+      "bytes": 20014,
+      "sha256": "ec1eb63d30cbe80d4a68627c4a7e52fd6f6edd00fcbd8338c4c0fd64f7e8cf22"
+    },
+    "target/mkm-source-recheck-20261218-0130/warning-css/body.css": {
+      "bytes": 80030,
+      "sha256": "835f4f06b0f2dcd38f0a2cb28f92d7c87173de0c0e669d908d2f043b5e222499"
+    },
+    "target/mkm-source-recheck-20261218-0130/warning-css/curl.json": {
+      "bytes": 18384,
+      "sha256": "7536b326a8bbfdd3d6a8ab6fd00fb1e41b4aa977c66b7193d7611932f50548a9"
+    },
+    "target/mkm-source-recheck-20261218-0130/warning-css/headers.txt": {
+      "bytes": 1837,
+      "sha256": "6d0b2c578030584bf171480b23a91dd6a4b87f3be18925fae896208684eadc31"
+    },
+    "target/mkm-source-recheck-20261218-0130/warning-css/manifest.json": {
+      "bytes": 20001,
+      "sha256": "1024c2e2b61590f03d02153bf0c952b86c0375c57c8d2d9fd8194ea2cde3e1bb"
+    }
+  },
+  "articles_json_sha256": "a456917c1867e7d0a8d0880743ff95e65803f4bcb9ccd5a96c6da6e484c14d09"
+}

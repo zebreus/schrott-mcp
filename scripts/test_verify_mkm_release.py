@@ -1,4 +1,5 @@
 """Offline verifier tests; actual reviewed article fixture, synthetic SQLite state."""
+import hashlib
 import importlib.util
 import json
 import sqlite3
@@ -14,8 +15,13 @@ SPEC = importlib.util.spec_from_file_location("mkm_verifier", SCRIPT)
 V = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(V)
 SINCE = "2026-10-18T18:03:00.000000000+00:00"
+HISTORICAL_ORACLE = V.HISTORICAL_ORACLE
+ALL_REQUEST_ORACLE = V.ORACLE
+EVIDENCE = SCRIPT.parent.parent / "research/mkm-ids-review-20261218.json"
+ALL_REQUEST_SINCE = "2026-12-18T02:00:00.000000000+00:00"
 
 
+# Historical 47/14 regression suite, explicitly bound to the 24.11.2026 oracle.
 class MkmReleaseTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir="/tmp/opencode")
@@ -68,7 +74,7 @@ class MkmReleaseTests(unittest.TestCase):
         # The values stay the historical ones; only the form is the reviewed
         # one, so the test asks a question about the contract, not about the
         # prices of that day.
-        oracle = json.loads(V.ORACLE.read_text())
+        oracle = json.loads(HISTORICAL_ORACLE.read_text())
         self.oracle = oracle
         self.request_ids = set(oracle["partition"]["request"])
         self.flat_ids = set(oracle["flat_quote_articles"])
@@ -124,7 +130,8 @@ class MkmReleaseTests(unittest.TestCase):
 
     def verify(self):
         run = subprocess.run([sys.executable, str(SCRIPT), "--since", SINCE,
-                              "--data-dir", str(self.directory)], capture_output=True, text=True)
+                              "--data-dir", str(self.directory),
+                              "--oracle", str(HISTORICAL_ORACLE)], capture_output=True, text=True)
         self.assertTrue(run.stdout, run.stderr)
         return run.returncode, json.loads(run.stdout)
 
@@ -146,7 +153,7 @@ class MkmReleaseTests(unittest.TestCase):
         self.assertEqual(before, [p.read_bytes() for p in paths])
 
     def test_the_reviewed_oracle_keeps_the_mapping_and_adds_the_partition(self):
-        previous = json.loads((V.ORACLE.parent / "mkm-reviewed-mapping-oracle-20261018.json").read_text())
+        previous = json.loads((HISTORICAL_ORACLE.parent / "mkm-reviewed-mapping-oracle-20261018.json").read_text())
         self.assertEqual(self.oracle["expected"], previous["expected"])
         self.assertEqual(self.oracle["previous_oracle"],
                          "crates/ingestion/src/traders/handlers/fixtures/mkm-reviewed-mapping-oracle-20261018.json")
@@ -188,7 +195,7 @@ class MkmReleaseTests(unittest.TestCase):
                 else:
                     changed = self.manifest_with(ident, price=1.23)
                 self.public.execute("UPDATE source_article_snapshots SET manifest_json=?", (json.dumps(changed),))
-                result = V.verify(self.public, self.internal, SINCE)
+                result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
                 self.assertFalse(result["ok"])
                 self.assertIn(message, result["failures"])
                 self.public.execute("ROLLBACK TO mutation")
@@ -196,7 +203,7 @@ class MkmReleaseTests(unittest.TestCase):
         with self.subTest(case="wrong-step-count"):
             self.internal.execute("SAVEPOINT mutation")
             self.internal.execute("UPDATE ingestion_steps SET items_upserted=56")
-            self.assertFalse(V.verify(self.public, self.internal, SINCE)["ok"])
+            self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
             self.internal.execute("ROLLBACK TO mutation")
             self.internal.execute("RELEASE mutation")
 
@@ -209,7 +216,7 @@ class MkmReleaseTests(unittest.TestCase):
                 article["tiers"] = []
                 article["flat_quote"] = True
         self.public.execute("UPDATE source_article_snapshots SET manifest_json=?", (json.dumps(changed),))
-        result = V.verify(self.public, self.internal, SINCE)
+        result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
         self.assertFalse(result["ok"])
         self.assertIn("invalid numeric metadata/tier contract", result["failures"])
         self.public.execute("ROLLBACK TO mutation")
@@ -228,7 +235,7 @@ class MkmReleaseTests(unittest.TestCase):
                 else:
                     changed["articles"][-1]["article"] = "MKM-MS-02"
                 self.public.execute("UPDATE source_article_snapshots SET manifest_json=?", (json.dumps(changed),))
-                result = V.verify(self.public, self.internal, SINCE)
+                result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
                 self.assertFalse(result["ok"])
                 self.assertIn("reviewed 61-article partition mismatch", result["failures"])
 
@@ -248,7 +255,7 @@ class MkmReleaseTests(unittest.TestCase):
                     conditions = json.dumps(sorted(members, key=lambda a: a["article"]))
                     self.public.execute("UPDATE trader_materials SET conditions=? WHERE material_id=?", (conditions, mid))
                     self.public.execute("UPDATE article_acceptance_owners SET conditions=? WHERE material_id=?", (conditions, mid))
-                self.assertFalse(V.verify(self.public, self.internal, SINCE)["ok"])
+                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -259,7 +266,7 @@ class MkmReleaseTests(unittest.TestCase):
             with self.subTest(assignment=assignment):
                 self.public.execute("SAVEPOINT mutation")
                 self.public.execute(f"UPDATE prices SET {assignment} WHERE id=1")
-                self.assertFalse(V.verify(self.public, self.internal, SINCE)["ok"])
+                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -271,7 +278,7 @@ class MkmReleaseTests(unittest.TestCase):
         with self.subTest(pointer="updated_at"):
             self.public.execute("SAVEPOINT mutation")
             self.public.execute("UPDATE current_prices SET updated_at='2020-01-01'")
-            self.assertFalse(V.verify(self.public, self.internal, SINCE)["ok"])
+            self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
             self.public.execute("ROLLBACK TO mutation")
             self.public.execute("RELEASE mutation")
 
@@ -282,7 +289,7 @@ class MkmReleaseTests(unittest.TestCase):
             with self.subTest(table=table, assignment=assignment):
                 self.public.execute("SAVEPOINT mutation")
                 self.public.execute(f"UPDATE {table} SET {assignment}")
-                self.assertFalse(V.verify(self.public, self.internal, SINCE)["ok"])
+                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -323,6 +330,375 @@ class MkmReleaseTests(unittest.TestCase):
         self.internal.execute("UPDATE ingestion_steps SET started_at='2026-10-18T19:00:00Z',finished_at='2026-10-18T19:01:00Z'")
         self.internal.commit()
         self.assertEqual(self.verify()[0], 1)
+
+
+# 18.12.2026 all-request suite, bound to the byte-pinned dated 0/61 oracle.
+class MkmAllRequestReleaseTests(unittest.TestCase):
+    LEDGER_AT = "2026-12-18T02:00:10.000000000+00:00"
+    STEP_END = "2026-12-18T02:00:30.000000000+00:00"
+    PAGE_DATE = "2026-12-16T00:00:00+00:00"
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir="/tmp/opencode")
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+        self.public = sqlite3.connect(self.directory / "public.db")
+        self.internal = sqlite3.connect(self.directory / "internal.db")
+        self.public.row_factory = self.internal.row_factory = sqlite3.Row
+        self.addCleanup(self.public.close)
+        self.addCleanup(self.internal.close)
+        self.public.executescript("""
+            CREATE TABLE traders(id INTEGER PRIMARY KEY,slug TEXT);
+            CREATE TABLE materials(id INTEGER PRIMARY KEY,slug TEXT,unit TEXT);
+            CREATE TABLE prices(id INTEGER PRIMARY KEY,material_id INTEGER,variant TEXT,
+                price REAL,price_max REAL,price_min REAL,unit TEXT,currency TEXT,price_kind TEXT,
+                confidence REAL,extra_json TEXT,published_at TEXT,valid_from TEXT,valid_to TEXT,
+                source_type TEXT,published INTEGER,observed_at TEXT,source_url TEXT);
+            CREATE TABLE current_prices(trader_id INTEGER,price_id INTEGER,updated_at TEXT);
+            CREATE TABLE trader_materials(trader_id INTEGER,material_id INTEGER,conditions TEXT,
+                accepts INTEGER,valid_from TEXT,valid_to TEXT,observed_at TEXT);
+            CREATE TABLE source_article_snapshots(id INTEGER PRIMARY KEY,trader_id INTEGER,
+                source_url TEXT,owner TEXT,observed_at TEXT,manifest_json TEXT);
+            CREATE TABLE article_acceptance_owners(trader_id INTEGER,material_id INTEGER,
+                source_url TEXT,owner TEXT,conditions TEXT,observed_at TEXT);
+        """)
+        self.internal.executescript("""
+            CREATE TABLE ingestion_steps(id INTEGER PRIMARY KEY,run_id INTEGER,scraper TEXT,
+                status TEXT,items_upserted INTEGER,started_at TEXT,finished_at TEXT,message TEXT);
+            CREATE TABLE raw_fetches(id INTEGER PRIMARY KEY,run_id INTEGER,scraper TEXT,
+                url TEXT,status_code INTEGER,byte_len INTEGER);
+        """)
+        self.public.execute("INSERT INTO traders VALUES(1,?)", (V.SLUG,))
+        self.oracle = V.load_oracle()
+        evidence = json.loads(EVIDENCE.read_text())
+        inventory = json.loads((SCRIPT.parent.parent /
+                                "research/mkm-f6-registered-live-inventory-20261011.json").read_text())
+        inventory_by_id = {a["article"]: a for a in inventory["articles"]}
+        articles = []
+        for item in evidence["articles"]:
+            ident = item["article_id"]
+            material, variant = self.oracle["expected"][ident]
+            articles.append({
+                "article": ident,
+                "group": inventory_by_id.get(ident, {}).get(
+                    "group", "Ankaufpreise für Messing & Rotguss"),
+                "label": item["title"],
+                "url": item["product_url"],
+                "price_cell": "auf Anfrage",
+                "price_eur_per_kg": None,
+                "product_change_text": item["product_change_text"],
+                "product_change_date": None,
+                "tiers": [],
+                "minimum_for_upper_bound_kg": None,
+                "material": material,
+                "variant": variant,
+                "request_only": True,
+            })
+        articles.sort(key=lambda a: a["article"])
+        self.assertEqual(len(articles), 61)
+        self.assertEqual(len({a["material"] for a in articles}), 40)
+        self.manifest = {
+            "owner": V.OWNER, "source_url": V.URL, "trader_id": 1,
+            "observed_at": self.LEDGER_AT, "page_change_date": self.PAGE_DATE,
+            "page_change_precision": "calendar_day; UTC midnight is normalization, not source time",
+            "articles": articles,
+        }
+        self.public.execute("INSERT INTO source_article_snapshots VALUES(1,1,?,?,?,?)",
+                            (V.URL, V.OWNER, self.LEDGER_AT, json.dumps(self.manifest)))
+        mids = {}
+        grouped = {}
+        for article in articles:
+            material = article["material"]
+            if material not in mids:
+                mids[material] = len(mids) + 1
+                unit = "EUR/t" if material in ("mischschrott", "schrott-eisen-ne-gemischt") else "EUR/kg"
+                self.public.execute("INSERT INTO materials VALUES(?,?,?)",
+                                    (mids[material], material, unit))
+            semantic = {k: v for k, v in article.items() if k != "product_change_text"}
+            grouped.setdefault(material, []).append(semantic)
+        for material, members in grouped.items():
+            conditions = json.dumps(sorted(members, key=lambda a: a["article"]))
+            self.public.execute("INSERT INTO trader_materials VALUES(1,?,?,1,NULL,NULL,?)",
+                                (mids[material], conditions, self.LEDGER_AT))
+            self.public.execute("INSERT INTO article_acceptance_owners VALUES(1,?,?,?,?,?)",
+                                (mids[material], V.URL, V.OWNER, conditions, self.LEDGER_AT))
+        self.internal.execute("INSERT INTO ingestion_steps VALUES(1,1,?,'ok',0,?,?,?)",
+                              (V.SLUG, ALL_REQUEST_SINCE, self.STEP_END,
+                               "0 Preise übernommen, 61 Annahmen"))
+        self.internal.execute("INSERT INTO raw_fetches VALUES(1,1,?,?,200,100)", (V.SLUG, V.URL))
+        self.public.commit()
+        self.internal.commit()
+
+    def verify_default(self):
+        return V.verify(self.public, self.internal, ALL_REQUEST_SINCE)
+
+    def verify_cli_default(self):
+        run = subprocess.run([sys.executable, str(SCRIPT), "--since", ALL_REQUEST_SINCE,
+                              "--data-dir", str(self.directory)],
+                             capture_output=True, text=True)
+        self.assertTrue(run.stdout, run.stderr)
+        return run.returncode, json.loads(run.stdout)
+
+    def mutate_manifest(self, mutate):
+        changed = json.loads(json.dumps(self.manifest))
+        mutate(changed)
+        self.public.execute("UPDATE source_article_snapshots SET manifest_json=?",
+                            (json.dumps(changed),))
+        return changed
+
+    def article(self, changed, ident):
+        return next(a for a in changed["articles"] if a["article"] == ident)
+
+    def semantic(self, article):
+        return {k: v for k, v in article.items() if k != "product_change_text"}
+
+    def refresh_conditions(self, changed, material):
+        members = sorted((self.semantic(a) for a in changed["articles"]
+                          if a["material"] == material), key=lambda a: a["article"])
+        conditions = json.dumps(members)
+        mid = self.public.execute("SELECT id FROM materials WHERE slug=?",
+                                  (material,)).fetchone()[0]
+        self.public.execute("UPDATE trader_materials SET conditions=? WHERE material_id=?",
+                            (conditions, mid))
+        self.public.execute("UPDATE article_acceptance_owners SET conditions=? WHERE material_id=?",
+                            (conditions, mid))
+
+    def insert_current(self, material, variant, price, extra_article):
+        mid = self.public.execute("SELECT id FROM materials WHERE slug=?",
+                                  (material,)).fetchone()[0]
+        extra = {"snapshot_owner": V.OWNER, "article": extra_article,
+                 "page_change_date": self.PAGE_DATE}
+        self.public.execute(
+            "INSERT INTO prices VALUES(?,?,?,?,?,NULL,'EUR/kg','EUR','upto',0.5,?,NULL,NULL,NULL,"
+            "'haendler_angabe',1,?,?)",
+            (9001, mid, variant, price, price, json.dumps(extra), self.LEDGER_AT, V.URL))
+        self.public.execute("INSERT INTO current_prices VALUES(1,9001,?)", (self.LEDGER_AT,))
+
+    def test_persisted_all_request_state_passes_readonly(self):
+        result = self.verify_default()
+        self.assertTrue(result["ok"], result)
+        self.assertEqual((result["articles"], result["numeric"],
+                          result["requests"], result["current_count"]), (61, 0, 61, 0))
+        self.assertEqual(result["failures"], [])
+        paths = [self.directory / name for name in ("public.db", "internal.db")]
+        before = [p.read_bytes() for p in paths]
+        code, cli = self.verify_cli_default()
+        self.assertEqual(code, 0, cli)
+        self.assertEqual((cli["articles"], cli["numeric"], cli["requests"], cli["current_count"]),
+                         (61, 0, 61, 0))
+        for path in paths:
+            db = V.connect(path)
+            try:
+                with self.assertRaises(sqlite3.OperationalError):
+                    db.execute("CREATE TABLE forbidden(id INTEGER)")
+            finally:
+                db.close()
+        self.assertEqual(before, [p.read_bytes() for p in paths])
+
+    def test_historical_oracle_rejects_the_same_all_request_state(self):
+        result = V.verify(self.public, self.internal, ALL_REQUEST_SINCE,
+                          oracle_path=HISTORICAL_ORACLE)
+        self.assertFalse(result["ok"])
+        self.assertIn("successful completed post-rollout 47-price step missing", result["failures"])
+        self.assertIn("article partition differs from the reviewed partition", result["failures"])
+        self.assertIn("article quote/request partition 0/61 != 47/14", result["failures"])
+
+    def test_oracle_evidence_and_provenance_hash_binding(self):
+        self.assertEqual(V.ORACLE.name, "mkm-reviewed-mapping-oracle-20261218.json")
+        self.assertEqual(hashlib.sha256(V.ORACLE.read_bytes()).hexdigest(), V.ORACLE_SHA256)
+        self.assertEqual(hashlib.sha256(HISTORICAL_ORACLE.read_bytes()).hexdigest(),
+                         V.HISTORICAL_ORACLE_SHA256)
+        oracle = V.load_oracle()
+        self.assertEqual(oracle["partition"]["numeric"], [])
+        self.assertEqual(len(oracle["partition"]["request"]), 61)
+        self.assertEqual(oracle["partition"]["request"], sorted(oracle["expected"]))
+        self.assertEqual(oracle["flat_quote_articles"], [])
+        self.assertEqual(oracle["expected"], V.load_oracle(HISTORICAL_ORACLE)["expected"])
+        evidence_raw = EVIDENCE.read_bytes()
+        provenance = SCRIPT.parent.parent / "research/mkm-ids-provenance-20261218.json"
+        self.assertEqual(hashlib.sha256(evidence_raw).hexdigest(),
+                         oracle["review_evidence_sha256"])
+        self.assertEqual(hashlib.sha256(provenance.read_bytes()).hexdigest(),
+                         oracle["review_provenance_sha256"])
+        evidence = json.loads(evidence_raw)
+        self.assertEqual(evidence["partition"], oracle["partition"])
+        self.assertEqual(evidence["flat_quote_articles"], [])
+        for item in evidence["articles"]:
+            ident = item["article_id"]
+            self.assertEqual([item["material"], item["variant"]], oracle["expected"][ident])
+            self.assertTrue(item["request_only"])
+            self.assertEqual(item["price_cell"], "auf Anfrage")
+            self.assertIsNone(item["price_eur_per_kg"])
+            self.assertIsNone(item["minimum_for_upper_bound_kg"])
+            self.assertEqual(item["tiers"], [])
+            self.assertFalse(item["flat_quote"])
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as tmp:
+            tampered = Path(tmp) / "oracle.json"
+            tampered.write_bytes(V.ORACLE.read_bytes() + b" ")
+            with self.assertRaisesRegex(ValueError, "not a pinned reviewed version"):
+                V.load_oracle(tampered)
+
+    def test_step_and_fetch_mutations_fail_closed(self):
+        for case, assignment in (
+            ("status", "status='partial'"),
+            ("items", "items_upserted=47"),
+            ("stale-finish", "finished_at='2026-12-18T01:59:59.000000000+00:00'"),
+            ("canary", "message='CANARY 0 Preise übernommen'"),
+        ):
+            with self.subTest(case=case):
+                self.internal.execute("SAVEPOINT mutation")
+                self.internal.execute(f"UPDATE ingestion_steps SET {assignment}")
+                result = self.verify_default()
+                self.assertFalse(result["ok"])
+                self.assertIn("successful completed post-rollout 0-price step missing",
+                              result["failures"])
+                self.internal.execute("ROLLBACK TO mutation")
+                self.internal.execute("RELEASE mutation")
+        with self.subTest(case="missing-step"):
+            self.internal.execute("SAVEPOINT mutation")
+            self.internal.execute("DELETE FROM ingestion_steps")
+            result = self.verify_default()
+            self.assertFalse(result["ok"])
+            self.assertIn("successful completed post-rollout 0-price step missing",
+                          result["failures"])
+            self.internal.execute("ROLLBACK TO mutation")
+            self.internal.execute("RELEASE mutation")
+        for case, statement in (
+            ("missing-fetch", "DELETE FROM raw_fetches"),
+            ("bad-fetch", "UPDATE raw_fetches SET status_code=500"),
+        ):
+            with self.subTest(case=case):
+                self.internal.execute("SAVEPOINT mutation")
+                self.internal.execute(statement)
+                result = self.verify_default()
+                self.assertFalse(result["ok"])
+                self.assertIn("canonical HTTP-200 source fetch missing", result["failures"])
+                self.internal.execute("ROLLBACK TO mutation")
+                self.internal.execute("RELEASE mutation")
+
+    def test_ledger_freshness_window_and_missing_fail(self):
+        with self.subTest(case="stale-and-outside-step-window"):
+            self.public.execute("SAVEPOINT mutation")
+            stale = "2026-12-18T01:59:00.000000000+00:00"
+            self.public.execute("UPDATE source_article_snapshots SET observed_at=?", (stale,))
+            self.mutate_manifest(lambda m: m.__setitem__("observed_at", stale))
+            result = self.verify_default()
+            self.assertFalse(result["ok"])
+            self.assertIn("manifest scope/freshness mismatch", result["failures"])
+            self.assertIn("manifest is not from latest completed step window", result["failures"])
+            self.public.execute("ROLLBACK TO mutation")
+            self.public.execute("RELEASE mutation")
+        with self.subTest(case="missing-ledger"):
+            self.public.execute("SAVEPOINT mutation")
+            self.public.execute("DELETE FROM source_article_snapshots")
+            result = self.verify_default()
+            self.assertFalse(result["ok"])
+            self.assertIn("complete article ledger missing", result["failures"])
+            self.public.execute("ROLLBACK TO mutation")
+            self.public.execute("RELEASE mutation")
+
+    def test_request_article_with_numeric_contract_fails(self):
+        mutations = (
+            ("amount", lambda a: a.__setitem__("price_eur_per_kg", 1.23)),
+            ("minimum", lambda a: a.__setitem__("minimum_for_upper_bound_kg", 500.0)),
+            ("tiers", lambda a: a.__setitem__("tiers", [{"ab": 0.0, "preis": 1.23}])),
+            ("price-cell", lambda a: a.__setitem__("price_cell", "1,23 € /kg ab 500 kg")),
+            ("flat-quote", lambda a: a.__setitem__("flat_quote", True)),
+        )
+        for case, mutate in mutations:
+            with self.subTest(case=case):
+                self.public.execute("SAVEPOINT mutation")
+                self.mutate_manifest(lambda m, mutate=mutate: mutate(self.article(m, "MET-KA-60")))
+                result = self.verify_default()
+                self.assertFalse(result["ok"])
+                self.assertIn("request article contains numeric contract", result["failures"])
+                self.public.execute("ROLLBACK TO mutation")
+                self.public.execute("RELEASE mutation")
+
+    def test_one_fully_returned_numeric_article_fails_partition(self):
+        self.public.execute("SAVEPOINT mutation")
+
+        def mutate(manifest):
+            article = self.article(manifest, "MET-KA-60")
+            article.update({
+                "request_only": False,
+                "price_cell": "1,23 € /kg ab 500 kg",
+                "price_eur_per_kg": 1.23,
+                "minimum_for_upper_bound_kg": 500.0,
+                "tiers": [{"ab": 0.0, "preis": 1.0}, {"ab": 500.0, "preis": 1.23}],
+                "product_change_date": "2026-12-16",
+            })
+
+        changed = self.mutate_manifest(mutate)
+        self.refresh_conditions(changed, "kabel-kupfer")
+        self.insert_current("kabel-kupfer", "60%", 1.23,
+                            self.semantic(self.article(changed, "MET-KA-60")))
+        result = self.verify_default()
+        self.assertFalse(result["ok"])
+        self.assertIn("article partition differs from the reviewed partition", result["failures"])
+        self.assertIn("article quote/request partition 1/60 != 0/61", result["failures"])
+        self.public.execute("ROLLBACK TO mutation")
+        self.public.execute("RELEASE mutation")
+
+    def test_surviving_current_pointer_for_request_article_fails(self):
+        self.public.execute("SAVEPOINT mutation")
+        article = self.article(self.manifest, "MET-KA-60")
+        self.insert_current(article["material"], article["variant"], 1.23, self.semantic(article))
+        result = self.verify_default()
+        self.assertFalse(result["ok"])
+        self.assertIn("request article still has Current quote", result["failures"])
+        self.assertIn("unexpected same-source Current keys; legacy alias or unproven leftovers "
+                      "require review", result["failures"])
+        self.public.execute("ROLLBACK TO mutation")
+        self.public.execute("RELEASE mutation")
+
+    def test_unknown_and_duplicate_identities_fail(self):
+        with self.subTest(case="unknown-same-count"):
+            self.public.execute("SAVEPOINT mutation")
+            self.mutate_manifest(lambda m: self.article(m, m["articles"][-1]["article"])
+                                 .__setitem__("article", "MKM-MS-02"))
+            result = self.verify_default()
+            self.assertFalse(result["ok"])
+            self.assertIn("reviewed 61-article partition mismatch", result["failures"])
+            self.public.execute("ROLLBACK TO mutation")
+            self.public.execute("RELEASE mutation")
+        with self.subTest(case="duplicate"):
+            self.public.execute("SAVEPOINT mutation")
+
+            def duplicate(manifest):
+                manifest["articles"][-1] = dict(manifest["articles"][0])
+
+            self.mutate_manifest(duplicate)
+            result = self.verify_default()
+            self.assertFalse(result["ok"])
+            self.assertIn("reviewed 61-article partition mismatch", result["failures"])
+            self.public.execute("ROLLBACK TO mutation")
+            self.public.execute("RELEASE mutation")
+
+    def test_missing_or_wrong_acceptance_or_owner_fails(self):
+        mid = self.public.execute("SELECT id FROM materials WHERE slug='kabel-kupfer'").fetchone()[0]
+        cases = (
+            ("missing-acceptance",
+             f"DELETE FROM trader_materials WHERE material_id={mid}",
+             "article-aware material acceptance missing"),
+            ("wrong-owner", "UPDATE article_acceptance_owners SET owner='foreign'",
+             "acceptance contract/ownership differs from latest manifest"),
+            ("wrong-conditions",
+             f"UPDATE trader_materials SET conditions='[]' WHERE material_id={mid}; "
+             f"UPDATE article_acceptance_owners SET conditions='[]' WHERE material_id={mid}",
+             "acceptance contract/ownership differs from latest manifest"),
+        )
+        for case, statement, message in cases:
+            with self.subTest(case=case):
+                self.public.execute("SAVEPOINT mutation")
+                for raw in statement.split(";"):
+                    if raw.strip():
+                        self.public.execute(raw)
+                result = self.verify_default()
+                self.assertFalse(result["ok"])
+                self.assertIn(message, result["failures"])
+                self.public.execute("ROLLBACK TO mutation")
+                self.public.execute("RELEASE mutation")
 
 
 if __name__ == "__main__":

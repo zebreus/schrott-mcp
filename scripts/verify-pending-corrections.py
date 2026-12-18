@@ -32,6 +32,7 @@ PORTAL = "nw-nrw-weit-schrott24-metaloop-online-portal"
 SEED_EXPECTATIONS = Path(__file__).with_name(
     "pending-corrections-eadaf8c6-seed-expectations.json"
 )
+SEED_EXPECTATIONS_SHA256 = "1726746650784d42dbf2365e768e8062e71609a4ba676bbc561b979a0917d37d"
 SEED_RELEASE_COMMIT = "1464a7ac9e81fbc75bfe8e95a07acdfeda1515de"
 SEED_RELEASE_TREE = "cdc09819e435521cee9462c5e9f4c9960e04136d"
 SEED_REHEARSAL_MANIFEST_SHA256 = "4b3717ba6758a79fed4b1b553e23c4ce26a97024f0e4a401058933d33dc21386"
@@ -45,7 +46,10 @@ def connect(path):
 
 
 def load_seed_expectations():
-    expectations = json.loads(SEED_EXPECTATIONS.read_text())
+    raw = SEED_EXPECTATIONS.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != SEED_EXPECTATIONS_SHA256:
+        raise ValueError("seed expectation manifest digest mismatch")
+    expectations = json.loads(raw)
     expected_slugs = set(CLEARS) | {GOTHA, PORTAL}
     if not isinstance(expectations, dict):
         raise ValueError("seed expectation manifest must be an object")
@@ -156,14 +160,29 @@ def verify(public, internal, since, seed_expectations=None):
             if not any(fetch["status_code"] == 200 and fetch["byte_len"] > 0
                        and fetch["url"] == (MSG_URL if slug == MSG else GOTHA_URL) for fetch in fetches):
                 failures.append(f"{slug}: successful source fetch missing")
+    # The FK on price_id alone does not bind the trader/material/variant key.
+    # Inspect both directions so an extra foreign pointer to an MSG price cannot
+    # be hidden by filtering to the 124 correctly linked rows.
     rows = public.execute(
-        "SELECT p.*,m.slug AS material,m.unit AS catalog_unit FROM traders t "
-        "JOIN current_prices c ON c.trader_id=t.id JOIN prices p ON p.id=c.price_id "
-        "JOIN materials m ON m.id=p.material_id WHERE t.slug=? AND p.source_url=?",
-        (MSG, MSG_URL),
+        "SELECT p.*,m.unit AS catalog_unit,c.trader_id AS current_trader,"
+        "c.material_id AS current_material,c.variant AS current_variant "
+        "FROM current_prices c LEFT JOIN prices p ON p.id=c.price_id "
+        "LEFT JOIN materials m ON m.id=p.material_id "
+        "JOIN traders t ON t.id IN (c.trader_id,p.trader_id) WHERE t.slug=?",
+        (MSG,),
     ).fetchall()
     managed = 0
+    seen_prices = set()
     for row in rows:
+        if row["id"] in seen_prices:
+            failures.append("MSG: duplicate Current price ID")
+        seen_prices.add(row["id"])
+        if ((row["current_trader"], row["current_material"], row["current_variant"]) !=
+                (row["trader_id"], row["material_id"], row["variant"])):
+            failures.append("MSG: Current/price identity mismatch")
+            continue
+        if row["source_url"] != MSG_URL:
+            continue
         try:
             extra = json.loads(row["extra_json"])
             if not isinstance(extra, dict):

@@ -2,10 +2,13 @@
 """Read-only persisted MKM rollout gate, not a fresh source or trigger oracle.
 
 Pair with source audit/deployment journal. The observed price/request
-partition is not hard coded here: it is read from the reviewed oracle of
-24.11.2026 (`mkm-reviewed-mapping-oracle-20261124.json`), so a further
-request transition of the source turns the gate red until it is reviewed
-again, and never silently green.
+partition is not hard coded here: it is read from the byte-pinned reviewed
+oracle of 18.12.2026 (`mkm-reviewed-mapping-oracle-20261218.json`), whose
+documented observation is 0 numeric / 61 request-only articles. The
+historical oracle of 24.11.2026 remains available as a pinned predecessor
+for explicit regression checks. A further request transition or returned
+quote turns the gate red until it is reviewed again, and never silently
+green; request-only articles are never interpreted as zero-Euro quotes.
 Databases are independently sampled. No ingestion or production DB mutations.
 
 The freshness of the observation is carried by the **current pointer**
@@ -17,6 +20,7 @@ unsatisfiable for every unchanged commodity price - the ledger (the article
 snapshot) and the current pointer carry the re-observation.
 """
 import argparse
+import hashlib
 import json
 import math
 import sqlite3
@@ -25,7 +29,29 @@ from pathlib import Path
 SLUG = "rp-ludwigshafen-mkm-metals"
 URL = "https://mkm-metals.de/metallpreise"
 OWNER = "mkm-article-v1"
-ORACLE = Path(__file__).resolve().parent.parent / "crates/ingestion/src/traders/handlers/fixtures/mkm-reviewed-mapping-oracle-20261124.json"
+FIXTURES = Path(__file__).resolve().parent.parent / "crates/ingestion/src/traders/handlers/fixtures"
+ORACLE = FIXTURES / "mkm-reviewed-mapping-oracle-20261218.json"
+ORACLE_SHA256 = "d91d4716b1288f7e5ee78cb3c9d12bd36fd8eda013e79a7a64bc4c9d10c6ecd5"
+HISTORICAL_ORACLE = FIXTURES / "mkm-reviewed-mapping-oracle-20261124.json"
+HISTORICAL_ORACLE_SHA256 = "0e940a84f57566f0975a2990472dff4614ae109549346944586d9041eed5bff6"
+PINNED_ORACLES = {
+    ORACLE.resolve(): ORACLE_SHA256,
+    HISTORICAL_ORACLE.resolve(): HISTORICAL_ORACLE_SHA256,
+}
+
+
+def load_oracle(path=None):
+    chosen = Path(ORACLE if path is None else path).resolve()
+    expected_sha256 = PINNED_ORACLES.get(chosen)
+    if expected_sha256 is None:
+        raise ValueError("MKM oracle path is not a pinned reviewed version")
+    raw = chosen.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("MKM oracle bytes are not a pinned reviewed version")
+    oracle = json.loads(raw)
+    if not isinstance(oracle, dict):
+        raise ValueError("MKM oracle must be a JSON object")
+    return oracle
 
 
 def connect(path):
@@ -42,7 +68,7 @@ def object_json(raw):
     return value
 
 
-def verify(public, internal, since):
+def verify(public, internal, since, oracle_path=None):
     if public.execute("SELECT julianday(?)", (since,)).fetchone()[0] is None:
         raise ValueError("invalid rollout timestamp")
     failures = []
@@ -50,7 +76,7 @@ def verify(public, internal, since):
     def fresh(at):
         return public.execute("SELECT julianday(?)>=julianday(?)", (at, since)).fetchone()[0] == 1
 
-    oracle = json.loads(ORACLE.read_text())
+    oracle = load_oracle(oracle_path)
     expected = oracle["expected"]
     numeric_ids = set(oracle["partition"]["numeric"])
     request_ids = set(oracle["partition"]["request"])
@@ -221,9 +247,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--since", required=True)
     parser.add_argument("--data-dir", type=Path, default=Path("/var/lib/schrott-mcp"))
+    parser.add_argument("--oracle", type=Path, default=ORACLE,
+                        help="byte-pinned reviewed oracle (default: 18.12.2026)")
     args = parser.parse_args()
-    with connect(args.data_dir / "public.db") as public, connect(args.data_dir / "internal.db") as internal:
-        result = verify(public, internal, args.since)
+    try:
+        load_oracle(args.oracle)
+        with connect(args.data_dir / "public.db") as public, connect(args.data_dir / "internal.db") as internal:
+            result = verify(public, internal, args.since, oracle_path=args.oracle)
+    except (OSError, ValueError) as exc:
+        result = {"ok": False, "failures": [str(exc)]}
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1
 

@@ -81,9 +81,15 @@ def main() -> int:
         "traders": traders,
     }
     exp_path = ROOT / "scripts" / f"pending-corrections-{args.short}-seed-expectations.json"
-    exp_path.write_text(json.dumps(expectations, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    payload = (json.dumps(expectations, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    exp_path.write_bytes(payload)
+    expectations_sha = hashlib.sha256(payload).hexdigest()
 
     text = GATE.read_text(encoding="utf-8")
+    text, count = re.subn(r'(?m)^SEED_EXPECTATIONS_SHA256 = "[0-9a-f]{64}"$',
+                          f'SEED_EXPECTATIONS_SHA256 = "{expectations_sha}"', text)
+    if count != 1:
+        raise SystemExit("Exactly one SEED_EXPECTATIONS_SHA256 pin required")
     text = re.sub(r'SEED_EXPECTATIONS = Path\(__file__\)\.with_name\(\s*"[^"]+"\s*\)',
                    f'SEED_EXPECTATIONS = Path(__file__).with_name(\n    "pending-corrections-{args.short}-seed-expectations.json"\n)', text)
     text = re.sub(r'SEED_RELEASE_COMMIT = "[^"]*"', f'SEED_RELEASE_COMMIT = "{args.release}"', text)

@@ -305,6 +305,74 @@ class VerifierTests(unittest.TestCase):
         self.assertEqual(result["status"], "pass")
         self.assertEqual(result["counts"]["unchanged_original_price_rows"], 116)
 
+    def test_valid_v5_december9_timestamp_after_midnight_cutover(self):
+        manifest = "pur-bonn-20261209-v5"
+        self.assertEqual(v.LEGACY_TIMES[manifest], "2026-12-09T21:25:51.358612688+00:00")
+        self.assertNotIn("pur-bonn-20261210-v5", v.LEGACY_TIMES)
+        before, after = self.root / "v5-before.db", self.root / "v5-after.db"
+        make_before(before, manifest)
+        apply_fixture(before, after, manifest, now="2026-12-10T00:30:00.123456001Z")
+        result = self.invoke(before=before, after=after, rollout="2026-12-10T00:29:59.999999999Z")
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["counts"]["unchanged_original_price_rows"], 116)
+
+    def test_v5_rejects_mixed_and_unknown_neighbouring_preimages(self):
+        manifest = "pur-bonn-20261209-v5"
+        before, after = self.root / "v5-before.db", self.root / "v5-after.db"
+        make_before(before, manifest)
+        apply_fixture(before, after, manifest, now="2026-12-10T00:30:00.123456001Z")
+        for case in ("mixed", "minus_1ns", "plus_1ns"):
+            with self.subTest(case=case):
+                preimage = v.expected_legacy(manifest)
+                if case == "mixed":
+                    preimage["hannover"]["acceptances"][0]["updated_at"] = v.LEGACY_TIMES["pur-bonn-20261209-v4"]
+                else:
+                    stamp = ("2026-12-09T21:25:51.358612687+00:00" if case == "minus_1ns"
+                             else "2026-12-09T21:25:51.358612689+00:00")
+                    for price in preimage["hannover"]["current"]:
+                        price["observed_at"] = price["ingested_at"] = stamp
+                    for acceptance in preimage["hannover"]["acceptances"]:
+                        acceptance["observed_at"] = acceptance["updated_at"] = stamp
+                self.edit("UPDATE pur_bonn_cutovers SET preimage_json=?",
+                          (json.dumps(preimage),), path=after)
+                self.assert_rejected("legacy_preimage_mismatch", before=before, after=after,
+                                     rollout="2026-12-10T00:29:59.999999999Z")
+
+    def test_valid_v6_reviewed_refresh_preserves_history(self):
+        manifest = "pur-bonn-20261217-v6"
+        self.assertEqual(v.LEGACY_TIMES[manifest], "2026-12-17T23:22:39.930298563+00:00")
+        before, after = self.root / "v6-before.db", self.root / "v6-after.db"
+        make_before(before, manifest)
+        apply_fixture(before, after, manifest, now="2026-12-18T02:00:00.123456001Z")
+        result = self.invoke(before=before, after=after, rollout="2026-12-18T01:59:59.999999999Z")
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["counts"]["unchanged_original_price_rows"], 116)
+
+    def test_v6_rejects_mixed_unknown_and_adjacent_nanosecond_preimages(self):
+        manifest = "pur-bonn-20261217-v6"
+        before, after = self.root / "v6-before.db", self.root / "v6-after.db"
+        make_before(before, manifest)
+        apply_fixture(before, after, manifest, now="2026-12-18T02:00:00.123456001Z")
+        for case in ("mixed", "minus_1ns", "plus_1ns", "unknown"):
+            with self.subTest(case=case):
+                preimage = v.expected_legacy(manifest)
+                if case == "mixed":
+                    preimage["hannover"]["acceptances"][0]["updated_at"] = v.LEGACY_TIMES["pur-bonn-20261209-v5"]
+                else:
+                    stamp = {
+                        "minus_1ns": "2026-12-17T23:22:39.930298562+00:00",
+                        "plus_1ns": "2026-12-17T23:22:39.930298564+00:00",
+                        "unknown": "2026-12-17T23:22:40+00:00",
+                    }[case]
+                    for price in preimage["hannover"]["current"]:
+                        price["observed_at"] = price["ingested_at"] = stamp
+                    for acceptance in preimage["hannover"]["acceptances"]:
+                        acceptance["observed_at"] = acceptance["updated_at"] = stamp
+                self.edit("UPDATE pur_bonn_cutovers SET preimage_json=?",
+                          (json.dumps(preimage),), path=after)
+                self.assert_rejected("legacy_preimage_mismatch", before=before, after=after,
+                                     rollout="2026-12-18T01:59:59.999999999Z")
+
     def test_manifest_full_rows_match_rust_contract(self):
         source = (SCRIPT.parent.parent / "crates/store/src/public/pur_bonn.rs").read_text()
         compact = json.loads(re.search(r'const LEGACY_ROWS: &str = r#"(.*?)"#;', source, re.S)[1])

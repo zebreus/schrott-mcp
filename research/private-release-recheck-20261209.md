@@ -1,5 +1,11 @@
 # Private release recheck preparation — 2026-12-09
 
+**Later execution:** the explicitly authorized exact f7 private and public
+binary checks are now recorded in
+`research/predeploy-f7ebbb9e-private-review.md`. The preparation state below is
+historical; it does not supersede that bounded result or grant overall rollout
+approval.
+
 ## Disposition: READY HARNESS / PENDING EXACT FINAL BINARY
 
 **No candidate is approved by this preparation.** The historical

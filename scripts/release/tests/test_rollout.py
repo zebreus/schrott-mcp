@@ -40,7 +40,7 @@ class RolloutTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
         root = self.base / "repo"
-        probe = root / "target/predeploy-316f7396"
+        probe = root / "target/predeploy-f7ebbb9e"
         prod, bins = self.base / "prod", self.base / "bin"
         for path in (probe / "build/release", prod, bins):
             path.mkdir(parents=True)
@@ -60,7 +60,7 @@ class RolloutTests(unittest.TestCase):
         self.cfg.tests_log.write_text(
             "command: cargo test --workspace --locked --offline\n"
             f"cwd: {probe / 'src'}\ntarget_dir: {probe / 'build'}\n"
-            "test result: ok. 936 passed; 0 failed; 24 ignored; 0 measured;\nexit_code: 0\n")
+            "test result: ok. 975 passed; 0 failed; 24 ignored; 0 measured;\nexit_code: 0\n")
         (probe / "fmt-check.log").write_text("")
         self.manifest = {
             "repository_head": rollout.COMMIT, "repository_tree": rollout.TREE,
@@ -260,8 +260,8 @@ class RolloutTests(unittest.TestCase):
                 rollout.gate_check(self.cfg)
         self.assertEqual(self.events, [])
 
-    def test_test_log_must_match_manifest_and_have_936_passes(self):
-        self.cfg.tests_log.write_text(self.cfg.tests_log.read_text().replace("936 passed", "935 passed"))
+    def test_test_log_must_match_manifest_and_have_975_passes(self):
+        self.cfg.tests_log.write_text(self.cfg.tests_log.read_text().replace("975 passed", "974 passed"))
         self.approve()  # Even an operator cannot bypass the technical test gate.
         with self.assertRaisesRegex(rollout.RolloutError, "test log binding"):
             rollout.gate_check(self.cfg)
@@ -270,7 +270,7 @@ class RolloutTests(unittest.TestCase):
         tests["summary"] = rollout.test_summary(self.cfg.tests_log)
         self.save_manifest()
         self.approve()
-        with self.assertRaisesRegex(rollout.RolloutError, "936 passed"):
+        with self.assertRaisesRegex(rollout.RolloutError, "975 passed"):
             rollout.gate_check(self.cfg)
 
     def test_source_format_and_seed_gates_retained(self):

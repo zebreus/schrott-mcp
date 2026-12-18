@@ -810,7 +810,7 @@ async fn pur_atomic_record_malformed_persisted_control_scope_fails_closed() {
 
 #[tokio::test]
 async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
-    let after_refresh: DateTime<Utc> = "2026-12-09T18:00:00Z".parse().unwrap();
+    let after_refresh: DateTime<Utc> = "2026-12-18T02:00:00Z".parse().unwrap();
     for (refreshed, manifest) in [
         (
             "2026-12-09T09:19:55.610677740+00:00",
@@ -820,8 +820,16 @@ async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
             "2026-12-09T15:22:55.445469146+00:00",
             "pur-bonn-20261209-v4",
         ),
+        (
+            "2026-12-09T21:25:51.358612688+00:00",
+            "pur-bonn-20261209-v5",
+        ),
+        (
+            "2026-12-17T23:22:39.930298563+00:00",
+            "pur-bonn-20261217-v6",
+        ),
     ] {
-        for mixed in [false, true] {
+        for mutation in 0..4 {
             let (dir, public, internal) = fixture();
             let conn = Connection::open(dir.path().join("public.db")).unwrap();
             conn.execute(
@@ -834,11 +842,26 @@ async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
                 [refreshed],
             )
             .unwrap();
-            if mixed {
+            if mutation == 1 {
                 conn.execute(
                     "UPDATE trader_materials SET updated_at='2026-12-09T03:16:39.003801808+00:00'
                  WHERE trader_id=1096 AND material_id=3",
                     [],
+                )
+                .unwrap();
+            } else if mutation >= 2 {
+                let offset = if mutation == 2 { -1 } else { 1 };
+                let unknown = (refreshed.parse::<DateTime<Utc>>().unwrap()
+                    + chrono::Duration::nanoseconds(offset))
+                .to_rfc3339_opts(chrono::SecondsFormat::Nanos, false);
+                conn.execute(
+                    "UPDATE prices SET observed_at=?1,ingested_at=?1 WHERE trader_id=1096",
+                    [&unknown],
+                )
+                .unwrap();
+                conn.execute(
+                    "UPDATE trader_materials SET observed_at=?1,updated_at=?1 WHERE trader_id=1096",
+                    [&unknown],
                 )
                 .unwrap();
             }
@@ -853,10 +876,10 @@ async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
                 &after_refresh,
             )
             .await;
-            if mixed {
+            if mutation != 0 {
                 assert!(
                     result.is_err(),
-                    "reviewed refresh must not accept a mixed/unreviewed population"
+                    "reviewed refresh must not accept a mixed/unreviewed population (mutation {mutation})"
                 );
                 assert_eq!(state(&public), before);
             } else {

@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 
 
@@ -35,6 +36,18 @@ def main() -> int:
     args = parser.parse_args()
 
     base = json.loads(args.base.read_text())
+    probe_raw = args.probe_manifest.read_bytes()
+    probe = json.loads(probe_raw)
+    if (probe.get("repository_head") != args.release
+            or probe.get("repository_tree") != args.tree or probe.get("private_only") is not True):
+        raise SystemExit("private rehearsal binding mismatch")
+    captured_utc = probe.get("captured_utc")
+    try:
+        stamp = datetime.fromisoformat(captured_utc.replace("Z", "+00:00"))
+        if stamp.utcoffset() != timedelta(0):
+            raise ValueError("capture is not UTC")
+    except (AttributeError, TypeError, ValueError):
+        raise SystemExit("private rehearsal captured_utc must be a UTC timestamp")
     # eigene Kopie über die SQLite-Backup-API: so bleibt das Bundle byte-stabil
     # und der WAL-Inhalt der Quelle geht nicht verloren
     import tempfile
@@ -79,16 +92,16 @@ def main() -> int:
         "version": 1,
         "release_commit": args.release,
         "release_tree": args.tree,
-        "rehearsal_manifest_sha256": hashlib.sha256(args.probe_manifest.read_bytes()).hexdigest(),
+        "rehearsal_manifest_sha256": hashlib.sha256(probe_raw).hexdigest(),
         "historical_selection_sha256": base["historical_selection_sha256"],
         "fields": base["fields"],
         "scope": base["scope"],
         "expectation_basis": (
-            "Actual seed_metadata in the private post-seed rehearsal for release "
-            f"{args.release[:7]} ({args.probe_manifest.parent.resolve()}), 2026-10-27. Values: the 11 "
-            "explicit scalars of the preserved Wave E scope, the complete seeded Timeline "
-            "notes hash and the stored seed_hash of each row. No production read, no GEO, "
-            "source or deployment claim."),
+            f"The {len(base['fields'])} explicit scalars are retained from the preserved Wave E baseline "
+            f"({args.base.resolve()}). The complete seeded Timeline notes hash and stored seed_hash "
+            "of each row come from the private post-seed rehearsal for release "
+            f"{args.release[:7]} ({args.probe_manifest.parent.resolve()}), captured {captured_utc}. "
+            "No production read, no GEO, source or deployment claim."),
         "traders": rows,
     }
     args.out.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")

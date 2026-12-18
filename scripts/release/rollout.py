@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Frozen-window cutover of the already-built, pinned candidate316f7396.
+"""Frozen-window cutover of the already-built, pinned candidate f7ebbb9e.
 
 Requires RELEASE_SHORT, RELEASE_COMMIT, RELEASE_TREE, RELEASE_TARGET_SLUGS
 (the effective 72-slug JSON array), and RELEASE_APPROVAL (a root-owned 0600
@@ -37,9 +37,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ROOT_UID = 0
-COMMIT = "316f73968e196532d437a7f9fc89463d69f03b30"
-TREE = "de0ebe1860bfda59923385e6ddda90c4ee68c00e"
-SHORT = "316f7396"
+COMMIT = "f7ebbb9e851e77e013e1dde32374da728826bb9c"
+TREE = "9377db583fb9c5a9f8a93652fcec5df061eca4c9"
+SHORT = "f7ebbb9e"
 PUBLIC_ORIGIN = "https://schrottindex.de"
 LOCAL_ORIGIN = "http://127.0.0.1:4001"
 SERVICE = "schrott-mcp.service"
@@ -168,9 +168,9 @@ def gate_check(cfg):
     require(tests.get("log") == str(cfg.tests_log.relative_to(cfg.root))
             and tests.get("log_sha256") == binding["workspace_tests_log_sha256"],
             "workspace test log binding mismatch")
-    require(tests.get("summary") == summary and summary["passed"] == 936
+    require(tests.get("summary") == summary and summary["passed"] == 975
             and summary["failed"] == 0 and summary["suites"] > 0,
-            "workspace test log must certify 936 passed and zero failed")
+            "workspace test log must certify 975 passed and zero failed")
     log = cfg.tests_log.read_text()
     require(re.findall(r"^exit_code: (.*)$", log, re.M) == ["0"]
             and f"cwd: {cfg.probe / 'src'}\n" in log

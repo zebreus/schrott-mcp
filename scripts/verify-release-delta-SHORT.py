@@ -3,8 +3,8 @@
 
 This complements the release-pinned Wave E verifier: instead of a historical
 60-row scope it pins exactly the trader rows the candidate release changes, so
-the post-rollout check proves the effect of that release. It checks the 11
-documented scalars, the complete seeded Timeline notes hash, the stored seed
+the post-rollout check proves the effect of that release. It checks the
+documented scalar fields in FIELDS, the complete seeded Timeline notes hash, the stored seed
 fingerprint, the coordinate pair and the service JSON of every row in scope.
 
 Usage:

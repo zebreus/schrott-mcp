@@ -23,15 +23,21 @@ Aufruf:
                                         [--ausschluss <datei> ...]
                                         [--ausgabe /tmp/opencode/welle.json]
 
-``--ausschluss`` nimmt Dateien mit einer Slug je Zeile ✓ - damit kann der
-Owner Dossiers ausschliessen, die gerade in einer anderen Welle bearbeitet
-werden ✓.
+``--ausschluss`` nimmt Textdateien mit einem Slug je Zeile oder JSON-Arrays
+von Slugs. Ausschluesse gelten auch fuer eine explizite ``--auswahl``; eine
+ueberschneidende Auswahl wird abgelehnt.
+
+``--ausschluss-scope`` nimmt genau einen Commit oder Tree. Geaenderte und
+unversionierte Markdown-Dossiers unter ``dossiers/`` werden repo-root-relativ
+ausgeschlossen, bei Umbenennungen beide Dossierpfade, auch bei Loeschungen.
 
 Exitcode 0 = die Aufteilung ist gefunden ✓, 1 = nicht ✓.
 """
 import argparse
 import json
+import os
 import random
+import re
 import sqlite3
 import sys
 from collections import defaultdict
@@ -121,10 +127,10 @@ def main() -> int:
     ap.add_argument("--mit-null-street", action="store_true",
                     help="auch Slugs mit leerem/NULL street nehmen")
     ap.add_argument("--ausschluss-scope", default=None,
-                    help="Basis-Commit: Dossiers, die seit diesem Commit im "
-                         "Release-Scope geaendert wurden, werden ausgeschlossen")
+                    help="Basis-Commit/-Tree: seither geaenderte und unversionierte "
+                         "Dossiers im Release-Scope ausschliessen")
     ap.add_argument("--ausschluss", action="append", default=[],
-                    help="Datei mit auszuschliessenden Slugs")
+                    help="Datei mit auszuschliessenden Slugs (Text oder JSON-Array)")
     ap.add_argument("--auswahl", type=Path,
                     help="Datei mit der Slug-Liste (eine Slug je Zeile); "
                          "ueberschreibt den Pool")
@@ -136,6 +142,64 @@ def main() -> int:
               f"!= anzahl ({args.anzahl}) ✗")
         return 1
 
+    ausgeschlossen = set()
+    for pfad in args.ausschluss:
+        p = Path(pfad)
+        if not p.is_file():
+            print(f"Ausschlussdatei fehlt oder ist keine Datei: {pfad}", file=sys.stderr)
+            return 1
+        try:
+            text = p.read_text(encoding="utf-8")
+            if p.suffix.lower() == ".json" or text.lstrip().startswith(("[", "{")):
+                slugs_in_datei = json.loads(text)
+                if not isinstance(slugs_in_datei, list):
+                    raise ValueError("JSON muss ein Array von Slugs sein")
+            else:
+                slugs_in_datei = [line.strip() for line in text.splitlines()
+                                   if line.strip() and not line.strip().startswith("#")]
+            if any(not isinstance(slug, str) or
+                   not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug)
+                   for slug in slugs_in_datei):
+                raise ValueError("ungueltiger Slug in Ausschlussdatei")
+        except (OSError, UnicodeError, ValueError) as exc:
+            print(f"Ausschlussdatei unlesbar oder ungueltig: {pfad}: {exc}",
+                  file=sys.stderr)
+            return 1
+        ausgeschlossen.update(slugs_in_datei)
+
+    if args.ausschluss_scope is not None:
+        # Die Dossiers, die eine fruehere Welle im Release-Scope bearbeitet hat.
+        import subprocess
+        try:
+            if (not args.ausschluss_scope.strip() or
+                    args.ausschluss_scope.lstrip().startswith("-")):
+                raise ValueError("Basis muss einen Commit oder Tree bezeichnen")
+            basis = subprocess.run(
+                ["git", "rev-parse", "--verify", "--end-of-options",
+                 f"{args.ausschluss_scope}^{{tree}}"],
+                capture_output=True, text=True, check=True).stdout.strip()
+            if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", basis):
+                raise ValueError("Basis muss genau einen Commit oder Tree bezeichnen")
+            dossierpfad = ":(top,glob)dossiers/**/*.md"
+            # Ohne Rename-Erkennung erscheinen alter und neuer Dossierpfad.
+            geaendert = set(subprocess.run(
+                ["git", "diff", "--name-only", "--no-relative", "--no-renames", "-z",
+                 basis, "--", dossierpfad],
+                capture_output=True, check=True).stdout.split(b"\0"))
+            # Auch ignorierte, unversionierte Dossiers konservativ ausschliessen.
+            geaendert.update(subprocess.run(
+                ["git", "ls-files", "--others", "--full-name", "-z", "--", dossierpfad],
+                capture_output=True, check=True).stdout.split(b"\0"))
+            geaendert.discard(b"")
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(f"Ausschluss-Scope ungueltig oder unlesbar: {args.ausschluss_scope!r}: {exc}",
+                  file=sys.stderr)
+            return 1
+        for rel in geaendert:
+            ausgeschlossen.add(Path(os.fsdecode(rel)).stem)
+        print(f"Ausgeschlossen (Scope seit {args.ausschluss_scope}): "
+              f"{len(geaendert)} Dossiers ✓")
+
     if args.auswahl:
         slugs = []
         for line in args.auswahl.read_text(encoding="utf-8").splitlines():
@@ -144,6 +208,11 @@ def main() -> int:
                 slugs.append(s)
         if len(slugs) != args.anzahl:
             print(f"Auswahl hat {len(slugs)} Slugs, erwartet {args.anzahl} ✗")
+            return 1
+        ueberschneidung = set(slugs) & ausgeschlossen
+        if ueberschneidung:
+            print(f"Auswahl enthaelt ausgeschlossene Slugs: {', '.join(sorted(ueberschneidung))}",
+                  file=sys.stderr)
             return 1
         print(f"Auswahl aus {args.auswahl}: {len(slugs)} Slugs ✓")
         by_state = defaultdict(list)
@@ -182,33 +251,6 @@ def main() -> int:
             json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"Gespeichert: {args.ausgabe} ✓")
         return 0
-
-    ausgeschlossen = set()
-    for pfad in args.ausschluss:
-        p = Path(pfad)
-        if not p.exists():
-            print(f"  (Ausschlussdatei fehlt: {pfad} ✓ - wird uebersprungen ✓)")
-            continue
-        for line in p.read_text(encoding="utf-8").splitlines():
-            s = line.strip()
-            if s and not s.startswith("#"):
-                ausgeschlossen.add(s)
-
-    if args.ausschluss_scope:
-        # Die Dossiers, die eine fruehere Welle **in diesem Release-Scope**
-        # schon bearbeitet hat, werden ausgeschlossen. Sonst zieht die Welle
-        # Dossiers, die eine andere Welle desselben Releases schon
-        # durchgearbeitet hat - der Pool enthaelt jedes Dossier ohne
-        # Website oder Adresse, und eine fruehere Welle hat viele davon so
-        # gelassen.
-        import subprocess
-        geaendert = subprocess.run(
-            ["git", "diff", "--name-only", args.ausschluss_scope, "--", "dossiers/"],
-            capture_output=True, text=True, check=True).stdout.split()
-        for rel in geaendert:
-            ausgeschlossen.add(Path(rel).stem)
-        print(f"Ausgeschlossen (Scope seit {args.ausschluss_scope}): "
-              f"{len(geaendert)} Dossiers ✓")
 
     zeilen = pool_lesen(args.db, args.mit_null_street)
     pool = [(s, st or "?") for s, st in zeilen if s not in ausgeschlossen]

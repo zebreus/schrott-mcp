@@ -355,6 +355,7 @@ mod tests {
     const LIVE: &str = include_str!("../fixtures/mkm-overview-20261117-sanitized.html");
     const LIVE_IMP: &str = include_str!("../fixtures/mkm-impressum-20261117-sanitized.html");
     include!("recording_historical_transition_test.rs");
+    include!("recording_all_request_transition_test.rs");
     fn fixture(html: &str) -> Snapshot {
         // Synthetic complete input for legacy-layout/date mutation regressions.
         // The real 18 October capture test above/below bypasses this helper.

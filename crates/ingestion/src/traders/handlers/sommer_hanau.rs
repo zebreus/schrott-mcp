@@ -14,18 +14,42 @@ use crate::IngestError;
 pub const SLUG: &str = "he-hanau-63450-sommer";
 pub const URL: &str = "https://goldankauf-hanau.de/preise/";
 
-const LABELS: [&str; 11] = [
-    "333er Gold",
-    "585er Gold",
-    "750er Gold",
-    "900er Gold",
-    "986er Gold",
-    "999er Gold Schmelzware",
-    "Zahngold (Sofortankauf nur bis 20 g)",
-    "Goldmünzen 1 oz 999 (handelsfähig)",
-    "Ag 800",
-    "Ag 925",
-    "Ag 999 Schmelzware",
+#[derive(Clone, Copy)]
+enum Product {
+    Gold(&'static str),
+    Dental,
+    Coin,
+    Silver,
+}
+
+// (label, mapping, ascending amount rank). There are no IDs in the amount
+// column. Both snapshots have this strict order (legacy omits rank 10).
+// Reject ties or crossovers for review; never sort or reassign prices.
+type Offer = (&'static str, Product, usize);
+
+// Each slice is one paragraph in BOTH columns. Preserve the two empty
+// paragraphs bracketing the coin; flattening them could hide shifted quotes.
+const GOLD: &[Offer] = &[
+    ("333er Gold", Product::Gold("333"), 3),
+    ("585er Gold", Product::Gold("585"), 5),
+    ("750er Gold", Product::Gold("750"), 6),
+    ("900er Gold", Product::Gold("900"), 7),
+    ("986er Gold", Product::Gold("986"), 8),
+    ("999er Gold Schmelzware", Product::Gold("999"), 9),
+];
+const TRADE: &str = "999er Gold Handelsware";
+const LEGACY: &[&[Offer]] = &[&[("Zahngold (Sofortankauf nur bis 20 g)", Product::Dental, 4)]];
+const CURRENT: &[&[Offer]] = &[
+    &[(TRADE, Product::Gold("999 Handelsware"), 10)],
+    &[("Zahngold", Product::Dental, 4)],
+];
+const TAIL: &[&[Offer]] = &[
+    &[],
+    &[("Goldmünzen 1 oz 999 (handelsfähig)", Product::Coin, 11)],
+    &[],
+    &[("Ag 800", Product::Silver, 0)],
+    &[("Ag 925", Product::Silver, 1)],
+    &[("Ag 999 Schmelzware", Product::Silver, 2)],
 ];
 
 pub fn handler() -> Handler {
@@ -73,89 +97,163 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
 type ParsedRow = (String, &'static str, &'static str, f64, &'static str);
 
 fn parse(html: &str) -> Result<(Option<String>, Vec<ParsedRow>, Vec<String>), IngestError> {
-    let anchor = html
-        .find("Aktuelle Ankaufpreise für Gold")
-        .ok_or_else(|| parse_error("Ankaufpreisliste fehlt"))?;
-    let start = html[..anchor]
-        .rfind("<h2")
-        .ok_or_else(|| parse_error("Überschrift der Ankaufpreisliste fehlt"))?;
-    let after_heading = anchor + "Aktuelle Ankaufpreise für Gold".len();
-    let end = html[after_heading..]
-        .find("<h2")
-        .map(|offset| after_heading + offset)
-        .ok_or_else(|| parse_error("Ende der Ankaufpreisliste fehlt"))?;
-    let section = Html::parse_fragment(&html[start..end]);
-    let paragraph_selector = Selector::parse("p").expect("valid selector");
+    let paragraphs = purchase_window(html)?;
+    let mut blocks = paragraphs.iter().map(Vec::as_slice).peekable();
+    let date = match blocks.next() {
+        Some([stamp]) => published_at(stamp),
+        _ => None,
+    }
+    .ok_or_else(|| parse_error("Stand der Ankaufspreise fehlt oder ist ungültig"))?;
+    while blocks.next_if(|p| p.is_empty()).is_some() {}
+    if !matches!(blocks.next(), Some([unit]) if unit == "Gold je Gramm") {
+        return Err(parse_error("Einheit für Gold fehlt"));
+    }
 
-    let mut labels = Vec::new();
-    let mut quotes = Vec::new();
-    for paragraph in section.select(&paragraph_selector) {
-        for line in lines_in(paragraph) {
-            if LABELS.contains(&line.as_str()) {
-                labels.push(line);
-            } else if line.contains('€') {
-                quotes.push(line);
+    // Accept only the two whole schemas. Never discard unknown labels before pairing.
+    let middle = match blocks.clone().nth(1) {
+        Some([label]) if label == TRADE => CURRENT,
+        _ => LEGACY,
+    };
+    let layout = std::iter::once(GOLD).chain(middle.iter().chain(TAIL).copied());
+    for group in layout.clone() {
+        let labels = blocks
+            .next()
+            .ok_or_else(|| parse_error("Preisetiketten fehlen"))?;
+        if !labels
+            .iter()
+            .map(String::as_str)
+            .eq(group.iter().map(|offer| offer.0))
+        {
+            return Err(parse_error("Preisetiketten oder Reihenfolge unerwartet"));
+        }
+    }
+    if blocks.next_if(|p| p.is_empty()).is_some()
+        && !matches!(blocks.next(), Some([notice]) if notice == "Alle Angaben ohne Gewähr!")
+    {
+        return Err(parse_error("Unerwarteter Text zwischen den Preisspalten"));
+    }
+    let mut pairs = Vec::new();
+    for group in layout {
+        let amounts = blocks
+            .next()
+            .filter(|p| p.len() == group.len())
+            .ok_or_else(|| parse_error("Beträge nicht deckungsgleich mit Preisetiketten"))?;
+        pairs.extend(group.iter().copied().zip(amounts));
+    }
+    if blocks.any(|p| !p.is_empty()) {
+        return Err(parse_error("Zusätzlicher Inhalt in der Preisliste"));
+    }
+
+    let mut rows = Vec::new();
+    let mut skipped = Vec::new();
+    let mut ranked = [None; 12];
+    for ((label, product, rank), quote) in pairs {
+        let Some(price) = amount(quote) else {
+            return Err(parse_error(&format!("Preis nicht lesbar für {label}")));
+        };
+        ranked[rank] = Some(price);
+        let (material, variant, unit) = match product {
+            Product::Gold(variant) => ("gold", variant, "EUR/g"),
+            Product::Dental => ("zahngold", "", "EUR/g"),
+            Product::Coin => ("gold", "1 oz 999 Goldmünze handelsfähig", "EUR/Stk"),
+            Product::Silver => {
+                skipped.push(format!(
+                    "{label} ({quote}: Einheit auf der Seite nicht ausgewiesen)"
+                ));
+                continue;
+            }
+        };
+        rows.push((label.to_owned(), material, variant, price, unit));
+    }
+    if !ranked.into_iter().flatten().is_sorted_by(|a, b| a < b) {
+        return Err(parse_error(
+            "Doppelte Beträge oder ungeprüfte Preisreihenfolge",
+        ));
+    }
+    Ok((Some(date), rows, skipped))
+}
+
+// The two columns have different parents on the live page. Walk in document
+// order between real headings, including content outside paragraphs: a new
+// heading or a loose quote must not silently disappear from the alignment.
+fn purchase_window(html: &str) -> Result<Vec<Vec<String>>, IngestError> {
+    let doc = Html::parse_document(html);
+    let h2 = Selector::parse("h2").expect("valid selector");
+    let mut headings = doc.select(&h2);
+    let purchase = |h: &ElementRef<'_>| {
+        h.text().collect::<String>().trim() == "Aktuelle Ankaufpreise für Gold"
+    };
+    let start = headings
+        .find(purchase)
+        .ok_or_else(|| parse_error("Ankaufpreisliste fehlt"))?;
+    let end = headings
+        .next()
+        .filter(|h| h.text().collect::<String>().trim() == "Service & Beratung")
+        .ok_or_else(|| parse_error("Ende der Ankaufpreisliste fehlt"))?;
+    if headings.any(|h| purchase(&h)) {
+        return Err(parse_error("Mehrere Ankaufpreislisten"));
+    }
+
+    let mut blocks = Vec::new();
+    let mut column = None;
+    for node in doc
+        .root_element()
+        .descendants()
+        .skip_while(|node| node.id() != start.id())
+        .skip(1)
+        .take_while(|node| node.id() != end.id())
+    {
+        let parent = node.parent().and_then(ElementRef::wrap);
+        let tag = parent.as_ref().map(|p| p.value().name());
+        if let Some(el) = ElementRef::wrap(node) {
+            if el.attr("hidden").is_some() || el.attr("aria-hidden") == Some("true") {
+                return Err(parse_error("Versteckte Inhalte in der Ankaufpreisliste"));
+            }
+            match el.value().name() {
+                "p" => {
+                    let lines = lines_in(el);
+                    // Each column opens with the six gold lines. Its following
+                    // entries must be siblings, not quotes from a different box.
+                    if lines.len() == GOLD.len() {
+                        column = parent;
+                    } else if !lines.is_empty() && column.is_some() && parent != column {
+                        return Err(parse_error("Zeilen außerhalb der Preisspalte"));
+                    }
+                    blocks.push(lines);
+                }
+                "strong" | "br" if tag == Some("p") => (),
+                "div" | "section" | "span" => (),
+                _ => return Err(parse_error("Unerwartetes Element in der Ankaufpreisliste")),
+            }
+        } else if let Some(text) = node.value().as_text() {
+            if text.trim().is_empty() || matches!(tag, Some("p" | "strong" | "h2")) {
+                continue;
+            }
+            // Legacy fixture: <p>Stand: ...</p>; December: <div>Stand: ...</div>.
+            if blocks.is_empty() && tag == Some("div") && text.trim_start().starts_with("Stand:") {
+                blocks.push(vec![text.split_whitespace().collect::<Vec<_>>().join(" ")]);
+            } else {
+                return Err(parse_error("Unerwarteter Text in der Ankaufpreisliste"));
             }
         }
     }
-    if labels.iter().map(String::as_str).collect::<Vec<_>>() != LABELS {
-        return Err(parse_error(&format!(
-            "Preisetiketten unerwartet (gefunden: {})",
-            labels.join(" | ")
-        )));
-    }
-    if quotes.len() != LABELS.len() {
-        return Err(parse_error(&format!(
-            "Preisanzeige unerwartet: {} statt {} Beträge",
-            quotes.len(),
-            LABELS.len()
-        )));
-    }
-
-    let published_at = published_at(html);
-    let mut rows = Vec::new();
-    let mut skipped = Vec::new();
-    for (index, (label, quote)) in LABELS.into_iter().zip(quotes).enumerate() {
-        let Some(price) = parse_eur(&quote) else {
-            return Err(parse_error(&format!(
-                "Preis nicht lesbar für {label}: {quote}"
-            )));
-        };
-        if !price.is_finite() || price <= 0.0 {
-            skipped.push(format!("{label} ({quote}: kein Ankaufspreis)"));
-            continue;
-        }
-        match index {
-            0..=5 => rows.push((
-                label.to_owned(),
-                "gold",
-                gold_variant(index),
-                price,
-                "EUR/g",
-            )),
-            6 => rows.push((label.to_owned(), "zahngold", "", price, "EUR/g")),
-            7 => rows.push((
-                label.to_owned(),
-                "gold",
-                "1 oz 999 Goldmünze handelsfähig",
-                price,
-                "EUR/Stk",
-            )),
-            // The page labels these as silver (Ag) but does not state a
-            // unit for them; do not inherit the preceding gold heading.
-            _ => skipped.push(format!(
-                "{label} ({quote}: Einheit auf der Seite nicht ausgewiesen)"
-            )),
-        }
-    }
-    if rows.is_empty() {
-        return Err(parse_error("keine eindeutig zuordenbaren Ankaufspreise"));
-    }
-    Ok((published_at, rows, skipped))
+    Ok(blocks)
 }
 
-fn gold_variant(index: usize) -> &'static str {
-    ["333", "585", "750", "900", "986", "999"][index]
+// parse_eur alone accepts just the first number, including in ranges or sales prose.
+fn amount(quote: &str) -> Option<f64> {
+    let (euros, cents) = quote.strip_suffix(" €")?.split_once(',')?;
+    if euros.is_empty()
+        || (euros.len() > 1 && euros.starts_with('0'))
+        || cents.len() != 2
+        || !euros
+            .bytes()
+            .chain(cents.bytes())
+            .all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    parse_eur(quote).filter(|price| price.is_finite() && *price > 0.0)
 }
 
 /// Split a paragraph at `<br>` while retaining text nested in `<strong>`.
@@ -173,27 +271,24 @@ fn lines_in(paragraph: ElementRef<'_>) -> Vec<String> {
             current.push_str(text);
         }
     }
-    push_line(&mut lines, &mut current);
+    if !lines.is_empty() || !current.trim().is_empty() {
+        push_line(&mut lines, &mut current);
+    }
     lines
 }
 
 fn push_line(lines: &mut Vec<String>, current: &mut String) {
-    let normalized = current.split_whitespace().collect::<Vec<_>>().join(" ");
-    if !normalized.is_empty() {
-        lines.push(normalized);
-    }
+    lines.push(current.split_whitespace().collect::<Vec<_>>().join(" "));
     current.clear();
 }
 
-fn published_at(html: &str) -> Option<String> {
-    let anchor = html.find("Stand:")? + "Stand:".len();
-    let tail = html[anchor..].trim_start();
-    let date: String = tail
-        .chars()
-        .take_while(|character| character.is_ascii_digit() || *character == '.')
-        .collect();
-    let mut parts = date.split('.');
-    parse_de_date(parts.next()?, parts.next()?, parts.next()?)
+fn published_at(stamp: &str) -> Option<String> {
+    let stamp = stamp.strip_prefix("Stand: ")?.strip_suffix(" Uhr")?;
+    let (date, time) = stamp.split_once(' ')?;
+    chrono::NaiveTime::parse_from_str(time, "%H:%M").ok()?;
+    let (day, rest) = date.split_once('.')?;
+    let (month, year) = rest.split_once('.')?;
+    parse_de_date(day, month, year)
 }
 
 fn parse_error(detail: &str) -> IngestError {
@@ -260,6 +355,221 @@ mod tests {
         assert!(skipped
             .iter()
             .all(|row| row.contains("Einheit auf der Seite nicht ausgewiesen")));
+    }
+
+    const CURRENT: &str = include_str!("fixtures/sommer-hanau-preise-20261217.html");
+
+    #[test]
+    fn maps_current_buy_quotes_without_merging_the_two_999_offers() {
+        let (date, rows, skipped) = parse(CURRENT).expect("December purchase list");
+        assert_eq!(date.as_deref(), Some("2026-12-17T00:00:00+00:00"));
+        let expected = [
+            ("333er Gold", "gold", "333", 29.10, "EUR/g"),
+            ("585er Gold", "gold", "585", 52.55, "EUR/g"),
+            ("750er Gold", "gold", "750", 67.50, "EUR/g"),
+            ("900er Gold", "gold", "900", 89.90, "EUR/g"),
+            ("986er Gold", "gold", "986", 99.05, "EUR/g"),
+            ("999er Gold Schmelzware", "gold", "999", 101.95, "EUR/g"),
+            (
+                "999er Gold Handelsware",
+                "gold",
+                "999 Handelsware",
+                103.95,
+                "EUR/g",
+            ),
+            ("Zahngold", "zahngold", "", 52.25, "EUR/g"),
+            (
+                "Goldmünzen 1 oz 999 (handelsfähig)",
+                "gold",
+                "1 oz 999 Goldmünze handelsfähig",
+                3270.0,
+                "EUR/Stk",
+            ),
+        ];
+        assert_eq!(rows.len(), expected.len());
+        for ((label, material, variant, price, unit), want) in rows.iter().zip(expected) {
+            assert_eq!((label.as_str(), *material, *variant, *price, *unit), want);
+        }
+        assert_eq!(
+            skipped,
+            [
+                "Ag 800 (0,60 €: Einheit auf der Seite nicht ausgewiesen)",
+                "Ag 925 (0,80 €: Einheit auf der Seite nicht ausgewiesen)",
+                "Ag 999 Schmelzware (1,05 €: Einheit auf der Seite nicht ausgewiesen)",
+            ]
+        );
+    }
+
+    fn rejects(html: &str, from: &str, to: &str) {
+        assert!(html.contains(from), "missing test input: {from}");
+        assert!(
+            parse(&html.replacen(from, to, 1)).is_err(),
+            "accepted {from:?} → {to:?}"
+        );
+    }
+
+    #[test]
+    fn requires_both_columns_to_match_the_same_complete_layout() {
+        // Same amounts in the same order, but the dental offer is now opposite a blank.
+        rejects(
+            CURRENT,
+            "<p><strong>&nbsp; 52,25 €</strong></p>\n<p>&nbsp;</p>",
+            "<p>&nbsp;</p>\n<p><strong>&nbsp; 52,25 €</strong></p>",
+        );
+        rejects(FIXTURE, "55,40 €</strong><br />", "55,40 €</strong></p><p>");
+        rejects(
+            CURRENT,
+            "<strong>900er Gold</strong>",
+            "<strong>900er Gold</strong><br />",
+        );
+        rejects(
+            CURRENT,
+            "<p><strong>999er Gold Handelsware</strong></p>",
+            "",
+        );
+        rejects(
+            CURRENT,
+            "Zahngold&nbsp;",
+            "Zahngold (Sofortankauf nur bis 20 g)",
+        );
+        rejects(FIXTURE, "Zahngold (Sofortankauf nur bis 20 g)", "Zahngold");
+        let mixed = CURRENT.replace("Zahngold&nbsp;", "Zahngold (Sofortankauf nur bis 20 g)");
+        rejects(&mixed, "<p><strong>&nbsp; 52,25 €</strong></p>", "");
+        for page in [FIXTURE, CURRENT] {
+            rejects(page, "585er Gold", "333er Gold");
+            rejects(page, "585er Gold", "Unbekannt");
+            rejects(page, "Ag 925", "Ag 925</strong></p><p><strong>Neu");
+            rejects(page, "<p><strong>Ag 800</strong></p>", "");
+            rejects(page, "<strong>585er Gold</strong><br />", "");
+            rejects(
+                page,
+                "<strong>900er Gold</strong>",
+                "<strong>986er Gold</strong><br /><strong>900er Gold</strong>",
+            );
+            rejects(page, "Gold je Gramm", "Gold je Kilogramm");
+            rejects(page, "Gold je Gramm", "");
+            rejects(page, "1 oz 999 (handelsfähig)", "999");
+        }
+    }
+
+    #[test]
+    fn requires_one_complete_positive_euro_amount_in_every_slot_including_silver() {
+        for page in [FIXTURE, CURRENT] {
+            for broken in [
+                "ab 0,80 €",
+                "0,80 €/g",
+                "0,80 € 0,81 €",
+                "0,80 € Verkauf",
+                "0,80",
+                "-0,80 €",
+                "0,00 €",
+                "0.80 €",
+                "0,8 €",
+                "0,,80 €",
+                "auf Anfrage",
+                "",
+            ] {
+                rejects(page, "0,80 €", broken);
+            }
+        }
+        rejects(CURRENT, "103,95 €", "103,95 USD");
+        rejects(CURRENT, "<p><strong>&nbsp; 52,25 €</strong></p>", "");
+        rejects(
+            CURRENT,
+            "<p><strong>3270,00 €</strong></p>",
+            "<p>3270,00 €</p><p>3270,00 €</p>",
+        );
+    }
+
+    fn swap(html: &str, a: &str, b: &str) -> String {
+        assert_eq!(html.matches(a).count(), 1);
+        assert_eq!(html.matches(b).count(), 1);
+        html.replace(a, "#swap#").replace(b, a).replace("#swap#", b)
+    }
+
+    #[test]
+    fn rejects_price_permutations_and_duplicates_even_with_perfect_column_counts() {
+        let old = [
+            "30,75", "55,40", "71,15", "95,60", "104,80", "108,30", "55,10", "3472,00", "0,80",
+            "1,05", "1,30",
+        ];
+        let current = [
+            "29,10", "52,55", "67,50", "89,90", "99,05", "101,95", "103,95", "52,25", "3270,00",
+            "0,60", "0,80", "1,05",
+        ];
+        for (page, amounts) in [(FIXTURE, old.as_slice()), (CURRENT, current.as_slice())] {
+            for (i, a) in amounts.iter().enumerate() {
+                for b in &amounts[i + 1..] {
+                    assert!(parse(&swap(page, a, b)).is_err(), "swapped {a} and {b}");
+                }
+            }
+            rejects(page, amounts[1], amounts[0]);
+            assert!(parse(&swap(page, "333er Gold", "585er Gold")).is_err());
+            assert!(parse(&swap(page, "Ag 800", "Ag 925")).is_err());
+        }
+        assert!(parse(&swap(
+            CURRENT,
+            "999er Gold Handelsware",
+            "999er Gold Schmelzware"
+        ))
+        .is_err());
+        let (_, updated, _) = parse(&CURRENT.replace("103,95 €", "104,00 €")).unwrap();
+        assert_eq!(updated[6].3, 104.0);
+    }
+
+    #[test]
+    fn uses_only_one_complete_ankauf_window_including_its_own_timestamp() {
+        let sales = "<h2>Verkauf</h2><p>Stand: 01.01.2020 10:00 Uhr</p><p>9999,00 €</p>";
+        let page = format!("{sales}{CURRENT}{sales}");
+        assert_eq!(parse(&page).unwrap(), parse(CURRENT).unwrap());
+        for page in [FIXTURE, CURRENT] {
+            rejects(
+                page,
+                "Aktuelle Ankaufpreise für Gold",
+                "Verkauf: Aktuelle Ankaufpreise für Gold",
+            );
+            rejects(
+                page,
+                "Aktuelle Ankaufpreise für Gold",
+                "Aktuelle Verkaufspreise für Gold",
+            );
+            rejects(page, "<h2>Service &amp; Beratung</h2>", "");
+            rejects(
+                page,
+                "<h2>Service &amp; Beratung",
+                "<h2>Verkauf</h2><h2>Service &amp; Beratung",
+            );
+            assert!(parse(&format!("{page}{page}")).is_err());
+            assert!(parse(&format!("<script>{page}</script>")).is_err());
+            for extra in [
+                "<div>Verkauf</div>",
+                "<h3>Verkauf</h3>",
+                "<div>Neu</div>",
+                "7777,00 €",
+                "<p>55,00 €</p>",
+            ] {
+                rejects(
+                    page,
+                    "<p><strong>Ag 925",
+                    &format!("{extra}<p><strong>Ag 925"),
+                );
+            }
+        }
+        rejects(CURRENT, "17.12.2026", "32.12.2026");
+        rejects(CURRENT, "12:18 Uhr", "12:18 Uhr Verkauf");
+        rejects(CURRENT, "103,95 €", "<script>103,95 €</script>");
+    }
+
+    #[test]
+    fn rejects_rows_moved_out_of_their_column_despite_unchanged_text_order() {
+        for row in ["<p><strong>Zahngold&nbsp;", "<p><strong>&nbsp; 52,25 €"] {
+            rejects(CURRENT, row, &format!("</div><div>{row}"));
+        }
+        rejects(
+            CURRENT,
+            "<p><strong>3270,00 €",
+            "<p hidden><strong>3270,00 €",
+        );
     }
 
     #[test]

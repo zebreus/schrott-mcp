@@ -2,7 +2,7 @@
 """Build a release-specific state expectation file from a private rehearsal.
 
 Scope: exactly the trader rows that the candidate release changes. For every
-row the 11 documented scalars, the complete seeded Timeline notes hash, the
+row the documented scalar fields in FIELDS, the complete seeded Timeline notes hash, the
 stored seed fingerprint and the coordinate pair are pinned, so the post-rollout
 check can prove the effect of this release and not only an unrelated state.
 
@@ -80,7 +80,7 @@ def main() -> int:
             "effective delta of the private post-seed rehearsal"),
         "expectation_basis": (
             "Actual seed_metadata in the private post-seed rehearsal for this release, "
-            f"{args.probe_manifest.parent}. Values: the 11 explicit scalars, the complete "
+            f"{args.probe_manifest.parent}. Values: the {len(FIELDS)} explicit scalars, the complete "
             "seeded Timeline notes hash, the stored seed_hash, the coordinate pair and the "
             "service JSON of every changed row. No production read, no deployment claim."),
         "traders": rows,
