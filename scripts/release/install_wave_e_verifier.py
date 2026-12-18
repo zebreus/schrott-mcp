@@ -49,7 +49,7 @@ def main() -> int:
     parser.add_argument("--short", required=True)
     args = parser.parse_args()
     short = args.short
-    if not re.fullmatch(r"[0-9a-f]{7,12}", short):
+    if not re.fullmatch(r"[0-9a-f]{7,40}", short):
         raise SystemExit(f"invalid short: {short}")
 
     verifier = ROOT / f"scripts/verify-wave-e-postrollout-{short}.py"

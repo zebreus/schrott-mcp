@@ -230,7 +230,7 @@ separate Prüfungen, keine automatischen Schritte des Wrappers.
 | `post_rollout_check.py` | deaktiviert; CLI liefert ausschließlich Exit 2 und `ok: false`, ohne DB-/Gate-Zugriff oder alternative Legacy-Validierung |
 | `tests/_post_rollout_v2_fixture.py` | ausschließlich historische synthetische Assertions ohne Einstiegspunkt oder Gate-Kommandoaufbau; keine Release-Evidenz |
 | `scheduler_provenance.py` | geteilte ASCII-/Nanosekunden- und Zeilenkonsistenzprüfung; authentifiziert weder Aktivierungen noch Beobachtungen |
-| `tests/test_run_cycle_preflight.py`, `tests/test_run_cycle_guard.py`, `tests/test_run_cycle_lock.py` | isolierte Skriptausschnitte, Sperrtest gegen ein temporäres Verzeichnis; führen keinen Release-Zyklus aus |
+| `tests/test_run_cycle_preflight.py`, `tests/test_run_cycle_guard.py`, `tests/test_run_cycle_lock.py`, `tests/test_install_wave_e_verifier.py` | isolierte Skriptausschnitte bzw. Installer-Kopie im temporären Verzeichnis; führen keinen Release-Zyklus aus. Der Installer-Test pinnt denselben SHORT-Bereich (7–40 Hex) wie `run_cycle.sh`, damit eine Ablehnung nicht erst nach Build/Probe erfolgt |
 | `../scheduler_gate_context.py` | fail-closed Beobachtungsvertrag für separate Gates; Release-Akquisition nicht integriert, nur diagnostische Datenpfade ohne Release-Evidenz |
 | `wave_gate.py` | Owner-Gate der Recherche-Wellen (Dossier-Form) |
 | `revise_wave_e_pin.py` | revidiert die Wave-E-Pin-Basis nach einer Welle, die Scope-Zeilen verbessert hat (mit Selbstprüfung gegen die private Probe) |
