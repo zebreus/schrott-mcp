@@ -22,6 +22,13 @@ reports counted row changes, not all mutations (for example DDL or incremental
 BLOB writes). This adds two bounded full-image copies, not a SQLite
 working-memory limit.
 
+``extract_pager_projection`` additionally compares every page returned by
+SQLite's optional sqlite_dbpage module to the pinned image at both points.
+These are explicit SQL reads of the pager view, which can differ from the
+serialization for dirty pages. They do not trace the pages used by other
+SELECTs or detect changes undone between checks. No fallback to the original
+serialization-only reader if the module is absent or a scan fails.
+
 Only the legacy v19 roles are in scope: phase ``before`` requires the ledger
 and index absent, phase ``after`` requires both pinned objects.
 ``rust-fresh`` is not accepted. Passing identifies the supplied bytes by pin;
@@ -67,13 +74,48 @@ def _check_image(raw):
     if (not 512 <= page_size <= 65536 or page_size & (page_size - 1)
             or page_size * pages != len(raw)):
         raise SnapshotError("unsupported_image_size")
+    return page_size
 
 
-def _check_serialized_image(db, raw):
+def _check_pager(db, raw, page_size):
+    # Use the built-in eponymous table only, never a catalog object. Bound
+    # the scan to one excess row, not a prefix that could hide extra pages.
+    pages = len(raw) // page_size
+    expected = memoryview(raw)
+    seen = 0
+    try:
+        _require(db.in_transaction and db.execute("PRAGMA query_only").fetchone() == (1,),
+                 "query_only_transaction_required")
+        shadow = db.execute("SELECT 1 FROM main.sqlite_schema "
+                            "WHERE name='sqlite_dbpage' COLLATE NOCASE LIMIT 1").fetchone()
+        _require(shadow is None, "snapshot_pager_shadowed")
+        rows = db.execute("SELECT pgno, data FROM main.sqlite_dbpage('main') "
+                          "ORDER BY pgno LIMIT ?", (pages + 1,))
+        for row in rows:
+            _require(type(row) is tuple and len(row) == 2, "snapshot_pager_mismatch")
+            number, data = row
+            offset = seen * page_size
+            _require(seen < pages and type(number) is int and number == seen + 1
+                     and type(data) is bytes and len(data) == page_size
+                     and data == expected[offset:offset + page_size], "snapshot_pager_mismatch")
+            seen += 1
+        _require(seen == pages, "snapshot_pager_mismatch")
+    except sqlite3.Error:
+        pass
+    else:
+        return
+    # Raise outside the handler: `from None` alone only hides the SQLite
+    # exception in the traceback, but leaves it in __context__.
+    raise SnapshotError("snapshot_pager_unavailable") from None
+
+
+def _check_view(db, raw, page_size, require_pager):
     # Absolute zero on this fresh owned connection. An unchanged counter is
     # not enough, and serialize alone can miss dirty uncommitted pager pages.
     _require(db.total_changes == 0, "snapshot_write_detected")
     _require(db.serialize(name="main") == raw, "snapshot_image_mismatch")
+    if require_pager:
+        _check_pager(db, raw, page_size)
 
 
 def extract_snapshot_projection(raw, *, phase, sha256):
@@ -89,12 +131,31 @@ def extract_snapshot_projection(raw, *, phase, sha256):
     ``snapshot_write_detected`` first; unavailable serialization raises
     ``sqlite_image_unavailable``. Failures are ``SnapshotError`` with a
     fixed code and no partial result; the input bytes are never modified.
+    This original reader does not scan the SQL pager view.
     """
+    return _extract_snapshot(raw, phase, sha256, require_pager=False)
+
+
+def extract_pager_projection(raw, *, phase, sha256):
+    """Apply the snapshot contract plus two mandatory SQL pager scans.
+
+    Same trusted synthetic input and typed result as extract_snapshot_projection.
+    Both serialization checks are immediately followed by a streaming comparison
+    of every numbered main page in the same transaction. A missing or failed
+    sqlite_dbpage query raises SnapshotError(``snapshot_pager_unavailable``);
+    shadowing or unequal pages raise ``snapshot_pager_shadowed`` or
+    ``snapshot_pager_mismatch``. No extensions are loaded or fallback attempted.
+    This observes the pager at the checks, not all intervening reads or writes.
+    """
+    return _extract_snapshot(raw, phase, sha256, require_pager=True)
+
+
+def _extract_snapshot(raw, phase, sha256, *, require_pager):
     _require(type(raw) is bytes and 0 < len(raw) <= _MAX_IMAGE, "unsupported_input")
     _require(type(sha256) is str and hashlib.sha256(raw).hexdigest() == sha256,
              "input_digest_mismatch")
     _require(type(phase) is str and phase in _PHASES, "unsupported_phase")
-    _check_image(raw)
+    page_size = _check_image(raw)
     try:
         with closing(sqlite3.connect(
                 ":memory:", isolation_level=None, detect_types=0)) as db:
@@ -108,12 +169,12 @@ def extract_snapshot_projection(raw, *, phase, sha256):
             db.execute("PRAGMA main.locking_mode=EXCLUSIVE")
             db.execute("PRAGMA query_only=ON")
             db.execute("BEGIN")
-            _check_serialized_image(db, raw)
+            _check_view(db, raw, page_size, require_pager)
             fts_contract.check_synthetic_fts_schema(db, phase=phase)
             projection = adapter._extract(
                 db, phase, _PHASES[phase], allow_validated_pinned_triggers=True)
             fts_contract.check_synthetic_fts_schema(db, phase=phase)
-            _check_serialized_image(db, raw)
+            _check_view(db, raw, page_size, require_pager)
             return projection
     except SnapshotError:
         raise
