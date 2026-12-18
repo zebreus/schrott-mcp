@@ -536,8 +536,47 @@ pub struct IngestSummary {
     pub warnings: Vec<String>,
 }
 
-/// Guard so the scheduler and manual triggers never run concurrently.
-static RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Descriptive trigger label recorded when a run row is created.
+///
+/// This is not a trusted scheduler provenance boundary. All ingestion runs
+/// carry a NULL scheduler invocation until a scheduler-only writer exists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RunTriggerKind {
+    Scheduler,
+    Forced,
+    Manual,
+}
+
+impl RunTriggerKind {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Scheduler => "scheduler",
+            Self::Forced => "forced",
+            Self::Manual => "manual",
+        }
+    }
+
+    /// Label for a public [`run_once`] call. A forced run is `'forced'`;
+    /// a plain (due-only) public run is explicitly `'manual'`.
+    fn for_public(force: bool) -> Self {
+        if force {
+            Self::Forced
+        } else {
+            Self::Manual
+        }
+    }
+
+    /// Handler selection is derived from the trigger, never passed as a
+    /// second, independently settable flag that could contradict it:
+    /// only a forced (public) run runs every handler; scheduler and
+    /// plain manual runs run only what is due.
+    fn forces_all_handlers(self) -> bool {
+        matches!(self, Self::Forced)
+    }
+}
+
+/// Non-blocking, shared by every run path. Dropping a cancelled run releases it.
+static RUNNING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Make sure every catalog material exists in the public database.
 pub fn seed_metadata(public: &PublicDb) -> Result<(), super::IngestError> {
@@ -572,8 +611,9 @@ fn database_timestamp(now: chrono::DateTime<Utc>) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::database_timestamp;
+    use super::{database_timestamp, RunTriggerKind};
     use chrono::{DateTime, Utc};
+    use schrott_mcp_store::InternalDb;
 
     #[test]
     fn seed_timestamp_uses_fixed_nanosecond_utc_offset() {
@@ -586,57 +626,400 @@ mod tests {
             "2026-09-30T21:14:19.000000000+00:00"
         );
     }
+
+    // These tests exercise the real process-wide overlap guard.
+    static TEST_RUNS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    static HANDLER_ENTERED: tokio::sync::Notify = tokio::sync::Notify::const_new();
+    static SCHEDULER_TICK: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+    #[test]
+    fn public_run_once_triggers_are_forced_or_manual_never_scheduler() {
+        assert_eq!(RunTriggerKind::for_public(true), RunTriggerKind::Forced);
+        assert_eq!(RunTriggerKind::for_public(true).as_str(), "forced");
+        assert_eq!(RunTriggerKind::for_public(false), RunTriggerKind::Manual);
+        assert_eq!(RunTriggerKind::for_public(false).as_str(), "manual");
+        // The scheduler label is descriptive, not positive provenance.
+        assert_eq!(RunTriggerKind::Scheduler.as_str(), "scheduler");
+        for force in [true, false] {
+            assert_eq!(
+                RunTriggerKind::for_public(force).forces_all_handlers(),
+                force,
+                "public handler selection derives from the trigger"
+            );
+        }
+        assert!(RunTriggerKind::Forced.forces_all_handlers());
+        assert!(!RunTriggerKind::Manual.forces_all_handlers());
+        assert!(!RunTriggerKind::Scheduler.forces_all_handlers());
+    }
+
+    /// Exercise the actual guard, run insert and finish without any network handlers.
+    #[tokio::test]
+    async fn manual_forced_and_scheduler_runs_carry_null_invocations_offline() {
+        let _serial = TEST_RUNS.lock().await;
+        let dir = crate::test_support::TempDbDir::new("trigger-labels");
+        let internal = InternalDb::open(dir.path()).unwrap();
+        let public = super::PublicDb::open(dir.path()).unwrap();
+        let client = reqwest::Client::new();
+        let triggers = [
+            RunTriggerKind::for_public(false),
+            RunTriggerKind::for_public(true),
+            RunTriggerKind::Scheduler,
+        ];
+        {
+            let _busy = super::RUNNING.try_lock().unwrap();
+            for trigger in triggers {
+                let result =
+                    super::run_once_guarded(&internal, &public, &client, trigger, Vec::new).await;
+                assert_eq!(result.failed, ["previous run still active"]);
+            }
+            assert!(internal.last_runs(1).unwrap().is_empty());
+        }
+        for trigger in triggers {
+            let result =
+                super::run_once_guarded(&internal, &public, &client, trigger, Vec::new).await;
+            assert!(result.failed.is_empty());
+            assert_eq!(result.write_failures, 0);
+        }
+        let runs = internal.last_runs(10).unwrap();
+        assert!(runs
+            .iter()
+            .all(|r| r.status == "ok" && r.finished_at.is_some()));
+        assert_eq!(
+            runs.iter()
+                .map(|r| (r.trigger_kind.as_str(), r.scheduler_invocation.as_deref()))
+                .collect::<Vec<_>>(),
+            [("scheduler", None), ("forced", None), ("manual", None)]
+        );
+    }
+
+    #[tokio::test]
+    async fn public_entry_points_submit_null_invocations_offline() {
+        let _serial = TEST_RUNS.lock().await;
+        let dir = crate::test_support::TempDbDir::new("public-trigger-labels");
+        let internal = InternalDb::open(dir.path()).unwrap();
+        let public = super::PublicDb::open(dir.path()).unwrap();
+        let client = reqwest::Client::new();
+        let fixture = rusqlite::Connection::open(dir.path().join("internal.db")).unwrap();
+        for (force, label) in [(true, "forced"), (false, "manual")] {
+            // Both branches abort before handlers can run: inspect the real
+            // public entry point's insert without ever making network calls.
+            fixture
+                .execute_batch(&format!(
+                    "CREATE TRIGGER inspect_public_run BEFORE INSERT ON ingestion_runs BEGIN
+                 SELECT CASE WHEN NEW.trigger_kind = '{label}' AND NEW.scheduler_invocation IS NULL
+                     THEN RAISE(ABORT,'expected public trigger with NULL invocation')
+                     ELSE RAISE(ABORT,'unexpected public trigger or invocation') END;
+                 END;"
+                ))
+                .unwrap();
+            let summary = super::run_once(&internal, &public, &client, force).await;
+            assert_eq!(summary.write_failures, 1);
+            assert_eq!(summary.failed.len(), 1);
+            assert!(summary.failed[0].contains("expected public trigger with NULL invocation"));
+            assert!(internal.last_runs(1).unwrap().is_empty());
+            fixture
+                .execute_batch("DROP TRIGGER inspect_public_run")
+                .unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn scheduler_ticks_carry_null_invocations_offline() {
+        let _serial = TEST_RUNS.lock().await;
+        let dir = crate::test_support::TempDbDir::new("scheduler-ticks");
+        let internal = std::sync::Arc::new(InternalDb::open(dir.path()).unwrap());
+        let public = std::sync::Arc::new(super::PublicDb::open(dir.path()).unwrap());
+        let task = super::spawn_scheduler_with_handlers(
+            internal.clone(),
+            public,
+            std::time::Duration::ZERO,
+            std::time::Duration::from_millis(1),
+            || {
+                SCHEDULER_TICK.notify_one();
+                Vec::new()
+            },
+        );
+        let ticks = tokio::time::timeout(std::time::Duration::from_secs(5), async {
+            for _ in 0..2 {
+                SCHEDULER_TICK.notified().await;
+            }
+        })
+        .await;
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        ticks.expect("two offline scheduler ticks entered their handler loop");
+        let runs = internal.last_runs(10).unwrap();
+        assert!(runs.len() >= 2);
+        assert!(runs.iter().all(|r| r.status == "ok"
+            && r.finished_at.is_some()
+            && r.trigger_kind == "scheduler"
+            && r.scheduler_invocation.is_none()));
+    }
+
+    #[test]
+    fn canonical_invocation_env_does_not_change_null_invocation_policy() {
+        // Set the canonical fixture ID only in child processes. Mutating the
+        // parent environment would race unrelated tests on other threads.
+        for test in [
+            "manual_forced_and_scheduler_runs_carry_null_invocations_offline",
+            "public_entry_points_submit_null_invocations_offline",
+            "scheduler_ticks_carry_null_invocations_offline",
+        ] {
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    &format!("pipeline::tests::{test}"),
+                    "--nocapture",
+                ])
+                .env("INVOCATION_ID", "0123456789abcdef0123456789abcdef")
+                .output()
+                .expect("run offline fixture with canonical process invocation ID");
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                output.status.success() && stdout.contains("1 passed;"),
+                "{test}: {stdout}\n{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn run_bookkeeping_errors_are_reported_without_claiming_completion() {
+        let _serial = TEST_RUNS.lock().await;
+        let dir = crate::test_support::TempDbDir::new("run-bookkeeping-failures");
+        let internal = InternalDb::open(dir.path()).unwrap();
+        let public = super::PublicDb::open(dir.path()).unwrap();
+        let client = reqwest::Client::new();
+        let fixture = rusqlite::Connection::open(dir.path().join("internal.db")).unwrap();
+        for (operation, trigger) in [
+            ("create", "BEFORE INSERT ON ingestion_runs"),
+            ("finish", "BEFORE UPDATE OF finished_at ON ingestion_runs"),
+        ] {
+            fixture
+                .execute_batch(&format!(
+                    "CREATE TRIGGER blocked {trigger} BEGIN SELECT RAISE(ABORT,'fixture'); END;"
+                ))
+                .unwrap();
+            let handlers: fn() -> Vec<_> = if operation == "create" {
+                || panic!("a failed run insert must not enter the handler loop")
+            } else {
+                Vec::new
+            };
+            let summary = super::run_once_guarded(
+                &internal,
+                &public,
+                &client,
+                RunTriggerKind::Scheduler,
+                handlers,
+            )
+            .await;
+            assert_eq!(summary.write_failures, 1, "{operation}");
+            assert!(
+                summary.failed.iter().any(|e| e.contains(operation)),
+                "{operation}"
+            );
+            fixture.execute_batch("DROP TRIGGER blocked").unwrap();
+            let runs = internal.last_runs(10).unwrap();
+            if operation == "create" {
+                assert!(
+                    runs.is_empty(),
+                    "failed insert must not create a phantom run"
+                );
+            } else {
+                assert_eq!(runs.len(), 1);
+                assert_eq!(runs[0].status, "running");
+                assert!(
+                    runs[0].finished_at.is_none(),
+                    "failed finish remains ineligible"
+                );
+                assert_eq!(runs[0].trigger_kind, "scheduler");
+                assert!(runs[0].scheduler_invocation.is_none());
+            }
+        }
+        let summary = super::run_once_guarded(
+            &internal,
+            &public,
+            &client,
+            RunTriggerKind::for_public(false),
+            Vec::new,
+        )
+        .await;
+        assert!(
+            summary.failed.is_empty(),
+            "errors must release the overlap guard"
+        );
+        assert_eq!(internal.last_runs(1).unwrap()[0].status, "ok");
+    }
+
+    #[tokio::test]
+    async fn failed_catalog_seed_remains_visible_after_the_handler_loop() {
+        let _serial = TEST_RUNS.lock().await;
+        let dir = crate::test_support::TempDbDir::new("catalog-seed-failure");
+        let internal = InternalDb::open(dir.path()).unwrap();
+        let public = super::PublicDb::open(dir.path()).unwrap();
+        let fixture = rusqlite::Connection::open(dir.path().join("public.db")).unwrap();
+        fixture.execute_batch(
+            "CREATE TRIGGER blocked BEFORE INSERT ON materials BEGIN SELECT RAISE(ABORT,'fixture'); END;"
+        ).unwrap();
+        let summary = super::run_once_guarded(
+            &internal,
+            &public,
+            &reqwest::Client::new(),
+            RunTriggerKind::for_public(false),
+            Vec::new,
+        )
+        .await;
+        assert_eq!(summary.write_failures, 1);
+        assert!(summary
+            .failed
+            .iter()
+            .any(|e| e.starts_with("catalog seed:")));
+        let run = internal.last_runs(1).unwrap().remove(0);
+        assert_eq!(run.status, "partial");
+        assert!(run.finished_at.is_some());
+        assert!(run.detail.starts_with("Katalog-Seed fehlgeschlagen"));
+    }
+
+    #[tokio::test]
+    async fn cancelling_a_run_releases_overlap_guard_without_finishing_its_row() {
+        let _serial = TEST_RUNS.lock().await;
+        let dir = crate::test_support::TempDbDir::new("cancelled-run");
+        let internal = std::sync::Arc::new(InternalDb::open(dir.path()).unwrap());
+        let public = std::sync::Arc::new(super::PublicDb::open(dir.path()).unwrap());
+        let task = {
+            let internal = internal.clone();
+            let public = public.clone();
+            tokio::spawn(async move {
+                super::run_once_guarded(
+                    &internal,
+                    &public,
+                    &reqwest::Client::new(),
+                    RunTriggerKind::for_public(true),
+                    || {
+                        vec![super::super::traders::Handler {
+                            slug: "pipeline-cancellation-fixture",
+                            url: "https://fixture.invalid/no-network",
+                            schedule: super::super::traders::Schedule::every_6h(),
+                            scrape: |_| {
+                                Box::pin(async {
+                                    HANDLER_ENTERED.notify_one();
+                                    std::future::pending().await
+                                })
+                            },
+                        }]
+                    },
+                )
+                .await
+            })
+        };
+        tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            HANDLER_ENTERED.notified(),
+        )
+        .await
+        .expect("offline handler entered");
+        assert_eq!(internal.last_runs(1).unwrap()[0].status, "running");
+        task.abort();
+        assert!(task.await.unwrap_err().is_cancelled());
+        let incomplete = internal.last_runs(1).unwrap().remove(0);
+        assert_eq!(incomplete.status, "running");
+        assert!(incomplete.finished_at.is_none());
+        assert_eq!(incomplete.trigger_kind, "forced");
+        assert!(incomplete.scheduler_invocation.is_none());
+        let summary = super::run_once_guarded(
+            &internal,
+            &public,
+            &reqwest::Client::new(),
+            RunTriggerKind::Scheduler,
+            Vec::new,
+        )
+        .await;
+        assert!(
+            summary.failed.is_empty(),
+            "cancellation must release the overlap guard"
+        );
+        let completed = internal.last_runs(1).unwrap().remove(0);
+        assert!(completed.id > incomplete.id);
+        assert_eq!(completed.status, "ok");
+        assert!(completed.finished_at.is_some());
+        assert_eq!(completed.trigger_kind, "scheduler");
+        assert!(completed.scheduler_invocation.is_none());
+    }
 }
 
 /// Run the whole pipeline once: seed the catalog, run due trader handlers.
 ///
-/// `force` runs every handler regardless of schedule (manual trigger);
-/// otherwise only due handlers run (background loop).
+/// `force=true` runs every handler regardless of schedule and records
+/// the run as `'forced'`; `force=false` runs only due handlers and
+/// records the run explicitly as `'manual'`. Both carry a NULL scheduler
+/// invocation even if `INVOCATION_ID` is present in the environment.
+/// The background loop also records NULL: positive scheduler provenance
+/// is disabled until a scheduler-only write boundary and trusted writer exist.
 pub async fn run_once(
     internal: &InternalDb,
     public: &PublicDb,
     client: &reqwest::Client,
     force: bool,
 ) -> IngestSummary {
-    use std::sync::atomic::Ordering;
-    if RUNNING.swap(true, Ordering::SeqCst) {
+    run_once_guarded(
+        internal,
+        public,
+        client,
+        RunTriggerKind::for_public(force),
+        super::traders::handlers::all,
+    )
+    .await
+}
+
+/// Shared overlap guard for every trigger path (public and scheduler).
+async fn run_once_guarded(
+    internal: &InternalDb,
+    public: &PublicDb,
+    client: &reqwest::Client,
+    trigger_kind: RunTriggerKind,
+    handlers: fn() -> Vec<super::traders::Handler>,
+) -> IngestSummary {
+    let Ok(_permit) = RUNNING.try_lock() else {
         tracing::warn!("ingestion: previous run still active, skipping overlap");
         return IngestSummary {
             failed: vec!["previous run still active".to_owned()],
             ..IngestSummary::default()
         };
-    }
-    let summary = run_once_inner(internal, public, client, force).await;
-    RUNNING.store(false, Ordering::SeqCst);
-    summary
-}
-
-async fn run_once_inner(
-    internal: &InternalDb,
-    public: &PublicDb,
-    client: &reqwest::Client,
-    force: bool,
-) -> IngestSummary {
+    };
     let run_started = std::time::Instant::now();
     let started = Utc::now().to_rfc3339();
-    let run_id = match internal.create_run(&started) {
+    // Handler selection follows from the trigger alone.
+    let force = trigger_kind.forces_all_handlers();
+    // Fail-closed stopgap: even genuine scheduler ticks are unattested.
+    // Do not turn caller-controlled environment data into positive evidence;
+    // Store rejects every Some invocation until a trusted writer exists.
+    let run_id = match internal.create_run_with_provenance(&started, trigger_kind.as_str(), None) {
         Ok(id) => id,
         Err(e) => {
             tracing::error!("ingestion: cannot open run: {e}");
-            return IngestSummary::default();
+            return IngestSummary {
+                write_failures: 1,
+                failed: vec![format!("run bookkeeping: cannot create run: {e}")],
+                ..IngestSummary::default()
+            };
         }
     };
-    if let Err(e) = seed_metadata(public) {
-        tracing::warn!("ingestion: seeding catalog failed: {e}");
-    }
-
     let mut summary = IngestSummary::default();
-    let handlers = super::traders::handlers::all();
+    let seed_ok = match seed_metadata(public) {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!("ingestion: seeding catalog failed: {e}");
+            summary.write_failures += 1;
+            summary.failed.push(format!("catalog seed: {e}"));
+            false
+        }
+    };
+    let handlers = handlers();
     let (recorded, failed, warnings) =
         super::traders::scheduler::run_due_with(&handlers, internal, public, client, run_id, force)
             .await;
     summary.upserted = recorded;
-    summary.failed = failed;
+    summary.failed.extend(failed);
     summary.warnings = warnings;
 
     let status = if summary.write_failures > 0 || !summary.failed.is_empty() {
@@ -647,7 +1030,12 @@ async fn run_once_inner(
         "ok"
     };
     let mut detail = format!(
-        "Katalog aktuell, {} Preise übernommen, {} Händler-Fehler",
+        "{}, {} Preise übernommen, {} Fehler",
+        if seed_ok {
+            "Katalog aktuell"
+        } else {
+            "Katalog-Seed fehlgeschlagen"
+        },
         summary.upserted,
         summary.failed.len()
     );
@@ -655,7 +1043,12 @@ async fn run_once_inner(
         detail.push_str(&format!(", {} Warnungen", summary.warnings.len()));
     }
     if let Err(e) = internal.finish_run(run_id, status, &detail, &Utc::now().to_rfc3339()) {
-        tracing::warn!("ingestion: cannot close run {run_id}: {e}");
+        tracing::error!("ingestion: cannot close run {run_id}: {e}");
+        summary.write_failures += 1;
+        summary
+            .failed
+            .push(format!("run bookkeeping: cannot finish run {run_id}: {e}"));
+        return summary;
     }
     tracing::info!(
         "ingestion run {run_id} finished in {}ms: {detail}",
@@ -668,10 +1061,31 @@ async fn run_once_inner(
 /// Trader handlers stagger themselves across their 6 h cadence, so the
 /// tick only needs to be finer than the smallest schedule (15 min).
 /// Runs inside the same process as the web + MCP server.
+/// Scheduler ticks retain their descriptive label but always carry a NULL
+/// invocation. This fail-closed stopgap is not positive scheduler provenance.
 pub fn spawn_scheduler(
     internal: Arc<InternalDb>,
     public: Arc<PublicDb>,
     interval_secs: u64,
+) -> JoinHandle<()> {
+    // Let the server finish booting before the first run.
+    spawn_scheduler_with_handlers(
+        internal,
+        public,
+        Duration::from_secs(15),
+        Duration::from_secs(interval_secs),
+        super::traders::handlers::all,
+    )
+}
+
+/// Private timing/handler seam for offline tests of the real background loop.
+/// There is deliberately no invocation input or environment capture.
+fn spawn_scheduler_with_handlers(
+    internal: Arc<InternalDb>,
+    public: Arc<PublicDb>,
+    initial_delay: Duration,
+    interval: Duration,
+    handlers: fn() -> Vec<super::traders::Handler>,
 ) -> JoinHandle<()> {
     tokio::spawn(async move {
         let client = reqwest::Client::builder()
@@ -679,11 +1093,19 @@ pub fn spawn_scheduler(
             .timeout(Duration::from_secs(30))
             .build()
             .expect("ingestion http client builds");
-        // Let the server finish booting before the first run.
-        tokio::time::sleep(Duration::from_secs(15)).await;
+        tokio::time::sleep(initial_delay).await;
         loop {
-            run_once(&internal, &public, &client, false).await;
-            tokio::time::sleep(Duration::from_secs(interval_secs)).await;
+            // Keep the scheduler label and due-only handler selection, with
+            // the same overlap guard as public runs and no invocation evidence.
+            run_once_guarded(
+                &internal,
+                &public,
+                &client,
+                RunTriggerKind::Scheduler,
+                handlers,
+            )
+            .await;
+            tokio::time::sleep(interval).await;
         }
     })
 }

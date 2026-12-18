@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS article_acceptance_owners (
 /// columns exist). Wahl & Co.'s operator-labeled daily-dependent prices are
 /// visible only while their own source timestamp is no more than 24 hours old.
 pub(super) const VIEW: &str = "
+CREATE INDEX IF NOT EXISTS idx_current_prices_price_id ON current_prices(price_id);
 CREATE INDEX IF NOT EXISTS idx_prices_trader_material_variant
     ON prices(trader_id, material_id, variant);
 DROP VIEW IF EXISTS v_current_prices;
@@ -1700,25 +1701,159 @@ pub struct NewPrice<'a> {
     pub ingested_at: &'a str,
 }
 
+/// Call after a one-row price INSERT, before publishing any Current. SQLite
+/// can allocate the missing target ID of an orphan pointer on a different key.
+pub(super) fn check_new_price_id(conn: &rusqlite::Connection, id: i64) -> Result<(), StoreError> {
+    if conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM current_prices WHERE price_id=?1)",
+        [id],
+        |r| r.get::<_, bool>(0),
+    )? {
+        return Err(StoreError::Rejected(
+            "new price ID already referenced by Current",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether incoming metadata carries `owner` under either JSON domain.
+/// serde_json rejects some SQLite-valid values (for example 1e1000 or deeply
+/// nested arrays); treating that parse failure as "not owned" would let such
+/// metadata bypass a guard whose existing-row checks are SQLite-based.
+/// json_patch gives duplicate keys their final value, matching serde_json.
+pub(super) fn has_snapshot_owner(
+    conn: &rusqlite::Connection,
+    extra_json: &str,
+    owner: &str,
+) -> Result<bool, StoreError> {
+    if serde_json::from_str::<serde_json::Value>(extra_json)
+        .is_ok_and(|v| v["snapshot_owner"] == owner)
+    {
+        return Ok(true);
+    }
+    conn.query_row(
+        "SELECT COALESCE(CASE WHEN json_valid(?1)
+         THEN json_extract(json_patch('{}',?1),'$.snapshot_owner')=?2 END,0)",
+        params![extra_json, owner],
+        |r| r.get::<_, bool>(0),
+    )
+    .map_err(|_| StoreError::Rejected("ambiguous snapshot owner metadata"))
+}
+
+/// One dangling Current pointer row: (trader, material, variant, price_id,
+/// updated_at). Snapshot before DML and immediately before each price INSERT:
+/// otherwise a trigger could delete/rewrite a foreign orphan before the
+/// post-insert check sees the newly allocated ID.
+pub(super) type OrphanCurrentRow = (i64, i64, String, i64, String);
+
+pub(super) fn orphan_current_rows(
+    conn: &rusqlite::Connection,
+) -> Result<Vec<OrphanCurrentRow>, StoreError> {
+    let mut stmt = conn.prepare(
+        "SELECT c.trader_id,c.material_id,c.variant,c.price_id,c.updated_at
+         FROM current_prices c
+         WHERE NOT EXISTS(SELECT 1 FROM prices p WHERE p.id=c.price_id)
+         ORDER BY c.trader_id,c.material_id,c.variant,c.price_id",
+    )?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// Revalidate captured dangling pointers after all writes in a transaction,
+/// including writes which precede or follow a price INSERT.
+pub(super) fn check_orphan_current_rows_unchanged(
+    conn: &rusqlite::Connection,
+    orphans_before: &[OrphanCurrentRow],
+) -> Result<(), StoreError> {
+    if orphan_current_rows(conn)?.as_slice() != orphans_before {
+        return Err(StoreError::Rejected("orphan Current references changed"));
+    }
+    Ok(())
+}
+
+/// Post-insert revalidation for [`orphan_current_rows`]: the new ID must be
+/// unreferenced, and the dangling-pointer set must match the pre-insert set.
+/// This is additive; callers relying on `check_new_price_id` retain its
+/// original signature and referenced-ID rejection semantics.
+pub(super) fn check_new_price_id_preserving_orphans(
+    conn: &rusqlite::Connection,
+    orphans_before: &[OrphanCurrentRow],
+    id: i64,
+) -> Result<(), StoreError> {
+    check_new_price_id(conn, id)?;
+    check_orphan_current_rows_unchanged(conn, orphans_before)
+}
+
+/// Compare every stored field, including the integer publication flag that
+/// row_to_price normally converts to a bool (e.g. 2 would also read as true).
+pub(super) fn check_price_unchanged(
+    conn: &rusqlite::Connection,
+    expected: &PriceRow,
+) -> Result<(), StoreError> {
+    let actual = conn
+        .query_row(
+            "SELECT id,trader_id,material_id,variant,price,currency,unit,price_kind,
+             price_min,price_max,confidence,source_type,published,source_url,
+             observed_at,published_at,valid_from,valid_to,notes,extra_json,ingested_at
+             FROM prices WHERE id=?1 AND published=?2",
+            params![expected.id, expected.published],
+            row_to_price,
+        )
+        .optional()?;
+    if actual.as_ref() != Some(expected) {
+        return Err(StoreError::Rejected("snapshot price history changed"));
+    }
+    Ok(())
+}
+
+/// Even under a write lock, earlier snapshot writes may have fired triggers.
+/// Revalidate both sides of the link and require a single reverse reference.
+pub(super) fn retire_current_on(
+    conn: &rusqlite::Connection,
+    price: &PriceRow,
+    updated_at: &str,
+) -> Result<(), StoreError> {
+    check_price_unchanged(conn, price)?;
+    let retired = conn.execute(
+        "DELETE FROM current_prices WHERE trader_id=?1 AND material_id=?2 AND variant=?3
+         AND price_id=?4 AND updated_at=?5
+         AND (SELECT COUNT(*) FROM current_prices WHERE price_id=?4)=1",
+        params![
+            price.trader_id,
+            price.material_id,
+            price.variant,
+            price.id,
+            updated_at
+        ],
+    )?;
+    if retired != 1 {
+        return Err(StoreError::Rejected("snapshot retirement pointer changed"));
+    }
+    Ok(())
+}
+
 impl PublicDb {
     /// Append one observation and refresh the materialized current price
     /// for its (trader, material, variant).
     /// Out-of-order backfills never clobber newer data: `current_prices`
     /// only moves forward in `observed_at` (ties: higher id wins).
     pub fn record_price(&self, p: &NewPrice<'_>) -> Result<i64, StoreError> {
-        if serde_json::from_str::<serde_json::Value>(p.extra_json)
-            .ok()
-            .is_some_and(|v| v["snapshot_owner"] == "mkm-article-v1")
-        {
-            return Err(StoreError::Rejected(
-                "MKM article owner requires typed manifest transaction",
-            ));
-        }
         // Read ownership, append/dedupe and move Current in one SQLite
         // transaction, including across independently opened connections.
         let mut conn = self.lock()?;
         let tx = conn.transaction()?;
+        if has_snapshot_owner(&tx, p.extra_json, "mkm-article-v1")? {
+            return Err(StoreError::Rejected(
+                "MKM article owner requires typed manifest transaction",
+            ));
+        }
+        let orphans_before = orphan_current_rows(&tx)?;
         let id = Self::record_price_on(&tx, p)?;
+        check_orphan_current_rows_unchanged(&tx, &orphans_before)?;
         tx.commit()?;
         Ok(id)
     }
@@ -1930,21 +2065,36 @@ impl PublicDb {
                 return Err(StoreError::Rejected("foreign or newer current price"));
             }
         }
-        let candidates: Vec<PriceRow> = {
+        // A price_id foreign key alone does not establish the identity of the
+        // Current being retired. Do not silently hide mismatches in the JOIN.
+        let candidates = {
             let mut stmt = tx.prepare(
                 "SELECT p.id,p.trader_id,p.material_id,p.variant,p.price,p.currency,p.unit,p.price_kind,
                   p.price_min,p.price_max,p.confidence,p.source_type,p.published,p.source_url,
-                  p.observed_at,p.published_at,p.valid_from,p.valid_to,p.notes,p.extra_json,p.ingested_at
+                  p.observed_at,p.published_at,p.valid_from,p.valid_to,p.notes,p.extra_json,p.ingested_at,
+                  c.updated_at, c.trader_id=p.trader_id AND c.material_id=p.material_id AND c.variant=p.variant
+                    AND (SELECT count(*) FROM current_prices a WHERE a.price_id=p.id)=1
                  FROM current_prices c JOIN prices p ON p.id=c.price_id
                  WHERE c.trader_id=?1 AND p.source_url=?2 AND p.source_type='haendler_angabe' AND p.published=1")?;
             let rows = stmt
-                .query_map(params![first.trader_id, first.source_url], row_to_price)?
+                .query_map(params![first.trader_id, first.source_url], |r| {
+                    Ok((
+                        row_to_price(r)?,
+                        r.get::<_, String>(21)?,
+                        r.get::<_, bool>(22)?,
+                    ))
+                })?
                 .collect::<Result<Vec<_>, _>>()?;
             rows
         };
         let mut retire = Vec::new();
         let mut matched_legacy_ids = std::collections::HashSet::new();
-        for candidate in candidates {
+        for (candidate, updated_at, exact_pointer) in candidates {
+            if !exact_pointer {
+                return Err(StoreError::Rejected(
+                    "misplaced or aliased snapshot pointer",
+                ));
+            }
             let id = candidate.id;
             let Ok(extra) = serde_json::from_str::<serde_json::Value>(&candidate.extra_json) else {
                 continue;
@@ -1972,7 +2122,8 @@ impl PublicDb {
                     return Err(StoreError::Rejected("late price snapshot"));
                 }
                 if !keys.contains(&(candidate.material_id, candidate.variant.as_str())) {
-                    retire.push(id);
+                    super::vhm_hartmetall::guard_price_retirement_on(&tx, &candidate)?;
+                    retire.push((candidate, updated_at));
                 }
             }
         }
@@ -1981,25 +2132,35 @@ impl PublicDb {
                 "legacy candidate is no longer current",
             ));
         }
+        // Earlier snapshot writes can fire triggers before a later allocation;
+        // per-insert evidence alone cannot reconstruct transaction-entry state.
+        let orphans_before = orphan_current_rows(&tx)?;
         for p in prices {
             let id = Self::record_price_on(&tx, p)?;
-            // An unchanged observation can predate the producer marker.
-            // Refresh ownership metadata without losing its retained date basis.
+            // An unchanged observation can predate the producer marker. Patch
+            // only the matching Current, never detached history via a stale ID.
             if owner != "mkm-article-v1" {
-                tx.execute(
-                    "UPDATE prices SET extra_json=json_patch(extra_json,?1) WHERE id=?2",
-                    params![p.extra_json, id],
+                let patched = tx.execute(
+                    "UPDATE prices SET extra_json=json_patch(extra_json,?1)
+                     WHERE id=?2 AND trader_id=?3 AND material_id=?4 AND variant=?5
+                     AND source_url=?6 AND source_type='haendler_angabe' AND published=1
+                     AND observed_at=?7 AND COALESCE(json_extract(extra_json,'$.snapshot_owner'),'') IN ('',?8)
+                     AND EXISTS(SELECT 1 FROM current_prices WHERE price_id=?2
+                         AND trader_id=?3 AND material_id=?4 AND variant=?5)
+                     AND (SELECT COUNT(*) FROM current_prices WHERE price_id=?2)=1",
+                    params![p.extra_json, id, p.trader_id, p.material_id, p.variant, p.source_url, p.observed_at, owner],
                 )?;
+                if patched != 1 {
+                    return Err(StoreError::Rejected("snapshot ownership target changed"));
+                }
             }
         }
-        for id in &retire {
-            tx.execute(
-                "DELETE FROM current_prices WHERE trader_id=?1 AND price_id=?2",
-                params![first.trader_id, id],
-            )?;
+        for (candidate, updated_at) in &retire {
+            retire_current_on(&tx, candidate, updated_at)?;
         }
         if let Some((manifest, acceptances)) = article_commit {
             for (mid, conditions) in acceptances {
+                super::vhm_hartmetall::guard_acceptance_write_on(&tx, first.trader_id, *mid)?;
                 tx.execute("INSERT INTO trader_materials(trader_id,material_id,accepts,conditions,observed_at,updated_at) VALUES(?1,?2,1,?3,?4,?4)
                     ON CONFLICT(trader_id,material_id) DO UPDATE SET accepts=1,conditions=excluded.conditions,observed_at=excluded.observed_at,updated_at=excluded.updated_at",
                     params![first.trader_id,mid,conditions,first.observed_at])?;
@@ -2009,6 +2170,21 @@ impl PublicDb {
             tx.execute("INSERT INTO source_article_snapshots(trader_id,source_url,owner,observed_at,manifest_json) VALUES(?1,?2,?3,?4,?5)
                 ON CONFLICT(trader_id,source_url,owner,observed_at) DO NOTHING", params![first.trader_id,first.source_url,owner,first.observed_at,manifest])?;
         }
+        // Check after all writes, including the article ledger: a trigger may
+        // have changed history or recreated a pointer after a successful DELETE.
+        for (price, _) in &retire {
+            check_price_unchanged(&tx, price)?;
+            let reattached: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM current_prices WHERE price_id=?1
+                 OR (trader_id=?2 AND material_id=?3 AND variant=?4))",
+                params![price.id, price.trader_id, price.material_id, price.variant],
+                |r| r.get(0),
+            )?;
+            if reattached {
+                return Err(StoreError::Rejected("retired snapshot pointer reappeared"));
+            }
+        }
+        check_orphan_current_rows_unchanged(&tx, &orphans_before)?;
         tx.commit()?;
         Ok(retire.len())
     }
@@ -2036,6 +2212,7 @@ impl PublicDb {
         p: &NewPrice<'_>,
     ) -> Result<i64, StoreError> {
         super::pur_bonn::guard_write_on(conn, p)?;
+        super::vhm_hartmetall::guard_price_write_on(conn, p)?;
         let hofmann_time = super::hofmann_tin::guard_write_on(conn, p)?;
         if !PRICE_KINDS.contains(&p.price_kind) {
             return Err(StoreError::Rejected("unknown price_kind"));
@@ -2043,9 +2220,7 @@ impl PublicDb {
         // Dedupe only against the current observation. If a value returns
         // after a change (A -> B -> A), that is a new price-change event and
         // must not rewrite the older A row.
-        let immutable = serde_json::from_str::<serde_json::Value>(p.extra_json)
-            .ok()
-            .is_some_and(|v| v["snapshot_owner"] == "mkm-article-v1");
+        let immutable = has_snapshot_owner(conn, p.extra_json, "mkm-article-v1")?;
         // Ownership belongs to the existing observation too, not just the
         // incoming marker. Every public price writer funnels through here.
         // An unmarked/foreign writer must not mutate or replace owned MKM
@@ -2115,7 +2290,8 @@ impl PublicDb {
             }
             id
         } else {
-            conn.execute(
+            let orphans_before = orphan_current_rows(conn)?;
+            let inserted = conn.execute(
                 "INSERT INTO prices
              (trader_id, material_id, variant, price, currency, unit, price_kind,
               price_min, price_max, confidence, source_type, published, source_url,
@@ -2145,7 +2321,16 @@ impl PublicDb {
                     p.ingested_at,
                 ],
             )?;
-            conn.last_insert_rowid()
+            // An ignored INSERT leaves last_insert_rowid() pointing at a
+            // previous write, possibly unrelated history with no Current.
+            if inserted != 1 {
+                return Err(StoreError::Rejected(
+                    "price insert did not affect exactly one row",
+                ));
+            }
+            let id = conn.last_insert_rowid();
+            check_new_price_id_preserving_orphans(conn, &orphans_before, id)?;
+            id
         };
         // Move the materialized pointer only forward in observation time.
         let current: Option<(i64, String)> = conn
@@ -2254,6 +2439,7 @@ impl PublicDb {
         // external SQLite writer cannot change the evidence before this upsert.
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         super::pur_bonn::guard_acceptance_write_on(&tx, trader_id, material_id, observed_at, now)?;
+        super::vhm_hartmetall::guard_acceptance_write_on(&tx, trader_id, material_id)?;
         tx.execute(
             "INSERT INTO trader_materials
              (trader_id, material_id, accepts, conditions,
@@ -2559,17 +2745,30 @@ mod tests {
             "2026-10-11T00:00:00Z",
         );
         p.source_url = "https://mkm-metals.de/metallpreise";
-        p.extra_json = r#"{"snapshot_owner":"mkm-article-v1"}"#;
-
-        assert!(db.record_price(&p).is_err());
-        assert!(db
-            .price_history(trader, material, "", 10)
-            .unwrap()
-            .is_empty());
-        assert!(db
-            .current_price_for(trader, material, "")
-            .unwrap()
-            .is_none());
+        for extra in [
+            r#"{"snapshot_owner":"mkm-article-v1"}"#,
+            r#"{"snapshot_owner":"mkm-article-v1","overflow":1e1000}"#,
+        ] {
+            p.extra_json = extra;
+            let result = db.record_price(&p);
+            assert!(
+                matches!(
+                    result,
+                    Err(super::StoreError::Rejected(
+                        "MKM article owner requires typed manifest transaction"
+                    ))
+                ),
+                "expected MKM owner rejection: {result:?}; metadata={extra}"
+            );
+            assert!(db
+                .price_history(trader, material, "", 10)
+                .unwrap()
+                .is_empty());
+            assert!(db
+                .current_price_for(trader, material, "")
+                .unwrap()
+                .is_none());
+        }
     }
 
     #[test]
@@ -2943,6 +3142,251 @@ mod tests {
             db.test_query("SELECT COUNT(*) FROM prices")[0][0],
             serde_json::json!(1)
         );
+    }
+
+    #[test]
+    fn snapshot_retirement_rechecks_price_and_pointer_before_delete_and_commit() {
+        for trigger in [
+            // Restoring published in the DELETE trigger would hide the change
+            // from a commit-only check. Both 1 and 2 decode as true in PriceRow.
+            "CREATE TRIGGER alter_price AFTER INSERT ON prices BEGIN
+                UPDATE prices SET published=2 WHERE variant='old'; END;
+             CREATE TRIGGER restore_price AFTER DELETE ON current_prices BEGIN
+                UPDATE prices SET published=1 WHERE id=OLD.price_id; END",
+            "CREATE TRIGGER alias AFTER INSERT ON prices BEGIN
+                INSERT INTO current_prices SELECT trader_id,material_id,'alias',price_id,updated_at
+                FROM current_prices WHERE variant='old'; END;
+             CREATE TRIGGER undo_alias AFTER DELETE ON current_prices WHEN OLD.variant='old' BEGIN
+                DELETE FROM current_prices WHERE variant='alias'; END",
+            "CREATE TRIGGER ignored BEFORE DELETE ON current_prices BEGIN SELECT RAISE(IGNORE); END",
+            "CREATE TRIGGER rewrite AFTER DELETE ON current_prices BEGIN
+                UPDATE prices SET valid_to='changed' WHERE id=OLD.price_id; END",
+            "CREATE TRIGGER remove_history AFTER DELETE ON current_prices BEGIN
+                DELETE FROM prices WHERE id=OLD.price_id; END",
+            "CREATE TRIGGER reattach AFTER DELETE ON current_prices BEGIN
+                INSERT INTO current_prices VALUES(OLD.trader_id,OLD.material_id,'alias',OLD.price_id,''); END",
+            "CREATE TRIGGER replace_pointer AFTER DELETE ON current_prices BEGIN
+                INSERT INTO current_prices SELECT trader_id,material_id,OLD.variant,price_id,updated_at
+                FROM current_prices WHERE variant='new'; END",
+            // Ownership patch after the insert must not accept a target whose
+            // producer marker changed underneath it.
+            "CREATE TRIGGER alter_owner AFTER INSERT ON prices WHEN NEW.variant='new' BEGIN
+                UPDATE prices SET extra_json='{\"snapshot_owner\":\"foreign\"}' WHERE id=NEW.id; END",
+        ] {
+            for legacy in [true, false] {
+                let (_dir, db, trader, material) = setup("snapshot-retirement-evidence");
+                let mut old = price(trader, material, 7.0, "2026-10-09T00:00:00Z", "2026-10-09T00:00:00Z");
+                old.variant = "old";
+                old.source_url = "https://example.test/prices";
+                let marker = r#"{"snapshot_owner":"test"}"#;
+                let evidence = if legacy {
+                    let id = db.record_price(&old).unwrap();
+                    vec![price_row_by_id(&db, id)]
+                } else {
+                    old.extra_json = marker;
+                    db.record_price_snapshot(std::slice::from_ref(&old), &[], "test").unwrap();
+                    Vec::new()
+                };
+                let next = NewPrice {
+                    variant: "new",
+                    source_url: old.source_url,
+                    extra_json: marker,
+                    ..price(trader, material, 8.0, "2026-10-10T00:00:00Z", "2026-10-10T00:00:00Z")
+                };
+                db.lock().unwrap().execute_batch(trigger).unwrap();
+                let state = || ["SELECT * FROM prices ORDER BY id", "SELECT * FROM current_prices ORDER BY variant"].map(|sql| db.test_query(sql));
+                let before = state();
+                assert!(matches!(db.record_price_snapshot(&[next], &evidence, "test"), Err(super::StoreError::Rejected(_))), "legacy={legacy} {trigger}");
+                assert_eq!(state(), before, "legacy={legacy} {trigger}");
+            }
+        }
+    }
+
+    #[test]
+    fn price_insert_rejects_trigger_deleting_orphan_pointer_at_new_id() {
+        let (_dir, db, trader, material) = setup("orphan-trigger-delete");
+        db.record_price(&price(
+            trader,
+            material,
+            7.0,
+            "2026-10-09T00:00:00Z",
+            "2026-10-09T00:00:00Z",
+        ))
+        .unwrap();
+        db.lock()
+            .unwrap()
+            .execute_batch(
+                "INSERT INTO traders(id,slug,name,first_seen_at,updated_at) VALUES(8,'other','Other','','');
+                 INSERT INTO materials(id,slug,name_de,unit,updated_at) VALUES(20,'aluminium','Aluminium','EUR/kg','');",
+            )
+            .unwrap();
+        let next_id: i64 = db
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT seq+1 FROM sqlite_sequence WHERE name='prices'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        // An outside orphan pointer awaits exactly the ID this insert will
+        // allocate. The trigger deletes it, so a post-insert-only check
+        // would see no referencing Current and silently commit the loss.
+        db.lock()
+            .unwrap()
+            .execute_batch(&format!(
+                "PRAGMA foreign_keys=OFF;
+                 INSERT INTO current_prices VALUES(8,20,'other',{next_id},'');
+                 PRAGMA foreign_keys=ON;
+                 CREATE TRIGGER remove_orphan AFTER INSERT ON prices WHEN NEW.id={next_id} BEGIN
+                   DELETE FROM current_prices WHERE price_id=NEW.id; END"
+            ))
+            .unwrap();
+        let state = || {
+            [
+                "SELECT * FROM prices ORDER BY id",
+                "SELECT * FROM current_prices ORDER BY trader_id,material_id,variant",
+            ]
+            .map(|sql| db.test_query(sql))
+        };
+        let before = state();
+        let incoming = price(
+            trader,
+            material,
+            8.0,
+            "2026-10-10T00:00:00Z",
+            "2026-10-10T00:00:00Z",
+        );
+        assert!(matches!(
+            db.record_price(&incoming),
+            Err(super::StoreError::Rejected(_))
+        ));
+        assert_eq!(state(), before);
+    }
+
+    fn snapshot_preserves_orphans_across_writes(early: bool) {
+        let (_dir, db, trader, material) = setup("snapshot-orphan-across-writes");
+        let marker = r#"{"snapshot_owner":"test"}"#;
+        let first = NewPrice {
+            variant: "a",
+            source_url: "https://example.test/prices",
+            extra_json: marker,
+            ..price(
+                trader,
+                material,
+                7.0,
+                "2026-10-09T00:00:00Z",
+                "2026-10-09T00:00:00Z",
+            )
+        };
+        db.record_price_snapshot(std::slice::from_ref(&first), &[], "test")
+            .unwrap();
+        let next_id: i64 = db
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT seq+1 FROM sqlite_sequence WHERE name='prices'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let orphan_id = next_id + i64::from(!early);
+        let trigger_variant = if early { "a" } else { "b" };
+        db.lock().unwrap().execute_batch(&format!(
+            "INSERT INTO traders(id,slug,name,first_seen_at,updated_at) VALUES(8,'other','Other','','');
+             INSERT INTO materials(id,slug,name_de,unit,updated_at) VALUES(20,'aluminium','Aluminium','EUR/kg','');
+             PRAGMA foreign_keys=OFF;
+             INSERT INTO current_prices VALUES(8,20,'other',{orphan_id},'');
+             PRAGMA foreign_keys=ON;
+             CREATE TRIGGER remove_orphan AFTER UPDATE ON prices WHEN NEW.variant='{trigger_variant}' BEGIN
+               DELETE FROM current_prices WHERE trader_id=8 AND material_id=20; END"
+        )).unwrap();
+        let state = || {
+            [
+                "SELECT * FROM prices ORDER BY id",
+                "SELECT * FROM current_prices ORDER BY trader_id,material_id,variant",
+                "SELECT * FROM sqlite_sequence ORDER BY name",
+            ]
+            .map(|sql| db.test_query(sql))
+        };
+        let before = state();
+        let a = NewPrice {
+            observed_at: "2026-10-10T00:00:00Z",
+            ingested_at: "2026-10-10T00:00:00Z",
+            ..first
+        };
+        let b = NewPrice {
+            variant: "b",
+            price: 8.0,
+            ..a
+        };
+        let result = db.record_price_snapshot(&[a, b], &[], "test");
+        assert!(
+            matches!(result, Err(super::StoreError::Rejected(_))),
+            "early={early} {result:?}"
+        );
+        assert_eq!(state(), before, "early={early}");
+    }
+
+    #[test]
+    fn snapshot_rejects_orphan_deleted_before_later_price_insert() {
+        snapshot_preserves_orphans_across_writes(true);
+    }
+
+    #[test]
+    fn snapshot_rejects_orphan_deleted_after_last_price_insert() {
+        snapshot_preserves_orphans_across_writes(false);
+    }
+
+    #[test]
+    fn single_price_rejects_orphan_deleted_by_dedupe_update() {
+        let (_dir, db, trader, material) = setup("single-orphan-dedupe");
+        let old = price(
+            trader,
+            material,
+            7.0,
+            "2026-10-09T00:00:00Z",
+            "2026-10-09T00:00:00Z",
+        );
+        db.record_price(&old).unwrap();
+        let next_id: i64 = db
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT seq+1 FROM sqlite_sequence WHERE name='prices'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        db.lock().unwrap().execute_batch(&format!(
+            "INSERT INTO traders(id,slug,name,first_seen_at,updated_at) VALUES(8,'other','Other','','');
+             INSERT INTO materials(id,slug,name_de,unit,updated_at) VALUES(20,'aluminium','Aluminium','EUR/kg','');
+             PRAGMA foreign_keys=OFF;
+             INSERT INTO current_prices VALUES(8,20,'other',{next_id},'');
+             PRAGMA foreign_keys=ON;
+             CREATE TRIGGER remove_orphan AFTER UPDATE ON prices BEGIN
+               DELETE FROM current_prices WHERE trader_id=8 AND material_id=20; END"
+        )).unwrap();
+        let state = || {
+            [
+                "SELECT * FROM prices ORDER BY id",
+                "SELECT * FROM current_prices ORDER BY trader_id,material_id,variant",
+                "SELECT * FROM sqlite_sequence ORDER BY name",
+            ]
+            .map(|sql| db.test_query(sql))
+        };
+        let before = state();
+        let next = NewPrice {
+            observed_at: "2026-10-10T00:00:00Z",
+            ingested_at: "2026-10-10T00:00:00Z",
+            ..old
+        };
+        let result = db.record_price(&next);
+        assert!(
+            matches!(result, Err(super::StoreError::Rejected(_))),
+            "{result:?}"
+        );
+        assert_eq!(state(), before);
     }
 
     #[test]

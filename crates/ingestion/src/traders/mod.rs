@@ -29,6 +29,7 @@ mod pur_bonn;
 #[cfg(test)]
 mod pur_bonn_tests;
 pub mod scheduler;
+mod vhm_hartmetall;
 
 use std::borrow::Cow;
 use std::future::Future;
@@ -624,6 +625,15 @@ pub async fn record(
     }
     if handler_slug == handlers::pur_umwelt_bonn::SLUG {
         return pur_bonn::record_snapshot(public, outcome, now);
+    }
+    if handler_slug == handlers::vhm_hartmetall::SLUG {
+        return vhm_hartmetall::record_snapshot(public, outcome, now);
+    }
+    if outcome.fetch_url == handlers::vhm_hartmetall::API_URL {
+        return Err(super::IngestError::Parse {
+            url: outcome.fetch_url.clone(),
+            detail: "VHM API snapshot cannot be recorded under another trader".to_owned(),
+        });
     }
     if handler_slug == handlers::mkm_metals::SLUG {
         return Err(super::IngestError::Parse {

@@ -1,27 +1,16 @@
-//! VHM Hartmetall Ankauf (Remscheid): the page's script loads current
-//! prices from `/vhm-preise-aktuell.php`, not the placeholder HTML cards.
-//! Every bought grade carries a price: the fixed EUR/kg shape and the
-//! tiered shape are both read, each with its own variant. API errors,
-//! contradictory amounts or unknown units fail loudly without HTML/old-
-//! price fallbacks.
-//!
-//! Since 01.12.2026 the operator publishes a price for the sludge as well:
-//! the tier "32,00-40,00 EUR/kg je nach Menge". Before that the sludge was
-//! an acceptance-only grade ("nach Analyse"). The published price proves
-//! the acceptance of the material, so the recorded acceptance of that
-//! grade is replaced by the price-derived one.
-//!
-//! Mapping: all five bought grades map to the `hartmetall` catalog
-//! material, each with its own `variant` (conditions) so nothing
-//! collapses. Cramming tungsten carbide into Kupfer/Messing would corrupt
-//! those histories, hence a dedicated material or nothing.
+//! VHM Hartmetall Ankauf (Remscheid): read the price page's own API,
+//! `/vhm-preise-aktuell.php`. Each priced grade is a distinct `hartmetall`
+//! variant, whether the API publishes fixed EUR/kg prices or ranges.
+//! In the tiered format only, the operator may explicitly quote sludge
+//! after analysis instead. Never infer that condition from a missing row,
+//! or substitute a price from HTML, history or another grade.
 
 use scraper::{ElementRef, Html, Selector};
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::{
-    fetch_text, parse_eur, Handler, HandlerOutcome, Schedule, ScrapedPrice, TraderInfo,
+    fetch_text, Handler, HandlerOutcome, Schedule, ScrapedAcceptance, ScrapedPrice, TraderInfo,
 };
 use crate::IngestError;
 
@@ -32,12 +21,14 @@ pub const IMPRESSUM_URL: &str = "https://www.vhm-hartmetall.de/impressum";
 
 pub const URL: &str = "https://www.vhm-hartmetall.de/aktueller-hartmetall-preis";
 pub const API_URL: &str = "https://www.vhm-hartmetall.de/vhm-preise-aktuell.php";
+/// Material acceptances are not keyed by variant; name the affected grade here.
+pub(crate) const SLUDGE_REQUEST_CONDITIONS: &str = "Hartmetallschlamm: Preis nach Analyse";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct PriceApi {
     ok: bool,
-    prices: BTreeMap<String, ApiPrice>,
+    prices: ApiPrices,
     fields: ApiFields,
     updated_at: String,
     revision: String,
@@ -47,6 +38,20 @@ struct PriceApi {
     discount_cents: Option<Vec<u64>>,
 }
 
+// Required fields rather than last-write-wins map entries: a duplicate
+// sludge key must not hide a contradictory price behind a request row.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ApiPrices {
+    wendeschneidplatten: ApiPrice,
+    hartmetall_gemischt: ApiPrice,
+    vhm_fraeser_bohrer: ApiPrice,
+    widia: ApiPrice,
+    hartmetallschlamm: ApiPrice,
+    #[serde(flatten)]
+    other: BTreeMap<String, ApiPrice>,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ApiPrice {
@@ -54,7 +59,21 @@ struct ApiPrice {
     amount: serde_json::Value,
     schema_amount: serde_json::Value,
     #[serde(default)]
-    tier_cents: Option<Vec<u64>>,
+    tier_cents: TierCents,
+    #[serde(flatten)]
+    extra: BTreeMap<String, serde_json::Value>,
+}
+
+/// The fixed format omits this field; only an explicit JSON null can attest
+/// to the documented request row in the tiered format.
+#[derive(Default, Deserialize)]
+#[serde(untagged)]
+enum TierCents {
+    #[default]
+    #[serde(skip)]
+    Missing,
+    Null,
+    Prices(Vec<u64>),
 }
 
 #[derive(Deserialize)]
@@ -64,12 +83,28 @@ struct ApiFields {
     markt_hinweis: String,
 }
 
+// A VHM display token is unsigned ASCII euros, a comma and two cent digits.
+// Read the entire token, not the first number found in surrounding text.
+fn parse_display_cents(token: &str) -> Option<u64> {
+    let (euros, cents) = token.split_once(',')?;
+    if euros.is_empty()
+        || !euros.bytes().all(|b| b.is_ascii_digit())
+        || cents.len() != 2
+        || !cents.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    let euros: u64 = euros.parse().ok()?;
+    let cents: u64 = cents.parse().ok()?;
+    euros.checked_mul(100)?.checked_add(cents)
+}
+
 fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
     let error = |detail: String| IngestError::Parse {
         url: API_URL.to_owned(),
         detail,
     };
-    let mut api: PriceApi =
+    let api: PriceApi =
         serde_json::from_str(body).map_err(|e| error(format!("Preis-API JSON: {e}")))?;
     if !api.ok {
         return Err(error("Preis-API ok ist nicht true".to_owned()));
@@ -87,6 +122,17 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
             .ok_or_else(|| {
                 error("Preis-API Staffel-Labels fehlen oder unvollständig".to_owned())
             })?;
+        let mut distinct = BTreeSet::new();
+        for label in labels {
+            let normalized = label
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .to_lowercase();
+            if !distinct.insert(normalized) {
+                return Err(error(format!("Preis-API doppeltes Staffel-Label: {label}")));
+            }
+        }
         if let Some(discounts) = &api.discount_cents {
             if discounts.len() != labels.len() {
                 return Err(error(
@@ -109,24 +155,71 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
         published_at: Some(date.format("%Y-%m-%d").to_string()),
         ..HandlerOutcome::default()
     };
-    for (key, label) in [
-        ("wendeschneidplatten", "Wendeschneidplatten"),
-        ("hartmetallGemischt", "Hartmetall gemischt"),
-        ("vhmFraeserBohrer", "VHM-Fräser & VHM-Bohrer"),
-        ("widia", "Widia"),
-        ("hartmetallschlamm", "Hartmetallschlamm"),
+    let prices = api.prices;
+    for (key, label, row) in [
+        (
+            "wendeschneidplatten",
+            "Wendeschneidplatten",
+            prices.wendeschneidplatten,
+        ),
+        (
+            "hartmetallGemischt",
+            "Hartmetall gemischt",
+            prices.hartmetall_gemischt,
+        ),
+        (
+            "vhmFraeserBohrer",
+            "VHM-Fräser & VHM-Bohrer",
+            prices.vhm_fraeser_bohrer,
+        ),
+        ("widia", "Widia", prices.widia),
+        (
+            "hartmetallschlamm",
+            "Hartmetallschlamm",
+            prices.hartmetallschlamm,
+        ),
     ] {
-        let row = api
-            .prices
-            .remove(key)
-            .ok_or_else(|| error(format!("Preis-API Sorte fehlt: {key}")))?;
         let (material, variant) = grade_for(label).expect("explicit mapped API label");
         if let Some(tier_len) = expected_tiers {
-            let tiers = row
-                .tier_cents
-                .as_ref()
-                .filter(|t| t.len() == tier_len && t.iter().all(|&c| c > 0))
-                .ok_or_else(|| error(format!("Preis-API Staffelpreise fehlen/ungültig: {key}")))?;
+            if key == "hartmetallschlamm" && row.text == "Nach Analyse" {
+                if !row.amount.is_null()
+                    || !row.schema_amount.is_null()
+                    || !matches!(row.tier_cents, TierCents::Null)
+                    || !row.extra.is_empty()
+                {
+                    return Err(error(format!(
+                        "Preis-API Anfragezeile widersprüchlich: {key}"
+                    )));
+                }
+                // An unmapped row could still quote sludge under a new key.
+                if let Some(unknown) = prices.other.keys().next() {
+                    return Err(error(format!(
+                        "Preis-API Schlamm-Anfrage mit unbekannter Sorte: {unknown}"
+                    )));
+                }
+                // The four other prices share this material ID. Do not let
+                // them produce an unconditional material-wide acceptance.
+                out.skip_price_acceptances = true;
+                out.acceptances.push(ScrapedAcceptance {
+                    material,
+                    conditions: SLUDGE_REQUEST_CONDITIONS.to_owned(),
+                    label: label.to_owned(),
+                });
+                continue;
+            }
+            if !row.schema_amount.is_null() {
+                return Err(error(format!(
+                    "Preis-API Staffel/schemaAmount widersprüchlich: {key}"
+                )));
+            }
+            let tiers = match &row.tier_cents {
+                TierCents::Prices(t) if t.len() == tier_len && t.iter().all(|&c| c > 0) => t,
+                _ => {
+                    return Err(error(format!(
+                        "Preis-API Staffelpreise fehlen/ungültig: {key}"
+                    )))
+                }
+            };
             if !tiers.windows(2).all(|w| w[0] <= w[1]) {
                 return Err(error(format!(
                     "Preis-API Staffelpreise nicht monoton: {key}"
@@ -134,6 +227,19 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
             }
             let min_cents = tiers[0];
             let max_cents = *tiers.last().expect("len >= 2 checked");
+            // The retained tiered fixtures use discountCents for the
+            // per-tier difference from each numeric grade's highest tier.
+            if let Some(discounts) = &api.discount_cents {
+                if tiers
+                    .iter()
+                    .zip(discounts)
+                    .any(|(&tier, &discount)| max_cents - tier != discount)
+                {
+                    return Err(error(format!(
+                        "Preis-API discountCents/Staffel widersprüchlich: {key}"
+                    )));
+                }
+            }
             let min = min_cents as f64 / 100.0;
             let max = max_cents as f64 / 100.0;
             let amount = row
@@ -145,12 +251,8 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
                 .trim()
                 .strip_suffix(" €/kg je nach Menge")
                 .and_then(|s| s.split_once('–'))
-                .and_then(|(lo, hi)| Some((parse_eur(lo)?, parse_eur(hi)?)));
-            if !amount.is_finite()
-                || (amount - max).abs() > 1e-6
-                || text_bounds
-                    .is_none_or(|(lo, hi)| (lo - min).abs() > 1e-6 || (hi - max).abs() > 1e-6)
-            {
+                .and_then(|(lo, hi)| Some((parse_display_cents(lo)?, parse_display_cents(hi)?)));
+            if !amount.is_finite() || amount != max || text_bounds != Some((min_cents, max_cents)) {
                 return Err(error(format!(
                     "Preis-API Staffel/Text widersprüchlich: {key}"
                 )));
@@ -184,11 +286,12 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
                 .text
                 .trim()
                 .strip_suffix(" €/kg")
-                .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == ','))
-                .and_then(|s| s.replace(',', ".").parse::<f64>().ok());
+                .and_then(parse_display_cents)
+                .map(|cents| cents as f64 / 100.0);
             if !price.is_finite()
                 || price <= 0.0
                 || row.schema_amount.as_f64() != Some(price)
+                || !matches!(row.tier_cents, TierCents::Missing | TierCents::Null)
                 || displayed != Some(price)
             {
                 return Err(error(format!(
@@ -210,7 +313,8 @@ fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
         }
     }
     out.skipped_labels.extend(
-        api.prices
+        prices
+            .other
             .into_keys()
             .map(|key| format!("{key} (unbekannte API-Sorte)")),
     );
@@ -398,15 +502,265 @@ fn block_lines(inner: &str) -> Vec<String> {
 mod tests {
     use super::{extract_info, grade_for};
 
-    // Verbatim API response, read-only verified on 2026-10-08.
+    // Modified compatibility fixture for five fixed prices, not the original
+    // October response bytes. Commit 5f54ad91 replaced the sludge inquiry
+    // ("nach Analyse", null amounts) with 28,00 €/kg, retaining updatedAt and revision.
     const API_FIXTURE: &str = r#"{"ok":true,"prices":{"wendeschneidplatten":{"text":"53,00 €/kg","amount":53,"schemaAmount":53},"hartmetallGemischt":{"text":"50,00 €/kg","amount":50,"schemaAmount":50},"vhmFraeserBohrer":{"text":"53,00 €/kg","amount":53,"schemaAmount":53},"widia":{"text":"50,00 €/kg","amount":50,"schemaAmount":50},"hartmetallschlamm":{"text":"28,00 €/kg","amount":28,"schemaAmount":28}},"fields":{"marktHinweis":"Aktuelle Ankaufspreise pro kg bei passender Sorte und sauber sortiertem Material","einheit":"alle Preise pro kg","kontakt":"info@vhm-hartmetall.de"},"updatedAt":"2026-10-05T08:51:01+00:00","revision":"b850f7af0b621ab51967ade0ecdb6f69f2714b5146e4e3b3cb41fb3b611ff49a"}"#;
 
-    // Verbatim tiered API response, read-only verified on 2026-11-15.
+    // Modified compatibility fixture, not the original November response bytes.
+    // Commit 5f54ad91 replaced the sludge inquiry with 32,00–40,00 €/kg,
+    // retaining November updatedAt and revision. For separate live evidence
+    // of numeric sludge, see research/vhm-schlamm-preis-20261204.md.
     const API_STAFFEL_FIXTURE: &str = r#"{"ok":true,"prices":{"wendeschneidplatten":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"hartmetallGemischt":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"vhmFraeserBohrer":{"text":"48,00–56,00 €/kg je nach Menge","amount":56,"schemaAmount":null,"tierCents":[4800,5100,5300,5600]},"widia":{"text":"43,00–51,00 €/kg je nach Menge","amount":51,"schemaAmount":null,"tierCents":[4300,4600,4800,5100]},"hartmetallschlamm":{"text":"32,00–40,00 €/kg je nach Menge","amount":40,"schemaAmount":null,"tierCents":[3200,3500,3700,4000]}},"discountCents":[800,500,300,0],"labels":["1 bis unter 30 kg","30 bis unter 60 kg","60 bis unter 100 kg","100–200 kg"],"fields":{"marktHinweis":"Aktuelle Ankaufspreise pro kg bei passender Sorte und sauber sortiertem Material","kontakt":"info@vhm-hartmetall.de","einheit":"Preise je kg nach Mengenstaffel"},"revision":"3963298c06e10ed73293fc913b26eee6a4fe2485a558e511a5a2866683abd414","updatedAt":"2026-11-13T08:10:41+00:00"}"#;
+
+    // Public API bytes fetched on 2026-12-18; updatedAt is the source date.
+    const API_SLUDGE_REQUEST: &str = include_str!("fixtures/vhm-preise-aktuell-20261218.json");
+
+    #[test]
+    fn api_staffel_records_four_ranges_and_only_sludge_after_analysis() {
+        let out = super::parse_api(API_SLUDGE_REQUEST).unwrap();
+        let rows: Vec<_> = out
+            .prices
+            .iter()
+            .map(|p| {
+                assert_eq!(
+                    (p.material, p.currency, p.unit),
+                    ("hartmetall", "EUR", "EUR/kg")
+                );
+                assert_eq!(
+                    (p.price_kind, p.confidence, p.price_max),
+                    ("range", Some(0.5), Some(p.price))
+                );
+                (p.variant.as_ref(), p.price_min, p.price)
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("Wendeschneidplatten", Some(54.0), 62.0),
+                ("gemischt", Some(52.5), 60.5),
+                ("VHM-Fräser & Bohrer", Some(54.0), 62.0),
+                ("Widia", Some(54.0), 62.0),
+            ]
+        );
+        assert_eq!(out.published_at.as_deref(), Some("2026-12-16"));
+        assert!(out.skipped_labels.is_empty());
+        assert!(out.skip_price_acceptances);
+        let [a] = &out.acceptances[..] else {
+            panic!("expected only the sludge condition")
+        };
+        assert_eq!(a.material, "hartmetall");
+        assert_eq!(a.label, "Hartmetallschlamm");
+        assert_eq!(a.conditions, "Hartmetallschlamm: Preis nach Analyse");
+    }
+
+    #[test]
+    fn api_request_requires_the_exact_tiered_sludge_row() {
+        use serde_json::{json, Value};
+        let source: Value = serde_json::from_str(API_SLUDGE_REQUEST).unwrap();
+        for field in ["text", "amount", "schemaAmount", "tierCents"] {
+            let mut body = source.clone();
+            body["prices"]["hartmetallschlamm"]
+                .as_object_mut()
+                .unwrap()
+                .remove(field);
+            assert!(
+                super::parse_api(&body.to_string()).is_err(),
+                "missing {field}"
+            );
+        }
+        for (field, invalid) in [
+            ("text", json!("Auf Anfrage")),
+            ("text", json!("nach Analyse")),
+            ("amount", json!(0)),
+            ("schemaAmount", json!(40)),
+            ("tierCents", json!([])),
+            ("tierCents", json!([3200, 3500, 3700, 4000])),
+            ("tierCents", json!("null")),
+            ("price", json!(40)), // unreviewed extra field in the request row
+        ] {
+            let mut body = source.clone();
+            body["prices"]["hartmetallschlamm"][field] = invalid;
+            assert!(
+                super::parse_api(&body.to_string()).is_err(),
+                "invalid {field}"
+            );
+        }
+        let sludge = &source["prices"]["hartmetallschlamm"];
+        let mut no_sludge = source.clone();
+        no_sludge["prices"]
+            .as_object_mut()
+            .unwrap()
+            .remove("hartmetallschlamm");
+        assert!(super::parse_api(&no_sludge.to_string()).is_err());
+        let mut other_grade = source.clone();
+        other_grade["prices"]["widia"] = sludge.clone();
+        assert!(super::parse_api(&other_grade.to_string()).is_err());
+        let mut fixed: Value = serde_json::from_str(API_FIXTURE).unwrap();
+        fixed["prices"]["hartmetallschlamm"] = sludge.clone();
+        assert!(super::parse_api(&fixed.to_string()).is_err());
+
+        // Value/maps discard duplicate keys, so exercise these as raw JSON.
+        let numeric: Value = serde_json::from_str(API_STAFFEL_FIXTURE).unwrap();
+        let priced_sludge = &numeric["prices"]["hartmetallschlamm"];
+        let duplicate_row = API_SLUDGE_REQUEST.replace(
+            "\"hartmetallschlamm\":",
+            &format!("\"hartmetallschlamm\":{priced_sludge},\"hartmetallschlamm\":"),
+        );
+        assert!(super::parse_api(&duplicate_row).is_err());
+        let duplicate_amount =
+            API_SLUDGE_REQUEST.replace("\"amount\":null", "\"amount\":40,\"amount\":null");
+        assert!(super::parse_api(&duplicate_amount).is_err());
+    }
+
+    #[test]
+    fn api_request_rejects_unknown_grades_but_numeric_tiers_still_report_them() {
+        use serde_json::Value;
+        let numeric: Value = serde_json::from_str(API_STAFFEL_FIXTURE).unwrap();
+        let request: Value = serde_json::from_str(API_SLUDGE_REQUEST).unwrap();
+        for key in ["hartmetallschlammFein", "neueSorte"] {
+            let mut with_extra = request.clone();
+            with_extra["prices"][key] = numeric["prices"]["hartmetallschlamm"].clone();
+            assert!(
+                super::parse_api(&with_extra.to_string()).is_err(),
+                "accepted a sludge request with extra grade {key}"
+            );
+
+            let mut with_extra = numeric.clone();
+            with_extra["prices"][key] = numeric["prices"]["hartmetallschlamm"].clone();
+            let out = super::parse_api(&with_extra.to_string()).unwrap();
+            assert_eq!(out.prices.len(), 5);
+            assert!(!out.skip_price_acceptances);
+            assert_eq!(
+                out.skipped_labels,
+                vec![format!("{key} (unbekannte API-Sorte)")]
+            );
+        }
+    }
+
+    #[test]
+    fn api_rejects_duplicate_normalized_tier_labels() {
+        use serde_json::{json, Value};
+        for fixture in [API_STAFFEL_FIXTURE, API_SLUDGE_REQUEST] {
+            for duplicate in ["1 bis unter 30 kg", "  1\u{00a0}BIS  unter 30 KG\t"] {
+                let mut body: Value = serde_json::from_str(fixture).unwrap();
+                body["labels"][1] = json!(duplicate);
+                assert!(
+                    super::parse_api(&body.to_string()).is_err(),
+                    "accepted duplicate tier label {duplicate:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn api_checks_optional_discounts_against_all_numeric_tiers() {
+        use serde_json::{json, Value};
+        for fixture in [API_STAFFEL_FIXTURE, API_SLUDGE_REQUEST] {
+            let mut body: Value = serde_json::from_str(fixture).unwrap();
+            let mid_tier = &mut body["prices"]["widia"]["tierCents"][1];
+            *mid_tier = json!(mid_tier.as_u64().unwrap() + 1);
+            assert!(
+                super::parse_api(&body.to_string()).is_err(),
+                "unchanged discount disagrees with a middle tier"
+            );
+
+            // Accept a different discount schedule if all numeric rows agree.
+            let prices = body["prices"].as_object_mut().unwrap();
+            for (key, row) in prices {
+                if key != "widia" && !row["tierCents"].is_null() {
+                    let mid_tier = &mut row["tierCents"][1];
+                    *mid_tier = json!(mid_tier.as_u64().unwrap() + 1);
+                }
+            }
+            body["discountCents"][1] = json!(499);
+            assert!(super::parse_api(&body.to_string()).is_ok());
+
+            body.as_object_mut().unwrap().remove("discountCents");
+            assert!(super::parse_api(&body.to_string()).is_ok());
+        }
+    }
+
+    #[test]
+    fn api_rejects_noncanonical_fixed_and_tiered_price_displays() {
+        use serde_json::{json, Value};
+        let fixed = [
+            "-50,00 €/kg",
+            "+50,00 €/kg",
+            "ab 50,00 €/kg",
+            "50,00 €/t €/kg",
+            "50,00 Zusatz 1 €/kg",
+            "50,000 €/kg",
+        ];
+        let tiered = [
+            "-43,00–51,00 €/kg je nach Menge",
+            "43,00–+51,00 €/kg je nach Menge",
+            "ab 43,00–51,00 €/kg je nach Menge",
+            "43,00 €/t–51,00 €/kg je nach Menge",
+            "43,00–51,00 €/t €/kg je nach Menge",
+            "43,00–51,00 Zusatz 1 €/kg je nach Menge",
+            "43,00–51,00 €/kg je nach Menge 2",
+            "43,000–51,00 €/kg je nach Menge",
+            "43,00–51,000 €/kg je nach Menge",
+        ];
+        // The numeric maximum must match its cent tier even for sub-cent differences.
+        let mut body: Value = serde_json::from_str(API_SLUDGE_REQUEST).unwrap();
+        body["prices"]["widia"]["amount"] = json!(62.0000001);
+        assert!(super::parse_api(&body.to_string()).is_err());
+        for (fixture, invalid) in [
+            (API_FIXTURE, fixed.as_slice()),
+            (API_STAFFEL_FIXTURE, tiered.as_slice()),
+        ] {
+            let source: Value = serde_json::from_str(fixture).unwrap();
+            for display in invalid {
+                let mut body = source.clone();
+                body["prices"]["widia"]["text"] = json!(display);
+                assert!(
+                    super::parse_api(&body.to_string()).is_err(),
+                    "accepted invalid display: {display:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn api_rejects_contradictory_schema_amounts_and_fixed_tiers() {
+        use serde_json::{json, Value};
+        for fixture in [API_STAFFEL_FIXTURE, API_SLUDGE_REQUEST] {
+            for schema in [json!(51), json!("51"), json!([])] {
+                let mut body: Value = serde_json::from_str(fixture).unwrap();
+                body["prices"]["widia"]["schemaAmount"] = schema;
+                assert!(
+                    super::parse_api(&body.to_string()).is_err(),
+                    "tiered prices must explicitly leave schemaAmount null"
+                );
+            }
+        }
+        let mut fixed: Value = serde_json::from_str(API_FIXTURE).unwrap();
+        fixed["prices"]["widia"]["tierCents"] = json!([4300, 4600, 4800, 5100]);
+        assert!(super::parse_api(&fixed.to_string()).is_err());
+    }
+
+    #[test]
+    fn api_can_return_to_numeric_sludge_without_sticky_request_state() {
+        let request = super::parse_api(API_SLUDGE_REQUEST).unwrap();
+        assert_eq!(request.prices.len(), 4);
+        assert!(request.skip_price_acceptances);
+        let numeric = super::parse_api(API_STAFFEL_FIXTURE).unwrap();
+        assert_eq!(numeric.prices.len(), 5);
+        assert_eq!(numeric.prices[4].variant, "Schlamm");
+        assert_eq!(numeric.prices[4].price, 40.0);
+        assert!(numeric.acceptances.is_empty());
+        assert!(!numeric.skip_price_acceptances);
+        let repeated = super::parse_api(API_SLUDGE_REQUEST).unwrap();
+        assert_eq!(repeated.prices.len(), 4);
+        assert_eq!(repeated.acceptances.len(), 1);
+        assert!(repeated.skip_price_acceptances);
+    }
 
     #[test]
     fn api_staffel_records_tiered_ranges_and_source_date() {
-        let out = super::parse_api(API_STAFFEL_FIXTURE).expect("live tiered API structure");
+        let out = super::parse_api(API_STAFFEL_FIXTURE).expect("tiered compatibility fixture");
         let rows: Vec<_> = out
             .prices
             .iter()
@@ -473,6 +827,7 @@ mod tests {
             ]
         );
         assert_eq!(out.published_at.as_deref(), Some("2026-11-13"));
+        assert!(!out.skip_price_acceptances);
         assert!(out.acceptances.is_empty());
         assert!(out.skipped_labels.is_empty());
 
@@ -504,8 +859,8 @@ mod tests {
     }
 
     #[test]
-    fn api_restores_four_stable_variants_and_source_date() {
-        let out = super::parse_api(API_FIXTURE).expect("live API structure");
+    fn api_fixed_records_five_stable_variants_and_source_date() {
+        let out = super::parse_api(API_FIXTURE).expect("fixed-price compatibility fixture");
         let rows: Vec<_> = out
             .prices
             .iter()
@@ -545,6 +900,7 @@ mod tests {
             ]
         );
         assert_eq!(out.published_at.as_deref(), Some("2026-10-05"));
+        assert!(!out.skip_price_acceptances);
         assert!(out.acceptances.is_empty());
         assert!(out.skipped_labels.is_empty());
     }
@@ -641,13 +997,18 @@ mod tests {
         assert!(out.website_alive);
         assert!(out.byte_len > 0);
         assert!(out.published_at.is_some());
-        assert_eq!(out.prices.len(), 5);
-        assert!(out.prices.iter().all(|p| p.price > 0.0));
+        assert_eq!(out.prices.len(), 4);
         assert!(out
             .prices
             .iter()
-            .any(|p| p.variant == "Schlamm" && p.price_kind == "range"));
-        assert!(out.acceptances.is_empty());
+            .all(|p| p.price > 0.0 && p.variant != "Schlamm"));
+        assert!(out.skip_price_acceptances);
+        let [a] = &out.acceptances[..] else {
+            panic!("expected only the sludge condition")
+        };
+        assert_eq!(a.material, "hartmetall");
+        assert_eq!(a.label, "Hartmetallschlamm");
+        assert_eq!(a.conditions, super::SLUDGE_REQUEST_CONDITIONS);
         assert!(out.skipped_labels.is_empty());
         assert_eq!(out.trader_info.postcode, "42899");
         assert_eq!(out.trader_info.email, "info@vhm-hartmetall.de");

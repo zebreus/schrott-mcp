@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only persisted MKM rollout gate, not a fresh source or trigger oracle.
+"""Read-only MKM gate; requires the post-check RELEASE_* rollout binding.
 
+--diagnostic-only checks persisted data without proving scheduler provenance.
+Release mode is blocked until the shared verified-observation API is integrated.
 Pair with source audit/deployment journal. The observed price/request
 partition is not hard coded here: it is read from the byte-pinned reviewed
 oracle of 18.12.2026 (`mkm-reviewed-mapping-oracle-20261218.json`), whose
@@ -21,9 +23,10 @@ snapshot) and the current pointer carry the re-observation.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import math
-import sqlite3
+from functools import cache
 from pathlib import Path
 
 SLUG = "rp-ludwigshafen-mkm-metals"
@@ -54,11 +57,19 @@ def load_oracle(path=None):
     return oracle
 
 
+@cache
+def _gate():
+    # Oracle-only consumers can still load a copied verifier without invoking
+    # any release acquisition code or opening a database.
+    spec = importlib.util.spec_from_file_location(
+        "scheduler_gate_context", Path(__file__).resolve().with_name("scheduler_gate_context.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def connect(path):
-    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA query_only=ON")
-    return db
+    return _gate().connect(path)
 
 
 def object_json(raw):
@@ -68,13 +79,16 @@ def object_json(raw):
     return value
 
 
-def verify(public, internal, since, oracle_path=None):
-    if public.execute("SELECT julianday(?)", (since,)).fetchone()[0] is None:
-        raise ValueError("invalid rollout timestamp")
+def _check_data(public, internal, since, steps, oracle_path=None):
+    gate = _gate()
     failures = []
 
     def fresh(at):
-        return public.execute("SELECT julianday(?)>=julianday(?)", (at, since)).fetchone()[0] == 1
+        return gate.within(at, since)
+
+    def same_instant(left, right):
+        # within parses both UTC values to exact nanoseconds, rejecting malformed input.
+        return gate.within(left, right, right)
 
     oracle = load_oracle(oracle_path)
     expected = oracle["expected"]
@@ -87,14 +101,16 @@ def verify(public, internal, since, oracle_path=None):
     tables = {r[0] for r in public.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if not {"source_article_snapshots", "article_acceptance_owners"} <= tables:
         return {"ok": False, "failures": ["typed MKM schema missing; deployment not proven"]}
-    step = internal.execute("SELECT * FROM ingestion_steps WHERE scraper=? AND julianday(started_at)>=julianday(?) ORDER BY id DESC LIMIT 1", (SLUG, since)).fetchone()
-    if step is None or step["status"] != "ok" or step["items_upserted"] != expected_numeric or not fresh(step["finished_at"]) or "CANARY" in (step["message"] or ""):
+    step = steps[SLUG]
+    if (step is None or step["status"] != "ok" or step["items_upserted"] != expected_numeric
+            or not gate.within(step["finished_at"], step["started_at"])
+            or "CANARY" in (step["message"] or "")):
         failures.append(f"successful completed post-rollout {expected_numeric}-price step missing")
     if step is not None:
         fetch = internal.execute("SELECT * FROM raw_fetches WHERE run_id=? AND scraper=? AND url=? ORDER BY id DESC LIMIT 1", (step["run_id"], SLUG, URL)).fetchone()
         if fetch is None or fetch["status_code"] != 200 or fetch["byte_len"] <= 0:
             failures.append("canonical HTTP-200 source fetch missing")
-    ledger = public.execute("SELECT s.* FROM source_article_snapshots s JOIN traders t ON t.id=s.trader_id WHERE t.slug=? AND s.source_url=? AND s.owner=? ORDER BY s.observed_at DESC LIMIT 1", (SLUG, URL, OWNER)).fetchone()
+    ledger = public.execute("SELECT s.* FROM source_article_snapshots s JOIN traders t ON t.id=s.trader_id WHERE t.slug=? AND s.source_url=? AND s.owner=? ORDER BY s.id DESC LIMIT 1", (SLUG, URL, OWNER)).fetchone()
     if ledger is None:
         return {"ok": False, "failures": sorted(set(failures + ["complete article ledger missing"]))}
     try:
@@ -105,11 +121,11 @@ def verify(public, internal, since, oracle_path=None):
         by_id = {a["article"]: a for a in articles}
     except (TypeError, ValueError, KeyError):
         return {"ok": False, "failures": ["invalid article manifest"]}
-    if (not fresh(ledger["observed_at"]) or manifest.get("observed_at") != ledger["observed_at"]
+    if (not fresh(ledger["observed_at"]) or not same_instant(manifest.get("observed_at"), ledger["observed_at"])
             or manifest.get("trader_id") != ledger["trader_id"] or manifest.get("owner") != OWNER
             or manifest.get("source_url") != URL):
         failures.append("manifest scope/freshness mismatch")
-    if step is not None and public.execute("SELECT julianday(?) BETWEEN julianday(?) AND julianday(?)", (ledger["observed_at"], step["started_at"], step["finished_at"])).fetchone()[0] != 1:
+    if step is not None and not gate.within(ledger["observed_at"], step["started_at"], step["finished_at"]):
         failures.append("manifest is not from latest completed step window")
     if len(articles) != 61 or len(by_id) != 61 or set(by_id) != set(expected):
         failures.append("reviewed 61-article partition mismatch")
@@ -207,15 +223,9 @@ def verify(public, internal, since, oracle_path=None):
             # Zeitstempel der Zeile ist die ERSTE Beobachtung des Wertes.
             or not fresh(row["pointer_updated_at"])
             # Die Zeile darf nicht juenger sein als der Ledger ...
-            or public.execute(
-                "SELECT julianday(?)<=julianday(?)",
-                (row["observed_at"], ledger["observed_at"]),
-            ).fetchone()[0] != 1
+            or not gate.within(ledger["observed_at"], row["observed_at"])
             # ... und der Zeiger nicht aelter als die Beobachtung der Zeile.
-            or public.execute(
-                "SELECT julianday(?)>=julianday(?)",
-                (row["pointer_updated_at"], row["observed_at"]),
-            ).fetchone()[0] != 1
+            or not gate.within(row["pointer_updated_at"], row["observed_at"])
         ):
             failures.append("quote provenance/date/freshness mismatch")
     if (numeric, requests) != (expected_numeric, expected_requests):
@@ -237,27 +247,35 @@ def verify(public, internal, since, oracle_path=None):
                 or row["valid_from"] is not None or row["valid_to"] is not None
                 or row["owner"] != OWNER or row["owner_source"] != URL
                 or row["owner_conditions"] != row["conditions"]
-                or row["observed_at"] != ledger["observed_at"] or row["owner_at"] != ledger["observed_at"]):
+                or not same_instant(row["observed_at"], ledger["observed_at"])
+                or not same_instant(row["owner_at"], ledger["observed_at"])):
             failures.append("acceptance contract/ownership differs from latest manifest")
     return {"ok": not failures, "articles": len(articles), "numeric": numeric, "requests": requests,
             "current_count": len(prices), "failures": sorted(set(failures))}
 
 
+def verify(public, internal, since, oracle_path=None):
+    """Unbound API calls are data diagnostics only, never release evidence."""
+    return _gate().diagnose(public, internal, since, (SLUG,), _check_data,
+                            oracle_path=oracle_path)[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--since", required=True)
+    parser.add_argument("--since", required=True, help="exact candidate_started_utc in release mode")
     parser.add_argument("--data-dir", type=Path, default=Path("/var/lib/schrott-mcp"))
+    parser.add_argument("--diagnostic-only", action="store_true",
+                        help="only check recorded data; no scheduler claim or release OK")
     parser.add_argument("--oracle", type=Path, default=ORACLE,
                         help="byte-pinned reviewed oracle (default: 18.12.2026)")
     args = parser.parse_args()
-    try:
-        load_oracle(args.oracle)
-        with connect(args.data_dir / "public.db") as public, connect(args.data_dir / "internal.db") as internal:
-            result = verify(public, internal, args.since, oracle_path=args.oracle)
-    except (OSError, ValueError) as exc:
-        result = {"ok": False, "failures": [str(exc)]}
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["ok"] else 1
+    if not args.diagnostic_only:
+        failure = {"ok": False, "scheduler_verified": False, "mode": "release",
+                   "failures": ["scheduler provenance unverified: protected rollout binding and verified "
+                                "read-only observation required; shared observation API not integrated"]}
+        print(json.dumps(failure, indent=2))
+        return 2
+    return _gate().run_cli(args, (SLUG,), _check_data, oracle_path=args.oracle)
 
 
 if __name__ == "__main__":

@@ -27,11 +27,13 @@ pub mod materials;
 pub mod prices;
 mod pur_bonn;
 pub mod traders;
+mod vhm_hartmetall;
 
 pub use materials::{MaterialRow, NewMaterial};
 pub use prices::{NewPrice, PriceRow};
 pub use pur_bonn::PurBonnSnapshotResult;
 pub use traders::{NewTrader, SeedKept, TraderRow};
+pub use vhm_hartmetall::{VhmContact, VhmQuote, VhmSludge, VhmSnapshot};
 
 use std::sync::Mutex;
 
@@ -280,6 +282,7 @@ impl PublicDb {
         conn.execute_batch(prices::SCHEMA)?;
         conn.execute_batch(hofmann_tin::SCHEMA)?;
         conn.execute_batch(pur_bonn::SCHEMA)?;
+        conn.execute_batch(vhm_hartmetall::SCHEMA)?;
         conn.execute_batch(LEGACY_DROP)?;
         traders::migrate(&conn)?;
         prices::migrate(&conn)?;

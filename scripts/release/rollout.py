@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Frozen-window cutover of the already-built, pinned candidate f7ebbb9e.
+"""Frozen-window cutover mechanics; the pinned f7ebbb9e candidate is blocked.
 
-Requires RELEASE_SHORT, RELEASE_COMMIT, RELEASE_TREE, RELEASE_TARGET_SLUGS
-(the effective 72-slug JSON array), and RELEASE_APPROVAL (a root-owned 0600
-JSON file). Approval schema v1: approved=true, candidate_commit,
-candidate_tree, probe_manifest_sha256, binary_sha256={server,query_worker},
-rollout_script_sha256, workspace_tests_log_sha256, target_slugs_sha256.
-All digests describe the exact reviewed files, not a rebuild of today's tree.
+A future separately reviewed candidate needs fresh pins and evidence, not
+an approval reusing f7's workspace-test and 72-slug expectations. The
+approval contract binds the commit/tree, probe, exact server/worker bytes,
+workspace test log, scope, rollout script and scheduler provenance helper
+(``scheduler_provenance_sha256``). These pins are not traffic authorization.
 
-Maintenance must be prepared externally. This script NEVER removes its flag,
-restores a production database, or issues SQL writes against production.
-Success means technically verified but STILL FROZEN for coordinated review.
+The script never removes the maintenance flag, restores a production database,
+or issues SQL writes against production. A technical result under maintenance
+is not approval to resume public traffic.
 """
 
 import fcntl
 import hashlib
 import hmac
+import types
 import io
 import json
 import os
@@ -26,6 +26,7 @@ import sqlite3
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -40,12 +41,38 @@ ROOT_UID = 0
 COMMIT = "f7ebbb9e851e77e013e1dde32374da728826bb9c"
 TREE = "9377db583fb9c5a9f8a93652fcec5df061eca4c9"
 SHORT = "f7ebbb9e"
+# This historical binary predates the required scheduler provenance.  A fresh
+# approval or matching digest cannot make it a compatible candidate.
+INCOMPATIBLE_HISTORICAL_COMMIT = "f7ebbb9e851e77e013e1dde32374da728826bb9c"
 PUBLIC_ORIGIN = "https://schrottindex.de"
 LOCAL_ORIGIN = "http://127.0.0.1:4001"
 SERVICE = "schrott-mcp.service"
 BINARIES = {"server": "schrott-mcp-server", "query_worker": "schrott-mcp-query-worker"}
 DATABASES = ("public.db", "internal.db")
 KEY = "username-hmac.key"
+SCHEDULER_HELPER = "scheduler_provenance.py"
+
+
+def _load_scheduler_provenance(path, expected_sha256):
+    """Execute only the exact helper source bytes authorized by the approval.
+
+    Never consult sys.modules, a .pyc, or reopen a pathname after hashing it.
+    This authenticates the helper, not the already-running wrapper itself.
+    """
+    if not isinstance(expected_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise RolloutError("approved scheduler provenance digest is missing or invalid")
+    source = protected_read(path, "scheduler provenance helper")
+    if not hmac.compare_digest(hashlib.sha256(source).hexdigest(), expected_sha256):
+        raise RolloutError("approved scheduler provenance digest mismatch")
+    module = types.ModuleType("approved_scheduler_provenance")
+    module.__file__ = str(path)
+    exec(compile(source, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
+# Deliberately do not execute the sibling file at import time. gate_check loads
+# it only after reading an independently supplied protected approval.
+provenance = None
 
 
 class RolloutError(Exception):
@@ -96,6 +123,12 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def now_ns():
+    """Return (epoch nanoseconds, exact nine-digit UTC string) for one instant."""
+    value = time.time_ns()
+    return value, provenance.format_utc_instant_ns(value)
+
+
 def sha256(path):
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -135,9 +168,21 @@ def test_summary(log):
 
 
 def gate_check(cfg):
+    require(COMMIT != INCOMPATIBLE_HISTORICAL_COMMIT,
+            "historical f7 candidate is incompatible and unconditionally blocked")
     approval = json.loads(protected_read(cfg.approval, "approval", 0o600))
     require(approval.get("schema_version") == 1 and approval.get("approved") is True,
             "explicit schema-v1 approval is required")
+    require(approval.get("candidate_commit") == COMMIT,
+            "approval binding mismatch: candidate_commit")
+    require(approval.get("candidate_tree") == TREE,
+            "approval binding mismatch: candidate_tree")
+    require(approval.get("rollout_script_sha256") == sha256(cfg.script),
+            "approval binding mismatch: rollout_script_sha256")
+    helper_path = cfg.script.parent / SCHEDULER_HELPER
+    global provenance
+    provenance = _load_scheduler_provenance(
+        helper_path, approval.get("scheduler_provenance_sha256"))
     manifest = json.loads(cfg.probe_manifest.read_text())
     binary_hashes = {label: sha256(cfg.binary(label)) for label in BINARIES}
     binding = {
@@ -146,6 +191,7 @@ def gate_check(cfg):
         "probe_manifest_sha256": sha256(cfg.probe_manifest),
         "binary_sha256": binary_hashes,
         "rollout_script_sha256": sha256(cfg.script),
+        "scheduler_provenance_sha256": sha256(helper_path),
         "workspace_tests_log_sha256": sha256(cfg.tests_log),
         "target_slugs_sha256": sha256(cfg.targets_file),
     }
@@ -268,6 +314,125 @@ def stop_service():
                 "service still has a private writer process")
 
 
+def read_process_identity(pid, data_dir):
+    """Identity of the actual running MainPID: exe inode/digest, cwd, start tick.
+
+    The digest is computed from the opened ``/proc/<pid>/exe`` file itself
+    (the executed inode), not merely from the installed path, so a replaced
+    on-disk binary cannot masquerade as the running process.
+    """
+    proc = Path("/proc") / str(pid)
+    try:
+        exe_path = os.readlink(proc / "exe")
+        require(not exe_path.endswith(" (deleted)"), "running executable was replaced")
+        fd = os.open(proc / "exe", os.O_RDONLY)
+        try:
+            info = os.fstat(fd)
+            require(stat.S_ISREG(info.st_mode), "running executable is not a regular file")
+            digest = hashlib.sha256()
+            with os.fdopen(fd, "rb") as fh:
+                fd = None
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    digest.update(chunk)
+        finally:
+            if fd is not None:
+                os.close(fd)
+        cwd = os.readlink(proc / "cwd")
+        require(not cwd.endswith(" (deleted)"), "running process cwd was deleted")
+        # The data directory is the app's configured DATA_DIR / --data-dir,
+        # resolved against cwd -- the cwd itself is not the data dir.
+        argv = [part.decode() for part in (proc / "cmdline").read_bytes().split(b"\0") if part]
+        configured = None
+        for index, arg in enumerate(argv):
+            if arg == "--data-dir" and index + 1 < len(argv):
+                configured = argv[index + 1]
+        if configured is None:
+            environ = (proc / "environ").read_bytes().split(b"\0")
+            for entry in environ:
+                if entry.startswith(b"DATA_DIR="):
+                    configured = entry.split(b"=", 1)[1].decode()
+                    break
+        if configured is None:
+            configured = "./data"
+        data_path = Path(configured)
+        if not data_path.is_absolute():
+            data_path = Path(cwd) / data_path
+        stat_text = (proc / "stat").read_text()
+        fields = stat_text[stat_text.rindex(")") + 2:].split()
+        starttime = int(fields[19])  # Field 22 overall, first after comm is field 3.
+    except RolloutError:
+        raise
+    except (OSError, ValueError, IndexError):
+        raise RolloutError("running process identity could not be read") from None
+    return {"exe_path": str(Path(exe_path).resolve()), "exe_sha256": digest.hexdigest(),
+            "exe_dev": info.st_dev, "exe_ino": info.st_ino,
+            "cwd": str(Path(cwd).resolve()), "data_dir": str(data_path.resolve()),
+            "proc_starttime_ticks": starttime}
+
+
+def systemctl_value(prop):
+    return systemctl("show", "-p", prop, "--value")
+
+
+def service_n_restarts():
+    try:
+        value = int(systemctl_value("NRestarts"))
+    except (ValueError, TypeError):
+        raise RolloutError("service restart counter is invalid") from None
+    require(value >= 0, "service restart counter is invalid")
+    return value
+
+
+def capture_service_identity(cfg, expected_server_sha256):
+    """Capture the running activation independently of any database row.
+
+    The expected invocation id comes from systemd's unit state, never from
+    the DB.  MainPID's actual executable digest, configured data directory
+    and process start identity must all match the approved candidate
+    before any scheduler row is trusted.
+    """
+    require(service_state() == "active", "service identity capture requires an active service")
+    try:
+        invocation = provenance.require_canonical_invocation(
+            systemctl_value("InvocationID"), "systemd InvocationID")
+        pid = int(systemctl_value("MainPID"))
+        n_restarts = int(systemctl_value("NRestarts"))
+        exec_monotonic = int(systemctl_value("ExecMainStartTimestampMonotonic"))
+    except (ValueError, TypeError):
+        raise RolloutError("service identity properties are invalid") from None
+    except provenance.ProvenanceError:
+        raise RolloutError("systemd InvocationID is not canonical") from None
+    require(pid > 0, "service has no MainPID")
+    require(n_restarts >= 0 and exec_monotonic > 0, "service start counters are invalid")
+    process = read_process_identity(pid, cfg.prod)
+    require(process["exe_sha256"] == expected_server_sha256,
+            "running executable digest does not match the approved server binary")
+    require(process["data_dir"] == str(cfg.prod.resolve()),
+            "running process data directory mismatch")
+    expected_exe = str((cfg.bin_dir / BINARIES["server"]).resolve())
+    require(process["exe_path"] == expected_exe, "running executable path mismatch")
+    require(systemctl_value("InvocationID") == invocation
+            and int(systemctl_value("MainPID")) == pid,
+            "service identity changed while being captured")
+    _, checked_utc = now_ns()
+    return {"invocation_id": invocation, "main_pid": pid, "n_restarts": n_restarts,
+            "exec_main_start_timestamp_monotonic": exec_monotonic,
+            "exe_path": process["exe_path"], "exe_sha256": process["exe_sha256"],
+            "exe_dev": process["exe_dev"], "exe_ino": process["exe_ino"],
+            "cwd": process["cwd"], "data_dir": process["data_dir"],
+            "proc_starttime_ticks": process["proc_starttime_ticks"],
+            "checked_utc": checked_utc}
+
+
+def require_same_service_identity(expected, current,
+                                  message="unexpected service restart or identity change "
+                                          "while waiting for scheduler run"):
+    fields = ("invocation_id", "main_pid", "n_restarts",
+              "exec_main_start_timestamp_monotonic", "exe_path", "exe_sha256",
+              "exe_dev", "exe_ino", "cwd", "data_dir", "proc_starttime_ticks")
+    require(all(current.get(field) == expected.get(field) for field in fields), message)
+
+
 def secure_dir(path):
     path.mkdir(mode=0o700, exist_ok=True)
     info = path.lstat()
@@ -365,7 +530,8 @@ def snapshot_pair(cfg, directory, post_upgrade=False, previous_key=None):
     key = protected_read(key_path, "username key", 0o600) if present else None
     require(key is None or len(key) == 32, "username key must contain exactly 32 bytes")
     require(not post_upgrade or key is not None, "post-upgrade username key is missing")
-    result = {"captured_utc": now(), "service_state": "inactive", "database_backups": {},
+    result = {"captured_utc": provenance.format_utc_instant_ns(time.time_ns()),
+              "service_state": "inactive", "database_backups": {},
               "username_key": {"present": present}}
     if key is not None:
         result["username_key"].update(protected_copy(key_path, directory / KEY, 0o600))
@@ -489,22 +655,122 @@ def latest_run_id(cfg):
         conn.close()
 
 
-def wait_natural_run(cfg, baseline, started):
-    for _ in range(120):
-        conn = readonly_db(cfg.prod / "internal.db")
+def baseline_from_preupgrade_snapshot(directory, snapshot):
+    """Read MAX(id) from a private copy of the exact bound stopped backup bytes.
+
+    Hashing a path and later reopening it as SQLite is not a binding. Copy from
+    a single no-follow descriptor while hashing, then open the verified copy
+    immutable in a private temporary directory. Reject every source sidecar.
+    """
+    path = directory / "internal.db"
+    meta = snapshot["database_backups"]["internal.db"]
+
+    def no_sidecars():
+        for suffix in ("-wal", "-shm", "-journal"):
+            sidecar = path.with_name(path.name + suffix)
+            require(not sidecar.exists() and not sidecar.is_symlink(),
+                    "pre-upgrade snapshot has an unbound SQLite sidecar")
+
+    no_sidecars()
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as source, tempfile.TemporaryDirectory(
+            prefix=".baseline-read-", dir=directory) as temp_dir:
+        info = os.fstat(source.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == ROOT_UID
+                and info.st_nlink == 1 and stat.S_IMODE(info.st_mode) == 0o600,
+                "pre-upgrade snapshot must be a protected regular file")
+        copy_path = Path(temp_dir) / "internal.db"
+        dest_fd = os.open(copy_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        digest, size = hashlib.sha256(), 0
+        with os.fdopen(dest_fd, "wb") as target:
+            for chunk in iter(lambda: source.read(1 << 20), b""):
+                digest.update(chunk)
+                size += len(chunk)
+                target.write(chunk)
+        require(size == meta["size_bytes"] and digest.hexdigest() == meta["sha256"],
+                "pre-upgrade snapshot does not match its recorded digest")
+        no_sidecars()
+        conn = sqlite3.connect(copy_path.as_uri() + "?mode=ro&immutable=1", uri=True)
         try:
-            row = conn.execute(
-                "SELECT id, started_at, finished_at, status FROM ingestion_runs "
-                "WHERE id > ? AND julianday(started_at) >= julianday(?) "
-                "AND julianday(finished_at) >= julianday(started_at) "
-                "AND status IN ('ok', 'partial', 'warning') ORDER BY id DESC LIMIT 1",
-                (baseline, started)).fetchone()
+            conn.execute("PRAGMA query_only=ON")
+            baseline = conn.execute("SELECT COALESCE(MAX(id), 0) FROM ingestion_runs").fetchone()[0]
         finally:
             conn.close()
-        if row:
-            return dict(zip(("id", "started_at", "finished_at", "status"), row))
-        time.sleep(5)
-    raise RolloutError("no valid completed natural scheduler run within 120 attempts")
+    require(type(baseline) is int and baseline >= 0,
+            "pre-upgrade snapshot baseline run id is invalid")
+    return baseline
+
+
+# The server waits 15 minutes between scheduler runs. Allow five more
+# minutes for startup and completion, including a final poll at 20 minutes.
+SCHEDULER_POLL_SECONDS = 5
+SCHEDULER_POLL_ATTEMPTS = 1 + (20 * 60) // SCHEDULER_POLL_SECONDS
+
+
+def wait_scheduler_run(cfg, baseline, started, expected_invocation, identity_check,
+                       attempts=SCHEDULER_POLL_ATTEMPTS):
+    """Poll read-only for the first activation's completed scheduler run.
+
+    Each poll re-verifies the independently captured systemd/process
+    identity first; an unexpected restart, a schema without provenance
+    columns, a scheduler row for a different invocation, or malformed /
+    out-of-window scheduler times block immediately.  Forced, manual and
+    unknown rows are never witnesses and never replace a valid scheduler
+    row.  Returns ``(selected_run, checked_utc)`` where ``checked_utc`` is
+    the exact observation instant after the accepting read.
+    """
+    try:
+        candidate_started_ns = provenance.parse_utc_instant_ns(started, "candidate_started_utc")
+        expected = provenance.require_canonical_invocation(expected_invocation)
+    except provenance.ProvenanceError as error:
+        raise RolloutError(str(error)) from None
+    for attempt in range(1, attempts + 1):
+        identity_check()
+        conn = readonly_db(cfg.prod / "internal.db")
+        try:
+            rows = provenance.fetch_runs_after(conn, baseline)
+            checked_ns = time.time_ns()
+            try:
+                selected = provenance.evaluate_scheduler_rows(
+                    rows, baseline_id=baseline,
+                    candidate_started_ns=candidate_started_ns,
+                    expected_invocation=expected, checked_ns=checked_ns)
+            except provenance.ProvenanceError as error:
+                raise RolloutError(str(error)) from None
+        except provenance.ProvenanceError as error:
+            raise RolloutError(str(error)) from None
+        finally:
+            conn.close()
+        if selected is not None:
+            identity_check()
+            return selected, provenance.format_utc_instant_ns(checked_ns)
+        if attempt < attempts:
+            time.sleep(SCHEDULER_POLL_SECONDS)
+    raise RolloutError(f"no valid completed scheduler run within {attempts} attempts")
+
+
+def verify_selected_run_in_snapshot(snapshot_path, selected, baseline, started,
+                                    proof_checked_utc, captured_utc):
+    """Reread the exact selected row from the bound stopped snapshot DB."""
+    try:
+        candidate_started_ns = provenance.parse_utc_instant_ns(started, "candidate_started_utc")
+        proof_checked_ns = provenance.parse_utc_instant_ns(proof_checked_utc, "checked_utc")
+        captured_ns = provenance.parse_utc_instant_ns(captured_utc, "snapshot captured_utc")
+        require(captured_ns >= proof_checked_ns,
+                "post-upgrade snapshot predates the scheduler observation")
+        conn = readonly_db(snapshot_path)
+        try:
+            actual = provenance.fetch_run_by_id(conn, selected["id"])
+        finally:
+            conn.close()
+        provenance.require_matching_run(actual, selected)
+        provenance.validate_run_row(
+            actual, baseline_id=baseline, candidate_started_ns=candidate_started_ns,
+            checked_ns=captured_ns,
+            allowed_invocations=(selected["scheduler_invocation"],))
+    except provenance.ProvenanceError as error:
+        raise RolloutError(str(error)) from None
+    return True
 
 
 def verify_targets(cfg, targets):
@@ -527,7 +793,8 @@ def verify_targets(cfg, targets):
 
 def cutover(cfg):
     phase, disrupted, out_dir = "approval gate", False, None
-    manifest = {"captured_utc": now(), "release_source_commit": COMMIT,
+    manifest = {"captured_utc": now(), "manifest_schema_version": 2,
+                "release_source_commit": COMMIT,
                 "release_source_tree": TREE, "direct_production_sql_write": False,
                 "automatic_restore": False, "maintenance_removed": False}
     try:
@@ -570,39 +837,104 @@ def cutover(cfg):
         verify_freeze(cfg)
         phase = "install exact approved binaries"
         install_binaries(cfg, gate["approval_binding"]["binary_sha256"])
-        baseline = latest_run_id(cfg)
-        started = now()
+        phase = "bind scheduler baseline to stopped pre-upgrade snapshot"
+        baseline = baseline_from_preupgrade_snapshot(out_dir / "pre-upgrade", manifest["pre_upgrade"])
+        require(service_state() == "inactive" and latest_run_id(cfg) == baseline,
+                "stopped live baseline differs from pre-upgrade snapshot")
         phase = "restrict private DB file permissions"
         manifest["private_file_mode_hardening"] = restrict_private_modes(cfg)
         phase = "start candidate migrations and health"
+        first_start_n_restarts_before = service_n_restarts()
+        _, started = now_ns()  # Immediately before the first start request.
         systemctl("start")
         manifest["candidate_started_utc"] = started
         manifest["health"] = wait_health()
+        phase = "capture first candidate service identity"
+        server_sha = gate["approval_binding"]["binary_sha256"]["server"]
+        first_identity = capture_service_identity(cfg, server_sha)
+        require(first_identity["n_restarts"] == first_start_n_restarts_before,
+                "unexpected service restart during first candidate start")
+        manifest["first_candidate_activation"] = first_identity
+
+        def identity_unchanged():
+            require_same_service_identity(
+                first_identity, capture_service_identity(cfg, server_sha))
+
         phase = "plugin and legal HTTP smoke"
         manifest["http_smoke"] = http_smoke()
-        phase = "natural scheduler run"
-        manifest["natural_run"] = wait_natural_run(cfg, baseline, started)
+        phase = "scheduler run with first-activation provenance"
+        selected_run, scheduler_checked_utc = wait_scheduler_run(
+            cfg, baseline, started, first_identity["invocation_id"], identity_unchanged)
+        manifest["scheduler_run"] = selected_run
+        manifest["scheduler_provenance"] = {
+            "schema_version": 2,
+            "candidate_started_utc": started,
+            "baseline_run_id": baseline,
+            "pre_upgrade_internal_db_sha256": manifest["pre_upgrade"]["database_backups"]["internal.db"]["sha256"],
+            "checked_utc": scheduler_checked_utc,
+            "selected_run": selected_run,
+            "first_activation": first_identity,
+            "first_start_n_restarts_before": first_start_n_restarts_before,
+        }
         phase = "read-only effective target verification"
         manifest["verification"] = verify_targets(cfg, gate["targets"])
         write_json(out_dir / "post-rollout-verification.json", manifest["verification"])
         phase = "stop for post-upgrade DB/key pairing snapshot"
         verify_freeze(cfg)
+        first_before_stop = capture_service_identity(cfg, server_sha)
+        require_same_service_identity(first_identity, first_before_stop,
+                                      "first candidate identity changed before intentional stop")
+        manifest["scheduler_provenance"]["first_before_stop_checked_utc"] = first_before_stop["checked_utc"]
         stop_service()
         phase = "post-upgrade DB/key pairing snapshot"
         old_key = manifest["pre_upgrade"]["username_key"].get("sha256")
         manifest["post_upgrade"] = snapshot_pair(cfg, out_dir / "post-upgrade", True, old_key)
+        phase = "verify selected scheduler run in post-upgrade snapshot"
+        internal_meta = manifest["post_upgrade"]["database_backups"]["internal.db"]
+        verify_selected_run_in_snapshot(
+            out_dir / "post-upgrade" / "internal.db", selected_run, baseline, started,
+            scheduler_checked_utc, manifest["post_upgrade"]["captured_utc"])
+        require(sha256(out_dir / "post-upgrade" / "internal.db")
+                == internal_meta["sha256"],
+                "post-upgrade internal DB changed after snapshot hash was recorded")
+        manifest["scheduler_provenance"]["post_upgrade_snapshot"] = {
+            "internal_db_path": "post-upgrade/internal.db",
+            "internal_db_sha256": internal_meta["sha256"],
+            "internal_db_size_bytes": internal_meta["size_bytes"],
+            "snapshot_json_path": "post-upgrade/snapshot.json",
+            "snapshot_json_sha256": sha256(out_dir / "post-upgrade" / "snapshot.json"),
+            "captured_utc": manifest["post_upgrade"]["captured_utc"],
+            "selected_run_verified_from_snapshot": True,
+        }
         manifest["status"] = "post_upgrade_pair_verified"
         write_json(out_dir / "manifest.json", manifest)
         phase = "final frozen start and health"
         verify_freeze(cfg)
         manifest["final_private_file_modes"] = restrict_private_modes(cfg)
+        final_start_n_restarts_before = service_n_restarts()
+        _, final_started = now_ns()  # A separate boundary for the final activation.
         systemctl("start")
+        manifest["scheduler_provenance"]["final_started_utc"] = final_started
         manifest["final_health"] = wait_health()
+        phase = "capture final candidate service identity"
+        final_identity = capture_service_identity(cfg, server_sha)
+        require(final_identity["n_restarts"] == final_start_n_restarts_before,
+                "unexpected service restart during final candidate start")
+        require(final_identity["invocation_id"] != first_identity["invocation_id"],
+                "final start did not produce a new service invocation")
+        manifest["final_candidate_activation"] = final_identity
+        manifest["scheduler_provenance"]["final_activation"] = final_identity
+        manifest["scheduler_provenance"]["final_start_n_restarts_before"] = \
+            final_start_n_restarts_before
         final_key = protected_read(cfg.prod / KEY, "final username key", 0o600)
         require(hashlib.sha256(final_key).hexdigest()
                 == manifest["post_upgrade"]["pairing"]["username_key_sha256"],
                 "username key changed after the paired post-upgrade snapshot")
         manifest["final_freeze_checks"] = verify_freeze(cfg)
+        phase = "recheck final candidate service identity"
+        require_same_service_identity(
+            final_identity, capture_service_identity(cfg, server_sha),
+            "unexpected service restart or identity change at final candidate start")
         manifest["status"] = "verified_maintenance_retained"
         write_json(out_dir / "manifest.json", manifest)
         print(json.dumps({"status": manifest["status"], "backup_dir": str(out_dir),
@@ -635,6 +967,8 @@ def cutover(cfg):
 def main(cfg=None):
     try:
         require(os.geteuid() == ROOT_UID, "rollout requires root")
+        require(COMMIT != INCOMPATIBLE_HISTORICAL_COMMIT,
+                "historical f7 candidate is incompatible and unconditionally blocked")
         cfg = cfg or config_from_env()
         with release_lock(cfg.lock):
             return cutover(cfg)

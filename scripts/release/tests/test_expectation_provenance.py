@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
@@ -27,7 +28,7 @@ class ExpectationProvenanceTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.directory = Path(temp.name)
         self.db = self.directory / "rehearsal.db"
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("CREATE TABLE traders (slug TEXT PRIMARY KEY," +
                          ",".join(field + " TEXT" for field in FIELDS) +
                          ",notes TEXT,extra_json TEXT,lat REAL,lon REAL,"

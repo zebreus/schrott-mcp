@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use rusqlite::{params, Connection, OptionalExtension as _, TransactionBehavior};
 use serde_json::{json, Value};
 
-use super::{NewPrice, PublicDb};
+use super::{prices::check_new_price_id, NewPrice, PublicDb};
 use crate::error::StoreError;
 
 const BONN: &str = "nw-bonn-pur-umwelt-p-u-richter";
@@ -248,6 +248,34 @@ fn rows(conn: &Connection, sql: &str, trader: i64) -> Result<Vec<Value>, StoreEr
         })?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(found)
+}
+
+fn cutover(conn: &Connection) -> Result<Option<Value>, StoreError> {
+    Ok(rows(conn, "SELECT * FROM pur_bonn_cutovers WHERE id=?1", 1)?.pop())
+}
+
+fn check_bonn_reverse_links(conn: &Connection, bonn: i64) -> Result<(), StoreError> {
+    // population() proves the complete Bonn keys and price rows. Check the
+    // other direction globally, including the two retained legacy grades.
+    let shared: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM current_prices c JOIN current_prices other
+         ON other.price_id=c.price_id AND other.rowid<>c.rowid WHERE c.trader_id=?1)",
+        [bonn],
+        |r| r.get(0),
+    )?;
+    if shared {
+        return Err(rejected("PUR Current price has another reverse reference"));
+    }
+    Ok(())
+}
+
+fn changed_one(changed: usize) -> Result<(), StoreError> {
+    if changed != 1 {
+        return Err(rejected(
+            "PUR snapshot write did not affect exactly one row",
+        ));
+    }
+    Ok(())
 }
 
 fn branch(conn: &Connection, trader: Option<i64>) -> Result<Value, StoreError> {
@@ -505,7 +533,7 @@ fn validate_batch(
 fn insert_price(conn: &Connection, p: &NewPrice<'_>) -> Result<i64, StoreError> {
     // Deliberately never call generic dedupe: even unchanged first-run values
     // must create new observations, leaving every original field/ID untouched.
-    conn.execute(
+    let changed = conn.execute(
         "INSERT INTO prices(trader_id,material_id,variant,price,currency,unit,price_kind,
          price_min,price_max,confidence,source_type,published,source_url,observed_at,
          published_at,valid_from,valid_to,notes,extra_json,ingested_at)
@@ -533,14 +561,34 @@ fn insert_price(conn: &Connection, p: &NewPrice<'_>) -> Result<i64, StoreError> 
             p.ingested_at
         ],
     )?;
+    if changed != 1 {
+        return Err(rejected("PUR price INSERT did not affect exactly one row"));
+    }
     let id = conn.last_insert_rowid();
-    conn.execute(
+    check_new_price_id(conn, id)?;
+    changed_one(conn.execute(
         "INSERT INTO current_prices(trader_id,material_id,variant,price_id,updated_at)
          VALUES(?1,?2,?3,?4,?5) ON CONFLICT(trader_id,material_id,variant) DO UPDATE SET
          price_id=excluded.price_id,updated_at=excluded.updated_at",
         params![p.trader_id, p.material_id, p.variant, id, p.ingested_at],
-    )?;
+    )?)?;
     Ok(id)
+}
+
+// population() covers only Bonn/Hannover. Even an exact saved postimage does
+// not prove that no outside trader's Current also uses this observation.
+fn check_refresh_current(conn: &Connection, p: &NewPrice<'_>, id: i64) -> Result<(), StoreError> {
+    let exclusive: bool = conn.query_row(
+        "SELECT COUNT(*)=1 AND COUNT(*) FILTER (
+             WHERE trader_id=?2 AND material_id=?3 AND variant=?4)=1
+         FROM current_prices WHERE price_id=?1",
+        params![id, p.trader_id, p.material_id, p.variant],
+        |r| r.get(0),
+    )?;
+    if !exclusive {
+        return Err(rejected("PUR refresh requires a single matching Current"));
+    }
+    Ok(())
 }
 
 fn retire(conn: &Connection, row: &Value) -> Result<(), StoreError> {
@@ -567,11 +615,10 @@ fn annotate_correction(
     kind: &str,
     reason: &str,
 ) -> Result<(), StoreError> {
-    conn.execute(
+    changed_one(conn.execute(
         "INSERT INTO pur_bonn_price_corrections(price_id,cutover_id,correction_kind,reason,preimage_json)
          VALUES(?1,1,?2,?3,?4)",
-        params![row["price_id"].as_i64(),kind,reason,row.to_string()])?;
-    Ok(())
+        params![row["price_id"].as_i64(),kind,reason,row.to_string()])?)
 }
 
 impl PublicDb {
@@ -607,14 +654,7 @@ impl PublicDb {
         if foreign {
             return Err(rejected("foreign owner of known PUR source"));
         }
-        let saved: Option<(i64, Option<i64>, String, String, String)> = tx
-            .query_row(
-                "SELECT bonn_trader_id,hannover_trader_id,latest_observed_at,latest_batch_json,
-             current_state_json FROM pur_bonn_cutovers WHERE id=1",
-                [],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
-            )
-            .optional()?;
+        let saved = cutover(&tx)?;
         let mut result = PurBonnSnapshotResult {
             recorded_prices: 25,
             retired_hannover_prices: 0,
@@ -623,17 +663,24 @@ impl PublicDb {
         };
         let first = saved.is_none();
         let manifest_id;
-        if let Some((b, h, latest, fingerprint, state)) = &saved {
-            if *b != bonn || *h != hannover || *state != before_s {
+        if let Some(control) = &saved {
+            let latest = control["latest_observed_at"]
+                .as_str()
+                .ok_or_else(|| rejected("invalid PUR cutover time"))?;
+            if control["bonn_trader_id"] != bonn
+                || control["hannover_trader_id"] != json!(hannover)
+                || control["current_state_json"] != before_s
+            {
                 return Err(rejected("PUR population changed outside snapshot contract"));
             }
-            if batch.at < *latest {
+            if batch.at.as_str() < latest {
                 return Err(rejected("PUR snapshot replay predates latest"));
             }
-            if batch.at == *latest {
-                if batch.fingerprint != *fingerprint {
+            if batch.at == latest {
+                if control["latest_batch_json"] != batch.fingerprint {
                     return Err(rejected("conflicting PUR same-time replay"));
                 }
+                check_bonn_reverse_links(&tx, bonn)?;
                 return Ok(result);
             }
             manifest_id = "";
@@ -698,12 +745,17 @@ impl PublicDb {
                 }
             }
         }
+        let mut next_control = saved.unwrap_or_else(|| json!({
+            "id":1,"bonn_trader_id":bonn,"hannover_trader_id":hannover,"manifest_id":manifest_id,
+            "decided_at":batch.at,"disposition":DISPOSITION,"preimage_json":before_s
+        }));
+        let changes_before = tx.total_changes();
         if first {
-            tx.execute(
+            changed_one(tx.execute(
                 "INSERT INTO pur_bonn_cutovers(id,bonn_trader_id,hannover_trader_id,manifest_id,
                  decided_at,disposition,preimage_json,latest_observed_at,latest_batch_json,current_state_json)
                  VALUES(1,?1,?2,?3,?4,?5,?6,?4,?7,?6)",
-                params![bonn,hannover,manifest_id,batch.at,DISPOSITION,before_s,batch.fingerprint])?;
+                params![bonn,hannover,manifest_id,batch.at,DISPOSITION,before_s,batch.fingerprint])?)?;
             for p in before["hannover"]["current"]
                 .as_array()
                 .into_iter()
@@ -759,24 +811,50 @@ impl PublicDb {
             .iter()
             .map(|a| (a["material_id"].as_i64().unwrap(), a.clone()))
             .collect();
-        let mut appended = 0;
+        // Preflight every refresh before any price is overwritten. The first
+        // cutover NEVER dedupes into the captured Bonn history.
+        let mut writes = Vec::with_capacity(prices.len());
         for p in prices {
-            // Only observations created by this contract can be refreshed.
-            // The first cutover NEVER dedupes into the captured Bonn history.
             let unchanged = previous_prices.iter().find(|old| {
                 !first
                     && old["material_id"] == p.material_id
                     && old["variant"] == p.variant
                     && old["price"] == json!(p.price)
             });
-            let (id, pointer_time) = if let Some(old) = unchanged {
-                let id = old["id"].as_i64().unwrap();
-                tx.execute(
+            let refresh = unchanged.map(|old| {
+                (
+                    old["id"].as_i64().unwrap(),
+                    old["pointer_updated_at"].as_str().unwrap(),
+                )
+            });
+            if let Some((id, _)) = refresh {
+                check_refresh_current(&tx, p, id)?;
+            }
+            writes.push((p, refresh));
+        }
+        let mut appended = 0;
+        for (p, refresh) in writes {
+            let (id, pointer_time) = if let Some((id, pointer_time)) = refresh {
+                // Earlier writes in this IMMEDIATE transaction may fire triggers.
+                check_refresh_current(&tx, p, id)?;
+                let changed = tx.execute(
                     "UPDATE prices SET observed_at=?1,ingested_at=?2,notes=?3,published_at=?4
-                     WHERE id=?5",
-                    params![p.observed_at, p.ingested_at, p.notes, p.published_at, id],
+                     WHERE id=?5 AND trader_id=?6 AND material_id=?7 AND variant=?8",
+                    params![
+                        p.observed_at,
+                        p.ingested_at,
+                        p.notes,
+                        p.published_at,
+                        id,
+                        p.trader_id,
+                        p.material_id,
+                        p.variant
+                    ],
                 )?;
-                (id, old["pointer_updated_at"].as_str().unwrap())
+                if changed != 1 {
+                    return Err(rejected("PUR refresh did not affect exactly one price"));
+                }
+                (id, pointer_time)
             } else {
                 appended += 1;
                 (insert_price(&tx, p)?, p.ingested_at)
@@ -801,12 +879,12 @@ impl PublicDb {
             expected_prices.push(image);
         }
         for (mid, conditions) in acceptances {
-            tx.execute(
+            changed_one(tx.execute(
                 "INSERT INTO trader_materials(trader_id,material_id,accepts,conditions,valid_from,valid_to,observed_at,updated_at)
                  VALUES(?1,?2,1,?3,NULL,NULL,?4,?4) ON CONFLICT(trader_id,material_id) DO UPDATE SET
                  accepts=1,conditions=excluded.conditions,valid_from=NULL,valid_to=NULL,
                  observed_at=excluded.observed_at,updated_at=excluded.updated_at",
-                params![bonn,mid,conditions,prices[0].observed_at])?;
+                params![bonn,mid,conditions,prices[0].observed_at])?)?;
             expected_acceptances.insert(
                 *mid,
                 acceptance(bonn, *mid, conditions, prices[0].observed_at),
@@ -821,15 +899,37 @@ impl PublicDb {
             json!(expected_acceptances.into_values().collect::<Vec<_>>());
         expected["bonn"]["price_count"] =
             json!(expected["bonn"]["price_count"].as_i64().unwrap() + appended);
-        let after = population(&tx, bonn, hannover)?;
-        if after != expected {
-            return Err(rejected("PUR snapshot postcondition failed"));
-        }
-        tx.execute(
+        let current_state = expected.to_string();
+        changed_one(tx.execute(
             "UPDATE pur_bonn_cutovers SET latest_observed_at=?1,latest_batch_json=?2,
              current_state_json=?3 WHERE id=1",
-            params![batch.at, batch.fingerprint, after.to_string()],
-        )?;
+            params![batch.at, batch.fingerprint, current_state],
+        )?)?;
+        next_control["latest_observed_at"] = json!(batch.at);
+        next_control["latest_batch_json"] = json!(batch.fingerprint);
+        next_control["current_state_json"] = json!(current_state);
+
+        // The last DML was the control update. Check the persisted rows and
+        // reverse links now: IMMEDIATE excludes other writers, not triggers.
+        if cutover(&tx)?.as_ref() != Some(&next_control)
+            || population(&tx, bonn, hannover)? != expected
+        {
+            return Err(rejected("PUR snapshot postcondition failed"));
+        }
+        check_bonn_reverse_links(&tx, bonn)?;
+        // Every direct DML above must change exactly one row. total_changes
+        // also counts trigger/FK writes. Reject extra writes (e.g. to detached
+        // history, another owner's Current, corrections or contact) without
+        // materializing all unrelated history. This is a commit boundary, not
+        // a claim that no intermediate row was ever visible inside a trigger.
+        let direct_changes = usize::from(first) + 1 // ledger INSERT (first only) and UPDATE
+            + 2 * (result.retired_hannover_prices + result.retired_bonn_prices) // annotate, retire
+            + result.withdrawn_hannover_acceptances
+            + prices.len() + appended as usize // refresh, or insert + publish
+            + acceptances.len();
+        if tx.total_changes() - changes_before != direct_changes as u64 {
+            return Err(rejected("unexpected row changes during PUR snapshot"));
+        }
         tx.commit()?;
         Ok(result)
     }
@@ -1337,6 +1437,198 @@ mod tests {
             assert_eq!(state(&db),before,"{trigger}");
             db.lock().unwrap().execute_batch("DROP TRIGGER fail").unwrap();
             db.record_pur_bonn_snapshot(&prices,&acceptances).unwrap();
+        }
+    }
+
+    #[test]
+    fn pur_bonn_rejects_allocation_of_a_price_referenced_by_an_outside_orphan() {
+        let (_dir, db, bonn) = setup("pur-orphan-allocation", Some(RECAPTURED_AT), false);
+        let prepared = Prepared::new(&db);
+        let prices = prepared.prices(bonn, NOW);
+        let acceptances = prepared.acceptances(&db);
+        db.lock()
+            .unwrap()
+            .execute_batch(
+                "PRAGMA foreign_keys=OFF;
+                 INSERT INTO current_prices(trader_id,material_id,variant,price_id,updated_at)
+                 SELECT 10408,1376,'Schlamm',seq + 1,'' FROM sqlite_sequence WHERE name='prices';
+                 PRAGMA foreign_keys=ON;",
+            )
+            .unwrap();
+        let before = state(&db);
+        assert_eq!(
+            db.test_query(
+                "SELECT COUNT(*) FROM current_prices c LEFT JOIN prices p ON p.id=c.price_id
+                           WHERE c.trader_id=10408 AND p.id IS NULL"
+            ),
+            vec![vec![json!(1)]]
+        );
+        assert!(matches!(
+            db.record_pur_bonn_snapshot(&prices, &acceptances),
+            Err(StoreError::Rejected(
+                "new price ID already referenced by Current"
+            ))
+        ));
+        assert_eq!(state(&db), before);
+    }
+
+    #[test]
+    fn pur_bonn_same_price_refresh_rejects_an_outside_vhm_pointer_before_writing() {
+        let (_dir, db, bonn) = setup("pur-refresh-shared", Some(RECAPTURED_AT), false);
+        let prepared = Prepared::new(&db);
+        let acceptances = prepared.acceptances(&db);
+        db.record_pur_bonn_snapshot(&prepared.prices(bonn, NOW), &acceptances)
+            .unwrap();
+        {
+            let conn = db.lock().unwrap();
+            conn.execute(
+                "INSERT INTO traders(id,slug,name,first_seen_at,updated_at)
+                 VALUES(10408,'nw-remscheid-vhm-hartmetall-ankauf','Synthetic VHM',?1,?1)",
+                [NOW],
+            )
+            .unwrap();
+            assert_eq!(
+                conn.execute(
+                    "INSERT INTO current_prices(trader_id,material_id,variant,price_id,updated_at)
+                 SELECT 10408,material_id,'Schlamm',price_id,updated_at FROM current_prices
+                 WHERE trader_id=?1 AND material_id=1376 AND variant=''",
+                    [bonn],
+                )
+                .unwrap(),
+                1
+            );
+        }
+        let before = state(&db);
+        let changes = db.lock().unwrap().total_changes();
+        let result = db
+            .record_pur_bonn_snapshot(&prepared.prices(bonn, "2026-12-09T08:00:00Z"), &acceptances);
+        assert!(
+            result.is_err(),
+            "refreshed a price shared with VHM: {result:?}"
+        );
+        assert_eq!(state(&db), before);
+        assert_eq!(
+            db.lock().unwrap().total_changes(),
+            changes,
+            "a pre-existing outside alias must be rejected during preflight"
+        );
+    }
+
+    #[test]
+    fn pur_bonn_same_price_refresh_rechecks_the_exact_key_after_earlier_writes() {
+        let (_dir, db, bonn) = setup("pur-refresh-wrong-key", None, false);
+        let prepared = Prepared::new(&db);
+        let acceptances = prepared.acceptances(&db);
+        db.record_pur_bonn_snapshot(&prepared.prices(bonn, NOW), &acceptances)
+            .unwrap();
+        // After preflight there is still just one pointer to the hartmetall
+        // price, but a preceding price refresh moves it to the wrong variant.
+        db.lock().unwrap().execute_batch(
+            "CREATE TRIGGER change_key AFTER UPDATE ON prices WHEN NEW.material_id=3 BEGIN
+                 UPDATE current_prices SET variant='wrong' WHERE trader_id=1438 AND material_id=1376 AND variant='';
+             END;",
+        ).unwrap();
+        let before = state(&db);
+        assert!(matches!(
+            db.record_pur_bonn_snapshot(
+                &prepared.prices(bonn, "2026-12-09T08:00:00Z"),
+                &acceptances
+            ),
+            Err(StoreError::Rejected(
+                "PUR refresh requires a single matching Current"
+            ))
+        ));
+        assert_eq!(state(&db), before);
+    }
+
+    // Exercise trigger timing at the actual transaction boundary, not in isolated SQL.
+    fn assert_final_fault_rolls_back(trigger: &str, adopted: bool) {
+        let (_dir, db, bonn) = setup("pur-final-fault", Some(RECAPTURED_AT), false);
+        let prepared = Prepared::new(&db);
+        let acceptances = prepared.acceptances(&db);
+        db.lock()
+            .unwrap()
+            .execute(
+                "INSERT INTO traders(id,slug,name,first_seen_at,updated_at)
+             VALUES(10408,'nw-remscheid-vhm-hartmetall-ankauf','Synthetic VHM',?1,?1)",
+                [NOW],
+            )
+            .unwrap();
+        if adopted {
+            db.record_pur_bonn_snapshot(&prepared.prices(bonn, NOW), &acceptances)
+                .unwrap();
+        }
+        db.lock().unwrap().execute_batch(trigger).unwrap();
+        let before = state(&db);
+        let result = db
+            .record_pur_bonn_snapshot(&prepared.prices(bonn, "2026-12-09T08:00:00Z"), &acceptances);
+        assert!(result.is_err(), "committed despite {trigger}: {result:?}");
+        assert_eq!(
+            state(&db),
+            before,
+            "failed snapshot must roll back: {trigger}"
+        );
+    }
+
+    #[test]
+    fn pur_bonn_final_rejects_alias_during_refresh() {
+        assert_final_fault_rolls_back(
+            "CREATE TRIGGER fault BEFORE UPDATE OF observed_at ON prices
+            WHEN OLD.trader_id=1438 AND OLD.material_id=1376 AND OLD.variant='' BEGIN
+            INSERT INTO current_prices VALUES(10408,1376,'Schlamm',OLD.id,'outside'); END",
+            true,
+        );
+    }
+
+    #[test]
+    fn pur_bonn_final_rejects_alias_during_new_current_publication() {
+        assert_final_fault_rolls_back(
+            "CREATE TRIGGER fault AFTER UPDATE OF price_id ON current_prices
+            WHEN NEW.trader_id=1438 AND NEW.material_id=1376 AND NEW.variant='' BEGIN
+            INSERT INTO current_prices VALUES(10408,1376,'Schlamm',NEW.price_id,'outside'); END",
+            false,
+        );
+    }
+
+    #[test]
+    fn pur_bonn_final_rejects_alias_during_ledger_update() {
+        assert_final_fault_rolls_back(
+            "CREATE TRIGGER fault AFTER UPDATE ON pur_bonn_cutovers BEGIN
+            INSERT INTO current_prices SELECT 10408,1376,'Schlamm',price_id,'outside'
+            FROM current_prices WHERE trader_id=1438 AND material_id=1376 AND variant=''; END",
+            true,
+        );
+    }
+
+    #[test]
+    fn pur_bonn_final_rejects_ignored_ledger_update() {
+        assert_final_fault_rolls_back("CREATE TRIGGER fault BEFORE UPDATE ON pur_bonn_cutovers BEGIN SELECT RAISE(IGNORE); END", true);
+    }
+
+    #[test]
+    fn pur_bonn_final_rejects_silent_ledger_tampering() {
+        for column in [
+            "manifest_id",
+            "decided_at",
+            "disposition",
+            "preimage_json",
+            "latest_observed_at",
+            "latest_batch_json",
+            "current_state_json",
+        ] {
+            assert_final_fault_rolls_back(&format!("CREATE TRIGGER fault AFTER UPDATE OF latest_observed_at ON pur_bonn_cutovers BEGIN UPDATE pur_bonn_cutovers SET {column}='tampered' WHERE id=NEW.id; END"), true);
+        }
+    }
+
+    #[test]
+    fn pur_bonn_final_rejects_silent_poststate_tampering() {
+        for action in [
+            "UPDATE trader_materials SET valid_to='tampered' WHERE trader_id=1438 AND material_id=1376",
+            "UPDATE prices SET notes='tampered' WHERE id=1",
+            "UPDATE pur_bonn_price_corrections SET reason='tampered' WHERE price_id=188083",
+            "UPDATE traders SET email='tampered' WHERE id=10408",
+        ] {
+            assert_final_fault_rolls_back(&format!("CREATE TRIGGER fault AFTER UPDATE ON pur_bonn_cutovers BEGIN {action}; END"), false);
         }
     }
 

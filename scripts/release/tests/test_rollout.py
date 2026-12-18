@@ -33,6 +33,13 @@ def mode(path):
 
 class RolloutTests(unittest.TestCase):
     def setUp(self):
+        # Exercise the machinery with a distinct synthetic candidate; f7 is
+        # incompatible even if an operator supplies a fresh matching approval.
+        for name, value in (("COMMIT", "a" * 40), ("TREE", "b" * 40),
+                            ("SHORT", "aaaaaaaa")):
+            patcher = mock.patch.object(rollout, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         # Never use /tmp for build/test artifacts or touch real deployment paths.
         temp_root = SCRIPT.parents[2] / "target/tmp"
         temp_root.mkdir(parents=True, exist_ok=True)
@@ -40,12 +47,14 @@ class RolloutTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
         root = self.base / "repo"
-        probe = root / "target/predeploy-f7ebbb9e"
+        probe = root / "target/predeploy-aaaaaaaa"
         prod, bins = self.base / "prod", self.base / "bin"
         for path in (probe / "build/release", prod, bins):
             path.mkdir(parents=True)
         script_copy = root / "rollout.py"
         script_copy.write_bytes(SCRIPT.read_bytes())
+        helper_copy = root / "scheduler_provenance.py"
+        helper_copy.write_bytes((SCRIPT.parent / "scheduler_provenance.py").read_bytes())
         self.cfg = rollout.Config(
             root=root, probe=probe, prod=prod, bin_dir=bins,
             backup_root=self.base / "backups", maintenance=self.base / "maintenance",
@@ -101,7 +110,8 @@ class RolloutTests(unittest.TestCase):
         conn.executescript(
             "CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT);"
             "CREATE TABLE ingestion_runs (id INTEGER PRIMARY KEY, started_at TEXT, "
-            "finished_at TEXT, status TEXT, detail TEXT);")
+            "finished_at TEXT, status TEXT, detail TEXT, "
+            "trigger_kind TEXT NOT NULL DEFAULT 'unknown', scheduler_invocation TEXT);")
         conn.execute("INSERT INTO users VALUES (1, ?)", (SECRET,))
         conn.commit()
         conn.close()
@@ -111,6 +121,11 @@ class RolloutTests(unittest.TestCase):
         self.events = []
         self.generate_key = True
         self.schedule_run = True
+        self.schedule_trigger = "scheduler"
+        self.schedule_invocation_value = "default"  # Trigger-appropriate default otherwise.
+        self.schedule_status = "ok"
+        self.activation = 0
+        self.current_invocation = "a" * 32
         self.bad_pair = False
         self.zip_body = self.make_zip()
         # Non-root CI can test ownership rules against its own fixture UID.
@@ -118,9 +133,17 @@ class RolloutTests(unittest.TestCase):
         for patcher in (mock.patch.object(rollout, "ROOT_UID", os.getuid()),
                         mock.patch.object(rollout, "systemctl", side_effect=self.systemctl),
                         mock.patch.object(rollout, "http_get", side_effect=self.http_get),
+                        mock.patch.object(rollout, "read_process_identity",
+                                          side_effect=self.process_identity),
                         mock.patch.object(rollout.time, "sleep", return_value=None)):
             patcher.start()
             self.addCleanup(patcher.stop)
+        # Direct primitive tests inject only the already verified fixture helper.
+        fixture_helper = rollout._load_scheduler_provenance(
+            helper_copy, self.approval["scheduler_provenance_sha256"])
+        patcher = mock.patch.object(rollout, "provenance", fixture_helper)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def save_manifest(self):
         self.cfg.probe_manifest.write_text(json.dumps(self.manifest))
@@ -133,6 +156,8 @@ class RolloutTests(unittest.TestCase):
             "binary_sha256": {label: rollout.sha256(self.cfg.binary(label))
                               for label in rollout.BINARIES},
             "rollout_script_sha256": rollout.sha256(self.cfg.script),
+            "scheduler_provenance_sha256": rollout.sha256(
+                self.cfg.script.parent / "scheduler_provenance.py"),
             "workspace_tests_log_sha256": rollout.sha256(self.cfg.tests_log),
             "target_slugs_sha256": rollout.sha256(self.cfg.targets_file),
         }
@@ -142,6 +167,15 @@ class RolloutTests(unittest.TestCase):
         self.cfg.approval.write_text(json.dumps(self.approval))
         self.cfg.approval.chmod(0o600)
 
+    def process_identity(self, pid, data_dir):
+        exe = self.cfg.bin_dir / rollout.BINARIES["server"]
+        info = exe.stat()
+        return {"exe_path": str(exe.resolve()), "exe_sha256": rollout.sha256(exe),
+                "exe_dev": info.st_dev, "exe_ino": info.st_ino,
+                "cwd": "/synthetic-cwd-not-the-data-dir",
+                "data_dir": str(Path(data_dir).resolve()),
+                "proc_starttime_ticks": pid}
+
     def systemctl(self, *args, **kwargs):
         self.events.append(("service", args[0]))
         if args[0] == "is-active":
@@ -149,11 +183,23 @@ class RolloutTests(unittest.TestCase):
         if args[0] == "show":
             if args[2] == "KillMode":
                 return "control-group"
-            return "0" if args[2] in ("MainPID", "ControlPID") else "synthetic initial timestamp"
+            if args[2] == "InvocationID":
+                return self.current_invocation if self.state == "active" else ""
+            if args[2] == "MainPID":
+                return str(4200 + self.activation) if self.state == "active" else "0"
+            if args[2] == "ControlPID":
+                return "0"
+            if args[2] == "NRestarts":
+                return "0"
+            if args[2] == "ExecMainStartTimestampMonotonic":
+                return str(9000 + self.activation)
+            return "synthetic initial timestamp"
         if args[0] == "stop":
             self.state = "inactive"
             return ""
         if args[0] == "start":
+            self.activation += 1
+            self.current_invocation = f"{self.activation:032x}"
             self.assertEqual(self.state, "inactive")
             self.assertEqual(mode(self.cfg.prod / "internal.db"), 0o600)
             self.state = "active"
@@ -171,8 +217,17 @@ class RolloutTests(unittest.TestCase):
             conn.execute("INSERT OR REPLACE INTO account_privacy_state VALUES (1, ?)",
                          ("wrong pairing" if self.bad_pair else check,))
             if self.schedule_run:
-                conn.execute("INSERT INTO ingestion_runs(started_at, finished_at, status, detail) "
-                             "VALUES (?, ?, 'ok', ?)", (rollout.now(), rollout.now(), SECRET))
+                if self.schedule_invocation_value != "default":
+                    invocation = self.schedule_invocation_value
+                elif self.schedule_trigger == "scheduler":
+                    invocation = self.current_invocation
+                else:
+                    invocation = None
+                conn.execute(
+                    "INSERT INTO ingestion_runs(started_at, finished_at, status, detail, "
+                    "trigger_kind, scheduler_invocation) VALUES (?, ?, ?, ?, ?, ?)",
+                    (rollout.now(), rollout.now(), self.schedule_status, SECRET,
+                     self.schedule_trigger, invocation))
             conn.commit()
             conn.close()
             return ""
@@ -217,6 +272,31 @@ class RolloutTests(unittest.TestCase):
             return False
         expected = path.stat()
         return (opened.st_dev, opened.st_ino) == (expected.st_dev, expected.st_ino)
+
+    def test_historical_f7_blocked_before_lock_or_disruption_even_with_approval(self):
+        with mock.patch.object(rollout, "COMMIT", rollout.INCOMPATIBLE_HISTORICAL_COMMIT):
+            self.manifest["repository_head"] = rollout.COMMIT
+            self.manifest["build_binding"]["tree_binding"]["commit"] = rollout.COMMIT
+            self.save_manifest()
+            self.approve()  # Fresh protected approval matches the synthetic f7 inputs.
+            with self.assertRaisesRegex(rollout.RolloutError, "unconditionally blocked"):
+                rollout.gate_check(self.cfg)
+            result, output = self.run_rollout()
+        self.assertEqual(result, 2)
+        self.assertIn("unconditionally blocked", output)
+        self.assertEqual(self.events, [])
+        self.assertFalse(self.cfg.lock.exists())
+        self.assertEqual(self.state, "active")
+        self.assert_frozen()
+
+    def test_unapproved_helper_bytes_never_execute_or_use_cached_code(self):
+        path = self.cfg.script.parent / "scheduler_provenance.py"
+        marker = self.base / "helper-executed"
+        path.write_text(f"from pathlib import Path\nPath({str(marker)!r}).touch()\n")
+        with self.assertRaisesRegex(rollout.RolloutError, "digest mismatch"):
+            rollout.gate_check(self.cfg)
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.events, [])
 
     def test_exact_approval_and_all_hash_bindings_required(self):
         self.assertEqual(len(rollout.gate_check(self.cfg)["targets"]), 72)
@@ -424,11 +504,94 @@ class RolloutTests(unittest.TestCase):
         self.assertTrue(manifest["post_upgrade"]["pairing"]["verified"])
         self.assertEqual(manifest["verification"]["target_count"], 72)
         self.assertEqual(manifest["verification"]["geo_present_count"], 72)
+        proof = manifest["scheduler_provenance"]
+        self.assertEqual(manifest["manifest_schema_version"], 2)
+        self.assertEqual(proof["baseline_run_id"], 0)
+        self.assertEqual(proof["selected_run"]["trigger_kind"], "scheduler")
+        self.assertEqual(proof["selected_run"]["scheduler_invocation"], f"{1:032x}")
+        self.assertEqual(manifest["scheduler_run"], proof["selected_run"])
+        self.assertEqual(proof["first_activation"]["invocation_id"], f"{1:032x}")
+        self.assertEqual(proof["final_activation"]["invocation_id"], f"{2:032x}")
+        self.assertEqual(proof["first_activation"]["exe_sha256"],
+                         rollout.sha256(self.cfg.binary("server")))
+        self.assertTrue(proof["post_upgrade_snapshot"]["selected_run_verified_from_snapshot"])
+        self.assertEqual(proof["post_upgrade_snapshot"]["internal_db_sha256"],
+                         manifest["post_upgrade"]["database_backups"]["internal.db"]["sha256"])
         self.assertEqual(manifest["status"], "verified_maintenance_retained")
         self.assertEqual(self.state, "active")
         self.assert_frozen()
         for label, name in rollout.BINARIES.items():
             self.assertEqual((self.cfg.bin_dir / name).read_bytes(), self.cfg.binary(label).read_bytes())
+
+    def test_baseline_is_read_from_preupgrade_stopped_backup(self):
+        conn = sqlite3.connect(self.cfg.prod / "internal.db")
+        conn.execute("INSERT INTO ingestion_runs(id, started_at, finished_at, status, trigger_kind) "
+                     "VALUES (17, '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z', 'ok', 'manual')")
+        conn.commit()
+        conn.close()
+        result, output = self.run_rollout()
+        self.assertEqual(result, 0, output)
+        manifest = self.result_manifest()
+        proof = manifest["scheduler_provenance"]
+        self.assertEqual(proof["baseline_run_id"], 17)
+        self.assertEqual(proof["selected_run"]["id"], 18)
+        self.assertEqual(proof["pre_upgrade_internal_db_sha256"],
+                         manifest["pre_upgrade"]["database_backups"]["internal.db"]["sha256"])
+        self.assertLessEqual(proof["first_activation"]["checked_utc"],
+                             proof["first_before_stop_checked_utc"])
+        self.assertLessEqual(proof["first_before_stop_checked_utc"], proof["final_started_utc"])
+        self.assertLessEqual(proof["final_started_utc"], proof["final_activation"]["checked_utc"])
+
+    def test_first_identity_is_checked_after_targets_immediately_before_stop(self):
+        real_verify = rollout.verify_targets
+        def changed_after_verification(cfg, targets):
+            value = real_verify(cfg, targets)
+            self.current_invocation = "f" * 32
+            return value
+        with mock.patch.object(rollout, "verify_targets", side_effect=changed_after_verification):
+            result, output = self.run_rollout()
+        self.assertEqual(result, 2, output)
+        self.assertIn("first candidate identity changed before intentional stop", output)
+        self.assertEqual(self.state, "inactive")  # containment, not success
+        self.assert_frozen()
+
+    def test_preupgrade_baseline_uses_verified_copy_and_rejects_sidecars(self):
+        snapshot_dir = self.base / "fixture-pre-upgrade"
+        snapshot_dir.mkdir(mode=0o700)
+        path = snapshot_dir / "internal.db"
+        path.write_bytes((self.cfg.prod / "internal.db").read_bytes())
+        path.chmod(0o600)
+        snapshot = {"database_backups": {"internal.db": rollout.file_metadata(path)}}
+        connect = sqlite3.connect
+        opened = []
+
+        def record_connect(target, *args, **kwargs):
+            opened.append(str(target))
+            return connect(target, *args, **kwargs)
+
+        with mock.patch.object(rollout.sqlite3, "connect", side_effect=record_connect):
+            self.assertEqual(rollout.baseline_from_preupgrade_snapshot(snapshot_dir, snapshot), 0)
+        self.assertEqual(len(opened), 1)
+        self.assertNotIn(str(path), opened[0])
+        self.assertIn("mode=ro&immutable=1", opened[0])
+        for suffix in ("-wal", "-shm", "-journal"):
+            sidecar = path.with_name(path.name + suffix)
+            sidecar.touch()
+            with self.assertRaisesRegex(rollout.RolloutError, "unbound SQLite sidecar"):
+                rollout.baseline_from_preupgrade_snapshot(snapshot_dir, snapshot)
+            sidecar.unlink()
+        path.write_bytes(path.read_bytes() + b"tamper")
+        with self.assertRaisesRegex(rollout.RolloutError, "recorded digest"):
+            rollout.baseline_from_preupgrade_snapshot(snapshot_dir, snapshot)
+
+    def test_live_baseline_changed_after_snapshot_blocks_before_first_start(self):
+        with mock.patch.object(rollout, "latest_run_id", return_value=42):
+            result, output = self.run_rollout()
+        self.assertEqual(result, 2, output)
+        self.assertIn("stopped live baseline differs", output)
+        self.assertNotIn(("service", "start"), self.events)
+        self.assertEqual(self.state, "inactive")
+        self.assert_frozen()
 
     def test_existing_key_preserved_and_all_backup_permissions_protected(self):
         key = self.cfg.prod / rollout.KEY
@@ -481,13 +644,239 @@ class RolloutTests(unittest.TestCase):
             self.assertEqual((self.cfg.bin_dir / name).read_bytes(), self.cfg.binary(label).read_bytes())
         self.assertTrue((self.cfg.prod / rollout.KEY).exists())
 
-    def test_no_natural_run_cannot_report_success(self):
+    def test_no_scheduler_run_cannot_report_success(self):
         self.schedule_run = False
         result, output = self.run_rollout()
         self.assertEqual(result, 2)
-        self.assertIn("no valid completed natural scheduler run", output)
+        self.assertIn("no valid completed scheduler run", output)
         self.assertEqual(self.state, "inactive")
         self.assert_frozen()
+
+    def test_forced_manual_unknown_and_wrong_invocation_cannot_satisfy_wait(self):
+        cases = [
+            ("forced", None, "no valid completed scheduler run"),
+            ("manual", None, "no valid completed scheduler run"),
+            ("unknown", None, "no valid completed scheduler run"),
+            ("scheduler", "b" * 32, "scheduler invocation mismatch"),
+            ("scheduler", None, "scheduler invocation mismatch"),
+            ("forced", f"{1:032x}", "no valid completed scheduler run"),
+        ]
+        for trigger, invocation, phrase in cases:
+            with self.subTest(trigger=trigger, invocation=invocation):
+                self.state = "active"
+                self.schedule_trigger = trigger
+                self.schedule_invocation_value = invocation
+                result, output = self.run_rollout()
+                self.assertEqual(result, 2, output)
+                self.assertIn(phrase, output)
+                self.assertEqual(self.state, "inactive")
+                self.assert_frozen()
+                self.assert_no_secret(output)
+        self.schedule_trigger = "scheduler"
+        self.schedule_invocation_value = "default"
+
+    def test_scheduler_terminal_statuses_ok_warning_partial_accepted(self):
+        for status in ("ok", "warning", "partial"):
+            with self.subTest(status=status):
+                self.state = "active"
+                self.schedule_status = status
+                result, output = self.run_rollout()
+                self.assertEqual(result, 0, output)
+                self.assertEqual(self.state, "active")
+        self.schedule_status = "ok"
+
+    def test_identity_change_during_wait_blocks_rollout(self):
+        original = rollout.capture_service_identity
+        calls = []
+
+        def capture(cfg, sha):
+            result = original(cfg, sha)
+            calls.append(1)
+            if len(calls) >= 3:
+                result = {**result, "invocation_id": "f" * 32}
+            return result
+
+        with mock.patch.object(rollout, "capture_service_identity", side_effect=capture):
+            result, output = self.run_rollout()
+        self.assertEqual(result, 2, output)
+        self.assertIn("unexpected service restart", output)
+        self.assertEqual(self.state, "inactive")
+        self.assert_frozen()
+
+    def test_post_upgrade_snapshot_tampering_blocks_before_success(self):
+        original = rollout.backup_database
+
+        def backup(source, dest):
+            result = original(source, dest)
+            if dest.parent.name == "post-upgrade" and dest.name == "internal.db":
+                conn = sqlite3.connect(dest)
+                conn.execute("UPDATE ingestion_runs SET status='partial' "
+                             "WHERE id = (SELECT MIN(id) FROM ingestion_runs)")
+                conn.commit()
+                conn.close()
+            return result
+
+        with mock.patch.object(rollout, "backup_database", side_effect=backup):
+            result, output = self.run_rollout()
+        self.assertEqual(result, 2, output)
+        self.assertIn("does not match the bound proof", output)
+        self.assertEqual(self.state, "inactive")
+        self.assert_frozen()
+
+    # --- Direct wait_scheduler_run / exact-boundary unit cases (synthetic) ---
+
+    def direct_cfg(self, rows, *, provenance_schema=True):
+        self.direct_count = getattr(self, "direct_count", 0) + 1
+        prod = self.base / f"direct-{self.direct_count}"
+        prod.mkdir()
+        conn = sqlite3.connect(prod / "internal.db")
+        if provenance_schema:
+            conn.execute(
+                "CREATE TABLE ingestion_runs (id INTEGER PRIMARY KEY, started_at TEXT,"
+                " finished_at TEXT, status TEXT, trigger_kind TEXT,"
+                " scheduler_invocation TEXT)")
+            conn.executemany("INSERT INTO ingestion_runs VALUES (?,?,?,?,?,?)", rows)
+        else:
+            conn.execute(
+                "CREATE TABLE ingestion_runs (id INTEGER PRIMARY KEY, started_at TEXT,"
+                " finished_at TEXT, status TEXT)")
+            conn.executemany("INSERT INTO ingestion_runs VALUES (?,?,?,?)",
+                             [row[:4] for row in rows])
+        conn.commit()
+        conn.close()
+        (prod / "internal.db").chmod(0o600)
+        return SimpleNamespace(prod=prod)
+
+    def test_wait_accepts_scheduler_statuses_and_newer_forced_does_not_replace(self):
+        invocation = "1" * 32
+        start = "2026-01-01T00:00:01.000000000+00:00"
+        finish = "2026-01-01T00:00:02.000000000+00:00"
+        for status in ("ok", "warning", "partial"):
+            with self.subTest(status=status):
+                cfg = self.direct_cfg([(1, start, finish, status, "scheduler", invocation)])
+                selected, _ = rollout.wait_scheduler_run(
+                    cfg, 0, "2026-01-01T00:00:00.000000000+00:00", invocation,
+                    lambda: None, attempts=1)
+                self.assertEqual(selected["status"], status)
+        cfg = self.direct_cfg([
+            (1, start, finish, "warning", "scheduler", invocation),
+            (2, start, finish, "ok", "forced", None)])
+        selected, _ = rollout.wait_scheduler_run(
+            cfg, 0, "2026-01-01T00:00:00.000000000+00:00", invocation,
+            lambda: None, attempts=1)
+        self.assertEqual(selected["id"], 1)
+
+    def test_default_wait_allows_a_tick_to_finish_after_fifteen_minutes(self):
+        invocation = "1" * 32
+        start = "2026-01-01T00:00:00Z"
+        cfg = self.direct_cfg([])
+        elapsed = 0
+
+        def advance(seconds):
+            nonlocal elapsed
+            elapsed += seconds
+            if elapsed == 920:
+                # Local fixture only: the scheduler started after a 15-minute
+                # interval and finished 20 seconds later.
+                with sqlite3.connect(cfg.prod / "internal.db") as conn:
+                    conn.execute("INSERT INTO ingestion_runs VALUES (1, ?, ?, 'ok', 'scheduler', ?)",
+                                 ("2026-01-01T00:15:00Z", "2026-01-01T00:15:20Z", invocation))
+                conn.close()
+
+        epoch_ns = rollout.provenance.parse_utc_instant_ns(start, "start")
+        with (mock.patch.object(rollout.time, "sleep", side_effect=advance),
+              mock.patch.object(rollout.time, "time_ns", side_effect=lambda: epoch_ns + elapsed * 10**9)):
+            selected, _ = rollout.wait_scheduler_run(cfg, 0, start, invocation, lambda: None)
+        self.assertEqual((selected["id"], elapsed), (1, 920))
+
+    def test_wait_rejects_forced_manual_unknown_baseline_and_open_runs(self):
+        invocation = "1" * 32
+        start = "2026-01-01T00:00:01.000000000+00:00"
+        finish = "2026-01-01T00:00:02.000000000+00:00"
+        cases = [
+            ([(1, start, finish, "ok", "forced", None)], 0),
+            ([(1, start, finish, "ok", "manual", None)], 0),
+            ([(1, start, finish, "ok", "unknown", None)], 0),
+            ([(1, start, finish, "ok", "scheduler", invocation)], 1),  # baseline only
+            ([(1, start, None, "running", "scheduler", invocation)], 0),  # open
+            ([(1, start, finish, "error", "scheduler", invocation)], 0),
+        ]
+        for rows, baseline in cases:
+            with self.subTest(rows=rows, baseline=baseline):
+                cfg = self.direct_cfg(rows)
+                with self.assertRaisesRegex(rollout.RolloutError,
+                                            "no valid completed scheduler run"):
+                    rollout.wait_scheduler_run(
+                        cfg, baseline, "2026-01-01T00:00:00.000000000+00:00",
+                        invocation, lambda: None, attempts=2)
+
+    def test_wait_rejects_old_schema_wrong_invocation_malformed_and_out_of_window(self):
+        invocation = "1" * 32
+        base_time = "2026-01-01T00:00:00.000000000+00:00"
+        start = "2026-01-01T00:00:01.000000000+00:00"
+        finish = "2026-01-01T00:00:02.000000000+00:00"
+        cases = [
+            ([(1, start, finish, "ok", "scheduler", invocation)], False,
+             "scheduler provenance schema is unavailable"),
+            ([(1, start, finish, "ok", "scheduler", "2" * 32)], True,
+             "scheduler invocation mismatch"),
+            ([(1, "not-a-time", finish, "ok", "scheduler", invocation)], True,
+             "started_at must be"),
+            ([(1, start, "2026-01-01T00:00:01.1234567890+00:00", "ok",
+               "scheduler", invocation)], True, "finished_at must be"),
+            ([(1, "2025-12-31T23:59:59.999999999+00:00", finish, "ok",
+               "scheduler", invocation)], True, "outside the candidate window"),
+            ([(1, start, "2026-01-01T00:00:00.500000000+00:00", "ok",
+               "scheduler", invocation)], True, "outside the candidate window"),
+            ([(1, start, "2999-01-01T00:00:00.000000000+00:00", "ok",
+               "scheduler", invocation)], True, "outside the candidate window"),
+        ]
+        for rows, schema, phrase in cases:
+            with self.subTest(rows=rows, schema=schema):
+                cfg = self.direct_cfg(rows, provenance_schema=schema)
+                with self.assertRaisesRegex(rollout.RolloutError, phrase):
+                    rollout.wait_scheduler_run(
+                        cfg, 0, base_time, invocation, lambda: None, attempts=1)
+
+    def test_wait_detects_identity_change_between_polls(self):
+        invocation = "1" * 32
+        cfg = self.direct_cfg([(1, "2026-01-01T00:00:01.000000000+00:00", None,
+                                "running", "scheduler", invocation)])
+        calls = []
+
+        def identity_check():
+            calls.append(1)
+            if len(calls) >= 2:
+                raise rollout.RolloutError(
+                    "unexpected service restart or identity change while waiting")
+
+        with self.assertRaisesRegex(rollout.RolloutError, "unexpected service restart"):
+            rollout.wait_scheduler_run(
+                cfg, 0, "2026-01-01T00:00:00.000000000+00:00", invocation,
+                identity_check, attempts=5)
+
+    def test_exact_nanosecond_boundaries_in_evaluation(self):
+        invocation = "3" * 32
+        candidate_ns = rollout.provenance.parse_utc_instant_ns(
+            "2026-01-01T00:00:00.000000001+00:00", "candidate")
+        checked_ns = rollout.provenance.parse_utc_instant_ns(
+            "2026-01-01T00:00:02.000000002+00:00", "checked")
+        at_bounds = {"id": 1, "started_at": "2026-01-01T00:00:00.000000001+00:00",
+                     "finished_at": "2026-01-01T00:00:02.000000002+00:00",
+                     "status": "ok", "trigger_kind": "scheduler",
+                     "scheduler_invocation": invocation}
+        selected = rollout.provenance.evaluate_scheduler_rows(
+            [at_bounds], baseline_id=0, candidate_started_ns=candidate_ns,
+            expected_invocation=invocation, checked_ns=checked_ns)
+        self.assertEqual(selected["id"], 1)
+        for mutated in (
+                {**at_bounds, "started_at": "2026-01-01T00:00:00.000000000+00:00"},
+                {**at_bounds, "finished_at": "2026-01-01T00:00:02.000000003+00:00"}):
+            with self.assertRaisesRegex(rollout.provenance.ProvenanceError,
+                                        "outside the candidate window"):
+                rollout.provenance.evaluate_scheduler_rows(
+                    [mutated], baseline_id=0, candidate_started_ns=candidate_ns,
+                    expected_invocation=invocation, checked_ns=checked_ns)
 
     def test_missing_generated_key_blocks_post_snapshot_without_regeneration(self):
         self.generate_key = False

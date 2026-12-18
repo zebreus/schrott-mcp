@@ -7,7 +7,13 @@ ROOT=/root/Documents/schrott-mcp
 COMMIT=${1:?commit required}
 SHORT=${2:?short sha required}
 SLUGS=${3:?target slug file required}
-PROBE_DIR="$ROOT/target/predeploy-$SHORT"
+
+# SHORT is used in artifact paths later; reject malformed input before use.
+if [[ ! $SHORT =~ ^[0123456789abcdef]{7,40}$ ]]; then
+  echo "SHORT: expected 7-40 lowercase ASCII hexadecimal digits" >&2
+  exit 1
+fi
+
 export PATH=/root/.cargo/bin:$PATH
 export HOME=/root CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup
 
@@ -16,19 +22,47 @@ cd "$ROOT"
 # Die **volle** ✓✓ Commit-Hash ✓✓ - `pin_digests.py` ✓✓ vergleicht ✓✓ den
 # **vollen** ✓✓ Hash ✓✓ und schlaegt sonst **fehl** ✓✓ (Befund vom
 # 24.11.2026 ✓✓) ✓✓
-COMMIT=$(git rev-parse "$COMMIT^{commit}")
+if ! COMMIT=$(git rev-parse --verify --end-of-options "$COMMIT^{commit}"); then
+  echo "COMMIT: could not resolve the candidate as a commit" >&2
+  exit 1
+fi
+if [[ ! $COMMIT =~ ^[0123456789abcdef]{40}$ ]]; then
+  echo "COMMIT: resolution must be a full lowercase 40-hex hash" >&2
+  exit 1
+fi
+if [[ ${COMMIT:0:${#SHORT}} != "$SHORT" ]]; then
+  echo "SHORT: must be a prefix of the resolved commit" >&2
+  exit 1
+fi
+PROBE_DIR="$ROOT/target/predeploy-$SHORT"
 
 # Der **Plattenplatz** ✓✓ - ein Release-Zyklus braucht **viel** Platz ✓✓
 # (der Build ✓✓, die Workspace-Tests ✓✓ und die **Probe** ✓✓ mit ihren
 # Datenbankkopien ✓✓) ✓✓ Bei **voller** ✓✓ Partition ✓✓ bricht der Build
 # **ab** ✓✓ und der Kandidat **nicht** ✓✓ (Befund vom 24.11.2026 ✓✓) ✓✓
-FREI_GB=$(df --output=avail -BG "$ROOT" | tail -1 | tr -dc '0-9')
-if [ "$FREI_GB" -lt 8 ]; then
-  echo "PLATTE: nur ${FREI_GB} GB frei - der Release-Zyklus braucht mindestens 8 GB"
+available_bytes() {
+  LC_ALL=C df --output=avail -B1 -- "$1" | (
+    local output
+    # Bis EOF lesen; ein NUL darf nicht durch Command-Substitution verschwinden.
+    if IFS= read -r -d '' output; then
+      exit 1
+    fi
+    # Genau Header + eine Bytezahl + Zeilenende; Einheiten/Junk nie entfernen.
+    [[ "$output" =~ ^[[:blank:]]*Avail$'\n'[[:blank:]]*([0-9]+)[[:blank:]]*$'\n'$ ]] || exit 1
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  )
+}
+
+if ! FREI_BYTES=$(available_bytes "$ROOT"); then
+  echo "PLATTE: verfuegbarer Speicher konnte nicht bytegenau ermittelt werden"
+  exit 1
+fi
+if ! [ "$FREI_BYTES" -ge 8589934592 ]; then
+  echo "PLATTE: nur ${FREI_BYTES} Bytes frei - der Release-Zyklus braucht mindestens 8 GiB (8589934592 Bytes)"
   echo "PLATTE: alte Probeordner und alte Rollout-Backups bitte raeumen"
   exit 1
 fi
-echo "PLATTE OK: ${FREI_GB} GB frei"
+echo "PLATTE OK: ${FREI_BYTES} Bytes frei"
 
 # Das **Temporaerverzeichnis** ✓✓ - die Seed-Tests ✓✓ schreiben ihre
 # SQLite-Datenbanken ✓✓ in das Temporaerverzeichnis ✓✓ des Systems ✓✓
@@ -37,13 +71,16 @@ echo "PLATTE OK: ${FREI_GB} GB frei"
 # **scheitern** ✓✓ - das ist **kein** ✓✓ Befund des Kandidaten ✓✓
 # (Befund vom 24.11.2026 ✓✓) ✓✓
 TEMP_DIR=$(python3 -c "import tempfile; print(tempfile.gettempdir())")
-TEMP_GB=$(df --output=avail -BG "$TEMP_DIR" | tail -1 | tr -dc '0-9')
-if [ "$TEMP_GB" -lt 2 ]; then
-  echo "TEMPFILES: nur ${TEMP_GB} GB frei in ${TEMP_DIR} - die Workspace-Tests brauchen dort Platz"
+if ! TEMP_BYTES=$(available_bytes "$TEMP_DIR"); then
+  echo "TEMPFILES: verfuegbarer Speicher in ${TEMP_DIR} konnte nicht bytegenau ermittelt werden"
+  exit 1
+fi
+if ! [ "$TEMP_BYTES" -ge 2147483648 ]; then
+  echo "TEMPFILES: nur ${TEMP_BYTES} Bytes frei in ${TEMP_DIR} - die Workspace-Tests brauchen mindestens 2 GiB (2147483648 Bytes)"
   echo "TEMPFILES: alte Testverzeichnisse und alte Review-Sandboxes bitte raeumen"
   exit 1
 fi
-echo "TEMPFILES OK: ${TEMP_GB} GB frei in ${TEMP_DIR}"
+echo "TEMPFILES OK: ${TEMP_BYTES} Bytes frei in ${TEMP_DIR}"
 
 echo "== candidate $COMMIT =="
 git cat-file -e "$COMMIT^{commit}"
@@ -107,10 +144,16 @@ echo "== format gate =="
 python3 - "$PROBE_DIR/predeploy-probe-manifest.json" <<'PY'
 import json
 import sys
+from decimal import Decimal
 
-manifest = json.load(open(sys.argv[1]))
+# Preserve nonzero JSON numbers that binary floats could round down to zero.
+manifest = json.load(open(sys.argv[1]), parse_float=Decimal)
 fmt = (manifest.get("build_binding") or {}).get("format_check") or {}
-if not fmt.get("passed", False):
+exit_code = fmt.get("exit_code")
+if not (fmt.get("passed") is True
+        and isinstance(exit_code, (int, Decimal))
+        and not isinstance(exit_code, bool)
+        and exit_code == 0):
     print("FORMAT-GATE FEHLGESCHLAGEN - der Release-Zyklus bricht ab.")
     print("command: {}".format(fmt.get("command")))
     print("exit_code: {}".format(fmt.get("exit_code")))
@@ -139,7 +182,13 @@ python3 "$ROOT/scripts/release/pin_digests.py" \
   --rehearsal "$PROBE_DIR/predeploy-probe-manifest.json"
 
 echo "== release delta expectations + verifier =="
-DELTA_ROWS=$(python3 -c "import json;print(json.load(open('$PROBE_DIR/predeploy-probe-manifest.json'))['effective_delta']['changed_trader_count'])")
+DELTA_ROWS=$(python3 -c '
+import json, sys
+count = json.load(open(sys.argv[1]))["effective_delta"]["changed_trader_count"]
+if type(count) is not int or count < 0:
+    sys.exit("DELTA_ROWS: changed_trader_count must be a nonnegative integer")
+print(count)
+' "$PROBE_DIR/predeploy-probe-manifest.json")
 if [ "$DELTA_ROWS" = "0" ]; then
   echo "kein Seed-Delta in diesem Release (reine Code-Änderung) - kein release-delta-Verifier"
 else

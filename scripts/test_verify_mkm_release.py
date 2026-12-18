@@ -129,7 +129,7 @@ class MkmReleaseTests(unittest.TestCase):
         self.internal.commit()
 
     def verify(self):
-        run = subprocess.run([sys.executable, str(SCRIPT), "--since", SINCE,
+        run = subprocess.run([sys.executable, str(SCRIPT), "--diagnostic-only", "--since", SINCE,
                               "--data-dir", str(self.directory),
                               "--oracle", str(HISTORICAL_ORACLE)], capture_output=True, text=True)
         self.assertTrue(run.stdout, run.stderr)
@@ -196,14 +196,14 @@ class MkmReleaseTests(unittest.TestCase):
                     changed = self.manifest_with(ident, price=1.23)
                 self.public.execute("UPDATE source_article_snapshots SET manifest_json=?", (json.dumps(changed),))
                 result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.assertIn(message, result["failures"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
         with self.subTest(case="wrong-step-count"):
             self.internal.execute("SAVEPOINT mutation")
             self.internal.execute("UPDATE ingestion_steps SET items_upserted=56")
-            self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
+            self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["diagnostic_ok"])
             self.internal.execute("ROLLBACK TO mutation")
             self.internal.execute("RELEASE mutation")
 
@@ -217,7 +217,7 @@ class MkmReleaseTests(unittest.TestCase):
                 article["flat_quote"] = True
         self.public.execute("UPDATE source_article_snapshots SET manifest_json=?", (json.dumps(changed),))
         result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
-        self.assertFalse(result["ok"])
+        self.assertFalse(result["diagnostic_ok"])
         self.assertIn("invalid numeric metadata/tier contract", result["failures"])
         self.public.execute("ROLLBACK TO mutation")
         self.public.execute("RELEASE mutation")
@@ -236,7 +236,7 @@ class MkmReleaseTests(unittest.TestCase):
                     changed["articles"][-1]["article"] = "MKM-MS-02"
                 self.public.execute("UPDATE source_article_snapshots SET manifest_json=?", (json.dumps(changed),))
                 result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.assertIn("reviewed 61-article partition mismatch", result["failures"])
 
     def test_ms58_missing_quote_reused_variant_or_missing_acceptance_member_are_red(self):
@@ -255,7 +255,7 @@ class MkmReleaseTests(unittest.TestCase):
                     conditions = json.dumps(sorted(members, key=lambda a: a["article"]))
                     self.public.execute("UPDATE trader_materials SET conditions=? WHERE material_id=?", (conditions, mid))
                     self.public.execute("UPDATE article_acceptance_owners SET conditions=? WHERE material_id=?", (conditions, mid))
-                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
+                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["diagnostic_ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -266,7 +266,7 @@ class MkmReleaseTests(unittest.TestCase):
             with self.subTest(assignment=assignment):
                 self.public.execute("SAVEPOINT mutation")
                 self.public.execute(f"UPDATE prices SET {assignment} WHERE id=1")
-                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
+                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["diagnostic_ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -278,9 +278,21 @@ class MkmReleaseTests(unittest.TestCase):
         with self.subTest(pointer="updated_at"):
             self.public.execute("SAVEPOINT mutation")
             self.public.execute("UPDATE current_prices SET updated_at='2020-01-01'")
-            self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
+            self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["diagnostic_ok"])
             self.public.execute("ROLLBACK TO mutation")
             self.public.execute("RELEASE mutation")
+
+    def test_current_pointer_freshness_is_exact_to_nanosecond(self):
+        self.public.execute("SAVEPOINT mutation")
+        self.public.execute("UPDATE current_prices SET updated_at='2026-10-18T18:03:00Z'")
+        result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
+        self.assertTrue(result["diagnostic_ok"], result)
+        self.public.execute("UPDATE current_prices SET updated_at='2026-10-18T18:02:59.999999999Z'")
+        result = V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)
+        self.assertFalse(result["diagnostic_ok"])
+        self.assertIn("quote provenance/date/freshness mismatch", result["failures"])
+        self.public.execute("ROLLBACK TO mutation")
+        self.public.execute("RELEASE mutation")
 
     def test_acceptance_owner_mutations_fail(self):
         for table, assignment in (("trader_materials", "conditions='[]'"), ("trader_materials", "accepts=0"),
@@ -289,7 +301,7 @@ class MkmReleaseTests(unittest.TestCase):
             with self.subTest(table=table, assignment=assignment):
                 self.public.execute("SAVEPOINT mutation")
                 self.public.execute(f"UPDATE {table} SET {assignment}")
-                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["ok"])
+                self.assertFalse(V.verify(self.public, self.internal, SINCE, oracle_path=HISTORICAL_ORACLE)["diagnostic_ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -433,7 +445,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
         return V.verify(self.public, self.internal, ALL_REQUEST_SINCE)
 
     def verify_cli_default(self):
-        run = subprocess.run([sys.executable, str(SCRIPT), "--since", ALL_REQUEST_SINCE,
+        run = subprocess.run([sys.executable, str(SCRIPT), "--diagnostic-only", "--since", ALL_REQUEST_SINCE,
                               "--data-dir", str(self.directory)],
                              capture_output=True, text=True)
         self.assertTrue(run.stdout, run.stderr)
@@ -476,7 +488,9 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
 
     def test_persisted_all_request_state_passes_readonly(self):
         result = self.verify_default()
-        self.assertTrue(result["ok"], result)
+        self.assertTrue(result["diagnostic_ok"], result)
+        self.assertFalse(result["ok"])
+        self.assertFalse(result["scheduler_verified"])
         self.assertEqual((result["articles"], result["numeric"],
                           result["requests"], result["current_count"]), (61, 0, 61, 0))
         self.assertEqual(result["failures"], [])
@@ -498,7 +512,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
     def test_historical_oracle_rejects_the_same_all_request_state(self):
         result = V.verify(self.public, self.internal, ALL_REQUEST_SINCE,
                           oracle_path=HISTORICAL_ORACLE)
-        self.assertFalse(result["ok"])
+        self.assertFalse(result["diagnostic_ok"])
         self.assertIn("successful completed post-rollout 47-price step missing", result["failures"])
         self.assertIn("article partition differs from the reviewed partition", result["failures"])
         self.assertIn("article quote/request partition 0/61 != 47/14", result["failures"])
@@ -549,7 +563,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
                 self.internal.execute("SAVEPOINT mutation")
                 self.internal.execute(f"UPDATE ingestion_steps SET {assignment}")
                 result = self.verify_default()
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.assertIn("successful completed post-rollout 0-price step missing",
                               result["failures"])
                 self.internal.execute("ROLLBACK TO mutation")
@@ -558,7 +572,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
             self.internal.execute("SAVEPOINT mutation")
             self.internal.execute("DELETE FROM ingestion_steps")
             result = self.verify_default()
-            self.assertFalse(result["ok"])
+            self.assertFalse(result["diagnostic_ok"])
             self.assertIn("successful completed post-rollout 0-price step missing",
                           result["failures"])
             self.internal.execute("ROLLBACK TO mutation")
@@ -571,10 +585,64 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
                 self.internal.execute("SAVEPOINT mutation")
                 self.internal.execute(statement)
                 result = self.verify_default()
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.assertIn("canonical HTTP-200 source fetch missing", result["failures"])
                 self.internal.execute("ROLLBACK TO mutation")
                 self.internal.execute("RELEASE mutation")
+
+    def test_equivalent_utc_spellings_match_for_ledger_manifest_and_acceptance(self):
+        equivalent = self.LEDGER_AT.replace(".000000000+00:00", "Z")
+        for field in ("manifest", "ledger", "acceptance", "owner"):
+            with self.subTest(field=field):
+                self.public.execute("SAVEPOINT mutation")
+                try:
+                    if field == "manifest":
+                        self.mutate_manifest(lambda m: m.__setitem__("observed_at", equivalent))
+                    else:
+                        table = {"ledger": "source_article_snapshots", "acceptance": "trader_materials",
+                                 "owner": "article_acceptance_owners"}[field]
+                        self.public.execute(f"UPDATE {table} SET observed_at=?", (equivalent,))
+                    result = self.verify_default()
+                    self.assertTrue(result["diagnostic_ok"], result)
+                    self.assertFalse(result["ok"] or result["scheduler_verified"], result)
+                finally:
+                    self.public.execute("ROLLBACK TO mutation")
+                    self.public.execute("RELEASE mutation")
+
+    def test_ledger_manifest_and_acceptance_reject_ns_difference_and_malformed_instants(self):
+        for field in ("manifest", "ledger", "acceptance", "owner"):
+            for stamp in ("2026-12-18T02:00:10.000000001+00:00",
+                          "2026-12-18T02:00:09.999999999Z",
+                          "2026-12-18T02:00:10.１Z", "not-a-timestamp"):
+                with self.subTest(field=field, stamp=stamp):
+                    self.public.execute("SAVEPOINT mutation")
+                    try:
+                        if field == "manifest":
+                            self.mutate_manifest(lambda m: m.__setitem__("observed_at", stamp))
+                        else:
+                            table = {"ledger": "source_article_snapshots", "acceptance": "trader_materials",
+                                     "owner": "article_acceptance_owners"}[field]
+                            self.public.execute(f"UPDATE {table} SET observed_at=?", (stamp,))
+                        result = self.verify_default()
+                        self.assertFalse(result["diagnostic_ok"], result)
+                        expected = ("manifest scope/freshness mismatch" if field in ("manifest", "ledger")
+                                    else "acceptance contract/ownership differs from latest manifest")
+                        self.assertIn(expected, result["failures"])
+                    finally:
+                        self.public.execute("ROLLBACK TO mutation")
+                        self.public.execute("RELEASE mutation")
+
+        # Matching malformed values must not compare as valid instants.
+        self.public.execute("SAVEPOINT mutation")
+        malformed = "2026-12-18T02:00:10.１Z"
+        self.mutate_manifest(lambda m: m.__setitem__("observed_at", malformed))
+        for table in ("source_article_snapshots", "trader_materials", "article_acceptance_owners"):
+            self.public.execute(f"UPDATE {table} SET observed_at=?", (malformed,))
+        result = self.verify_default()
+        self.assertFalse(result["diagnostic_ok"], result)
+        self.assertIn("manifest scope/freshness mismatch", result["failures"])
+        self.public.execute("ROLLBACK TO mutation")
+        self.public.execute("RELEASE mutation")
 
     def test_ledger_freshness_window_and_missing_fail(self):
         with self.subTest(case="stale-and-outside-step-window"):
@@ -583,7 +651,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
             self.public.execute("UPDATE source_article_snapshots SET observed_at=?", (stale,))
             self.mutate_manifest(lambda m: m.__setitem__("observed_at", stale))
             result = self.verify_default()
-            self.assertFalse(result["ok"])
+            self.assertFalse(result["diagnostic_ok"])
             self.assertIn("manifest scope/freshness mismatch", result["failures"])
             self.assertIn("manifest is not from latest completed step window", result["failures"])
             self.public.execute("ROLLBACK TO mutation")
@@ -592,7 +660,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
             self.public.execute("SAVEPOINT mutation")
             self.public.execute("DELETE FROM source_article_snapshots")
             result = self.verify_default()
-            self.assertFalse(result["ok"])
+            self.assertFalse(result["diagnostic_ok"])
             self.assertIn("complete article ledger missing", result["failures"])
             self.public.execute("ROLLBACK TO mutation")
             self.public.execute("RELEASE mutation")
@@ -610,7 +678,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
                 self.public.execute("SAVEPOINT mutation")
                 self.mutate_manifest(lambda m, mutate=mutate: mutate(self.article(m, "MET-KA-60")))
                 result = self.verify_default()
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.assertIn("request article contains numeric contract", result["failures"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
@@ -634,7 +702,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
         self.insert_current("kabel-kupfer", "60%", 1.23,
                             self.semantic(self.article(changed, "MET-KA-60")))
         result = self.verify_default()
-        self.assertFalse(result["ok"])
+        self.assertFalse(result["diagnostic_ok"])
         self.assertIn("article partition differs from the reviewed partition", result["failures"])
         self.assertIn("article quote/request partition 1/60 != 0/61", result["failures"])
         self.public.execute("ROLLBACK TO mutation")
@@ -645,7 +713,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
         article = self.article(self.manifest, "MET-KA-60")
         self.insert_current(article["material"], article["variant"], 1.23, self.semantic(article))
         result = self.verify_default()
-        self.assertFalse(result["ok"])
+        self.assertFalse(result["diagnostic_ok"])
         self.assertIn("request article still has Current quote", result["failures"])
         self.assertIn("unexpected same-source Current keys; legacy alias or unproven leftovers "
                       "require review", result["failures"])
@@ -658,7 +726,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
             self.mutate_manifest(lambda m: self.article(m, m["articles"][-1]["article"])
                                  .__setitem__("article", "MKM-MS-02"))
             result = self.verify_default()
-            self.assertFalse(result["ok"])
+            self.assertFalse(result["diagnostic_ok"])
             self.assertIn("reviewed 61-article partition mismatch", result["failures"])
             self.public.execute("ROLLBACK TO mutation")
             self.public.execute("RELEASE mutation")
@@ -670,7 +738,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
 
             self.mutate_manifest(duplicate)
             result = self.verify_default()
-            self.assertFalse(result["ok"])
+            self.assertFalse(result["diagnostic_ok"])
             self.assertIn("reviewed 61-article partition mismatch", result["failures"])
             self.public.execute("ROLLBACK TO mutation")
             self.public.execute("RELEASE mutation")
@@ -695,7 +763,7 @@ class MkmAllRequestReleaseTests(unittest.TestCase):
                     if raw.strip():
                         self.public.execute(raw)
                 result = self.verify_default()
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.assertIn(message, result["failures"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")

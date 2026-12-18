@@ -15,7 +15,7 @@ pub mod users;
 
 pub use geocode::geocode_key;
 pub use oauth::{AccessTokenRow, OAuthClientRow, OAuthCodeRow, RefreshTokenRow};
-pub use pipeline::{FetchRecord, RunRow};
+pub use pipeline::{is_canonical_scheduler_invocation, FetchRecord, RunRow};
 pub use users::{ApiTokenSecret, ApiTokenView, SessionRow, UserRow};
 
 /// Private internal database handle.
@@ -26,18 +26,29 @@ pub struct InternalDb {
 
 impl InternalDb {
     /// Open (creating parent dirs and schema) the internal database.
+    ///
+    /// Pipeline initialization/validation and the four domain schema batches
+    /// commit together; failure in that phase rolls back its logical SQLite
+    /// changes. Directory creation and journal setup precede it. Privacy key
+    /// loading/creation and privacy migration follow the schema commit and can
+    /// fail with schema changes already durable: not every open error is atomic.
     pub fn open(data_dir: &std::path::Path) -> Result<Self, StoreError> {
         std::fs::create_dir_all(data_dir).map_err(|e| {
             StoreError::Db(rusqlite::Error::InvalidPath(data_dir.join(e.to_string())))
         })?;
         let mut conn = rusqlite::Connection::open(data_dir.join("internal.db"))?;
         conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
-        // Domain schemas, in dependency order (users first for FK targets).
-        conn.execute_batch(users::SCHEMA)?;
-        conn.execute_batch(geocode::SCHEMA)?;
-        conn.execute_batch(oauth::SCHEMA)?;
-        conn.execute_batch(pipeline::SCHEMA)?;
-        conn.execute_batch(sharing::SCHEMA)?;
+        // One caller-owned schema transaction, with no intermediate commit
+        // or savepoint. The batches contain ordinary DDL only. Ingestion has
+        // no cross-domain FKs; users precedes the remaining FK dependents.
+        let tx = conn.transaction()?;
+        pipeline::migrate(&tx)?;
+        tx.execute_batch(users::SCHEMA)?;
+        tx.execute_batch(geocode::SCHEMA)?;
+        tx.execute_batch(oauth::SCHEMA)?;
+        tx.execute_batch(sharing::SCHEMA)?;
+        tx.commit()?;
+        // Preserve the separate privacy/key-file phase after schema commit.
         let username_key = privacy::load_key(&conn, data_dir)?;
         privacy::migrate(&mut conn, &username_key)?;
         Ok(Self {

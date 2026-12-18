@@ -1,16 +1,33 @@
 #!/usr/bin/env python3
-"""Bounded read-only rollout gate; not a source oracle or scheduler-trigger proof.
+"""Read-only Kernschrott diagnostics; release verification is disabled.
 
+--diagnostic-only checks persisted data without proving scheduler provenance.
+Release mode is blocked until the shared verified-observation API is integrated.
 Pair with reviewed source inventory and deployment journal. No ingestion runs.
 The two databases are independently sampled. Fixed counts require source review
 if the price list changes. Conditions are read from base rows, not the notes-free
 Current view. This does not establish immutable history for this legacy handler.
 """
 import argparse
+import importlib.util
 import json
 import math
-import sqlite3
+from functools import cache
 from pathlib import Path
+
+
+@cache
+def _gate():
+    # Only explicit diagnostics may load the unverified sibling.
+    spec = importlib.util.spec_from_file_location(
+        "scheduler_gate_context", Path(__file__).resolve().with_name("scheduler_gate_context.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def connect(path):
+    return _gate().connect(path)
 
 SLUG = "by-regensburg-kernschrott-recycling"
 URL = "https://www.kernschrott-recycling.de/elektro"
@@ -25,30 +42,20 @@ MATERIALS = REQUESTS | {
 }
 
 
-def connect(path):
-    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA query_only=ON")
-    return db
-
-
-def verify(public, internal, since):
-    if public.execute("SELECT julianday(?)", (since,)).fetchone()[0] is None:
-        raise ValueError("invalid rollout timestamp")
+def _check_data(public, internal, since, steps):
+    gate = _gate()
     failures = []
 
     def fresh(timestamp):
-        return public.execute("SELECT julianday(?)>=julianday(?)", (timestamp, since)).fetchone()[0] == 1
+        return gate.within(timestamp, since)
 
-    step = internal.execute(
-        "SELECT * FROM ingestion_steps WHERE scraper=? AND julianday(started_at)>=julianday(?) ORDER BY id DESC LIMIT 1",
-        (SLUG, since),
-    ).fetchone()
+    step = steps[SLUG]
     if step is None:
         failures.append("missing post-rollout step")
     else:
         message = step["message"] or ""
-        if step["status"] != "ok" or step["items_upserted"] != 38 or not fresh(step["finished_at"]):
+        if (step["status"] != "ok" or step["items_upserted"] != 38
+                or not gate.within(step["finished_at"], step["started_at"])):
             failures.append("step status/count/completion mismatch")
         if "CANARY" in message or "1 übersprungen" not in message or "Leiterplatten Kl. 3" not in message:
             failures.append("missing explicit Class-3 quarantine or canary")
@@ -83,7 +90,11 @@ def verify(public, internal, since):
             dated = isinstance(extra, dict) and extra.get("published_at_basis") == "page_stated"
         except (TypeError, ValueError):
             dated = False
-        if not dated or public.execute("SELECT julianday(?)=julianday('2026-10-06')", (row["published_at"],)).fetchone()[0] != 1:
+        # The source states a calendar day. Preserve both that date and its
+        # UTC-midnight normalization without rounding an adjacent instant.
+        if (not dated or (row["published_at"] != "2026-10-06"
+                          and not gate.within(row["published_at"], "2026-10-06T00:00:00Z",
+                                              "2026-10-06T00:00:00Z"))):
             failures.append("reviewed page date missing or changed")
         if not all(text in (row["notes"] or "") for text in (RESERVATION, EXCLUSION)):
             failures.append("quote conditions missing")
@@ -112,15 +123,25 @@ def verify(public, internal, since):
     return {"ok": not failures, "current_count": len(rows), "aggregate_count": len(aggregates), "failures": sorted(set(failures))}
 
 
+def verify(public, internal, since):
+    """Unbound API calls are data diagnostics only, never release evidence."""
+    return _gate().diagnose(public, internal, since, (SLUG,), _check_data)[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--since", required=True)
+    parser.add_argument("--since", required=True, help="exact candidate_started_utc in release mode")
     parser.add_argument("--data-dir", type=Path, default=Path("/var/lib/schrott-mcp"))
+    parser.add_argument("--diagnostic-only", action="store_true",
+                        help="only check recorded data; no scheduler claim or release OK")
     args = parser.parse_args()
-    with connect(args.data_dir / "public.db") as public, connect(args.data_dir / "internal.db") as internal:
-        result = verify(public, internal, args.since)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if result["ok"] else 1
+    if not args.diagnostic_only:
+        failure = {"ok": False, "scheduler_verified": False, "mode": "release",
+                   "failures": ["scheduler provenance unverified: protected rollout binding and verified "
+                                "read-only observation required; shared observation API not integrated"]}
+        print(json.dumps(failure, indent=2))
+        return 2
+    return _gate().run_cli(args, (SLUG,), _check_data)
 
 
 if __name__ == "__main__":

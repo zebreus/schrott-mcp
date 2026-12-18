@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -68,7 +69,7 @@ class VerifyReleaseTests(unittest.TestCase):
         self.internal.commit()
 
     def verify(self):
-        result = subprocess.run([sys.executable, str(SCRIPT), "--since", SINCE,
+        result = subprocess.run([sys.executable, str(SCRIPT), "--diagnostic-only", "--since", SINCE,
                                  "--data-dir", str(self.directory)], capture_output=True, text=True)
         self.assertTrue(result.stdout, result.stderr)
         return result.returncode, json.loads(result.stdout)
@@ -77,7 +78,8 @@ class VerifyReleaseTests(unittest.TestCase):
         before = [(path.read_bytes()) for path in (self.directory / "public.db", self.directory / "internal.db")]
         code, results = self.verify()
         self.assertEqual(code, 0)
-        self.assertTrue(all(result["ok"] for result in results))
+        self.assertTrue(all(result["diagnostic_ok"] for result in results))
+        self.assertTrue(all(not result["ok"] and not result["scheduler_verified"] for result in results))
         after = [(path.read_bytes()) for path in (self.directory / "public.db", self.directory / "internal.db")]
         self.assertEqual(before, after)
 
@@ -112,7 +114,7 @@ class VerifyReleaseTests(unittest.TestCase):
     def test_connection_blocks_writes_even_if_query_only_is_disabled(self):
         path = self.directory / "public.db"
         before = path.read_bytes()
-        with VERIFIER.connect(path) as db:
+        with closing(VERIFIER.connect(path)) as db:
             self.assertEqual(db.execute("PRAGMA query_only").fetchone()[0], 1)
             with self.assertRaises(sqlite3.OperationalError):
                 db.execute("DELETE FROM traders")

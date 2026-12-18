@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
@@ -210,7 +211,7 @@ class DrawWaveScopeTests(unittest.TestCase):
         self.dossier.write_text("after\n", encoding="utf-8")
         self._git("add", "--", "dossiers")
         self.db = self.root / "pool.db"
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("CREATE TABLE traders(slug TEXT, state TEXT, website TEXT, street TEXT)")
             conn.executemany("INSERT INTO traders VALUES (?, 'NI', '', '')",
                              [("ni-test-example",), ("ni-fresh-example",)])
@@ -293,7 +294,7 @@ class DrawWaveScopeTests(unittest.TestCase):
             path.write_text("new fixture\n", encoding="utf-8")
         self.assertEqual(self._git("check-ignore", "dossiers/ignored/ni-ignored-example.md"),
                          "dossiers/ignored/ni-ignored-example.md")
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.executemany("INSERT INTO traders VALUES (?, 'NI', '', '')",
                              [("ni-new-example",), ("ni-ignored-example",)])
         db_before = self.db.read_bytes()
@@ -334,7 +335,7 @@ class DrawWaveScopeTests(unittest.TestCase):
         self._git("add", "-A", "--", "dossiers", "research")
         self._git("config", "diff.renames", "true")
         self.assertIn("R100", self._git("diff", "--name-status", self.base, "--", "dossiers/"))
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.executemany("INSERT INTO traders VALUES (?, 'NI', '', '')",
                              [("ni-renamed-example",), ("ni-deleted-example",)])
         for cwd in (self.root, nested):
@@ -392,7 +393,7 @@ class DrawWaveScopeTests(unittest.TestCase):
             slugs.append("ni-raw-directory-example")
         self._git("config", "core.quotePath", "true")
         self._git("config", "diff.relative", "true")
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("DELETE FROM traders")
             conn.executemany("INSERT INTO traders VALUES (?, 'NI', '', '')",
                              [(slug,) for slug in slugs + ["ni-fresh-example"]])

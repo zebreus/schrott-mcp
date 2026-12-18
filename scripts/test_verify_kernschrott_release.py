@@ -67,7 +67,7 @@ class KernReleaseTests(unittest.TestCase):
         self.internal.commit()
 
     def verify(self):
-        run = subprocess.run([sys.executable, str(SCRIPT), "--since", SINCE,
+        run = subprocess.run([sys.executable, str(SCRIPT), "--diagnostic-only", "--since", SINCE,
                               "--data-dir", str(self.directory)], capture_output=True, text=True)
         self.assertTrue(run.stdout, run.stderr)
         return run.returncode, json.loads(run.stdout)
@@ -85,6 +85,15 @@ class KernReleaseTests(unittest.TestCase):
                 db.close()
         self.assertEqual(before, [path.read_bytes() for path in paths])
 
+    def test_page_stated_calendar_day_is_still_supported(self):
+        self.public.execute("UPDATE prices SET published_at='2026-10-06'")
+        self.public.commit()
+        code, result = self.verify()
+        self.assertEqual(code, 0, result)
+        self.assertTrue(result["diagnostic_ok"])
+        self.assertFalse(result["ok"])
+        self.assertFalse(result["scheduler_verified"])
+
     def test_independent_bad_quote_contracts_fail(self):
         for assignment in ("price=0", "notes=''", "observed_at='2020-01-01'", "source_url='wrong'",
                            "published_at=NULL", "extra_json='[]'", "variant='Leiterplatten Kl. 3'",
@@ -93,7 +102,7 @@ class KernReleaseTests(unittest.TestCase):
                 self.public.execute("SAVEPOINT mutation")
                 self.public.execute(f"UPDATE prices SET {assignment} WHERE id=2")
                 result = V.verify(self.public_as_rows(), self.internal_as_rows(), SINCE)
-                self.assertFalse(result["ok"])
+                self.assertFalse(result["diagnostic_ok"])
                 self.public.execute("ROLLBACK TO mutation")
                 self.public.execute("RELEASE mutation")
 
@@ -117,7 +126,7 @@ class KernReleaseTests(unittest.TestCase):
             with self.subTest(assignment=assignment):
                 self.internal.execute("SAVEPOINT mutation")
                 self.internal.execute(f"UPDATE {table} SET {assignment}")
-                self.assertFalse(V.verify(self.public_as_rows(), self.internal_as_rows(), SINCE)["ok"])
+                self.assertFalse(V.verify(self.public_as_rows(), self.internal_as_rows(), SINCE)["diagnostic_ok"])
                 self.internal.execute("ROLLBACK TO mutation")
                 self.internal.execute("RELEASE mutation")
 
