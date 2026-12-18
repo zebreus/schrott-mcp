@@ -13,7 +13,7 @@
 //! Bruchgold"). Chips map to fineness variants, the mixed category fans
 //! out to gold + zahngold with the raw label as conditions.
 
-use scraper::{Html, Selector};
+use scraper::{ElementRef, Html, Node, Selector};
 
 use super::super::{fetch_text, Handler, HandlerOutcome, Schedule, ScrapedAcceptance, TraderInfo};
 use crate::IngestError;
@@ -67,7 +67,9 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
         prices: vec![],
         acceptances,
         trader_info,
-        website_alive: true,
+        // The storefront URL is not the stored Goldpit URL. Do not mark the
+        // stored website active or refresh its check timestamp from this fetch.
+        website_alive: false,
         skipped_labels,
         fetch_url: URL.to_owned(),
         status_code: status,
@@ -188,100 +190,357 @@ fn parse(html: &str) -> Result<(Vec<String>, Vec<String>), IngestError> {
     Ok((labels, js_notes))
 }
 
-/// Bespoke contact extraction for THIS impressum only: the
-/// `data-impressum-module="anbieter"` card (heading "Angaben gemäß § 5
-/// Digitale-Dienste-Gesetz (DDG)") holds the owner line, the
-/// `data-contact-address-html` span ("Bahnhofstr. 9 / 66280 Sulzbach /
-/// Saar") and the `data-setting-text="firma.email|firma.festnetz"` contact
-/// lines. Missing card → loud error, never a guessed fallback.
+/// Only the provider slot of this Impressum. On 18.12.2026 the site's
+/// storefront and this card showed the same address. The current card has
+/// `h3.t` followed directly by `p.p` (name, street, locality, country); the
+/// legacy card had the marked span after the operator's name. Do not mix the
+/// layouts or look for a usable address elsewhere on the page.
 fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
-    let doc = Html::parse_document(imp);
-    let card_sel =
-        Selector::parse("div[data-impressum-module=\"anbieter\"]").expect("valid selector");
-    let card = doc
-        .select(&card_sel)
-        .next()
-        .ok_or_else(|| IngestError::Parse {
-            url: IMPRESSUM_URL.to_owned(),
-            detail: "Anbieter-Block fehlt".to_owned(),
-        })?;
-    let addr_sel = Selector::parse("span[data-contact-address-html]").expect("valid selector");
-    let addr_html = card.select(&addr_sel).next().map(|el| el.inner_html());
-    let Some(addr_html) = addr_html else {
-        return Err(IngestError::Parse {
-            url: IMPRESSUM_URL.to_owned(),
-            detail: "Adress-Block fehlt".to_owned(),
-        });
+    const PROVIDER: &str = "Peter Zytelewski";
+    const HEADING: &str = "Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)";
+    let fail = |detail: &str| IngestError::Parse {
+        url: IMPRESSUM_URL.to_owned(),
+        detail: detail.to_owned(),
     };
-    let addr_lines: Vec<String> = addr_html
-        .split("<br")
-        .map(strip_fragment)
-        .filter(|s| !s.is_empty())
-        .collect();
-    let (mut street, mut postcode, mut city) = (String::new(), String::new(), String::new());
-    if addr_lines.len() >= 2 {
-        street = addr_lines[0].clone();
-        let mut it = addr_lines[1].split_whitespace();
-        if let (Some(pc), Some(ci)) = (it.next(), it.next()) {
-            if pc.len() == 5 && pc.chars().all(|c| c.is_ascii_digit()) {
-                postcode = pc.to_owned();
-                city = it.fold(ci.to_owned(), |a, b| format!("{a} {b}"));
+    let malformed = || fail("Adress-Block unvollständig oder ungültig");
+    let ambiguous = || fail("Adress-Block mehrdeutig oder abweichend");
+    let invalid_contacts = || fail("Kontakt-Block mehrdeutig oder ungültig");
+    let doc = Html::parse_document(imp);
+    let provider = Selector::parse("[data-impressum-module=\"anbieter\"]").expect("valid selector");
+    let mut cards = doc.select(&provider);
+    let card = cards.next().ok_or_else(|| fail("Anbieter-Block fehlt"))?;
+    if cards.next().is_some() {
+        return Err(fail("Anbieter-Block mehrdeutig"));
+    }
+    let ancestors = || card.ancestors().filter_map(ElementRef::wrap);
+    // Stick to the observed containers. A card inside a dialog, template,
+    // collapsed details, etc. is not the provider slot, even if unique.
+    if card.value().name() != "div"
+        || !has_class(card, "card")
+        || ancestors().any(|el| {
+            !matches!(
+                el.value().name(),
+                "html" | "body" | "main" | "div" | "aside"
+            ) || outside_provider_layout(el)
+        })
+        // scraper's descendent_elements() includes the card itself.
+        || card.descendent_elements().any(outside_provider_layout)
+        || card
+            .children()
+            .any(|n| !n.value().is_element() && !layout_space(n.value()))
+    {
+        return Err(fail("Anbieter-Block hat unerwartete Struktur"));
+    }
+    let mut blocks = card.child_elements();
+    let heading = blocks
+        .next()
+        .filter(|el| el.value().name() == "h3" && el.child_elements().next().is_none())
+        .filter(|el| normalize(&el.text().collect::<String>()) == HEADING)
+        .ok_or_else(|| fail("Anbieter-Überschrift fehlt"))?;
+    let primary = blocks
+        .next()
+        .filter(|el| el.value().name() == "p")
+        .ok_or_else(|| fail("Adress-Block fehlt"))?;
+    let mut marked = card
+        .descendent_elements()
+        .filter(|el| el.attr("data-contact-address-html").is_some());
+    let legacy = marked.next();
+    if marked.next().is_some() {
+        return Err(fail("Adress-Block mehrdeutig"));
+    }
+
+    let (address, contact_paragraph) = if let Some(span) = legacy {
+        let mut content = primary.children().filter(|n| !layout_space(n.value()));
+        let name = content.next().and_then(ElementRef::wrap);
+        if !name.is_some_and(|el| {
+            el.value().name() == "span"
+                && el.child_elements().next().is_none()
+                && normalize(&el.text().collect::<String>()) == PROVIDER
+        }) {
+            return Err(fail("Anbietername fehlt oder weicht ab"));
+        }
+        if content
+            .next()
+            .and_then(ElementRef::wrap)
+            .is_none_or(|el| el.value().name() != "br")
+            || span.value().name() != "span"
+            || content.next().and_then(ElementRef::wrap) != Some(span)
+            || blocks.next().is_some()
+        {
+            return Err(ambiguous());
+        }
+        (span, Some(primary))
+    } else {
+        if !ancestors().any(|el| el.value().name() == "main")
+            || !has_class(heading, "t")
+            || !has_class(primary, "p")
+        {
+            return Err(fail("Adress-Block fehlt"));
+        }
+        // Only this optional sibling can be a contact paragraph, never an
+        // alternative address. Its lines are checked before using the address.
+        let contacts = blocks.next();
+        if contacts.is_some_and(|el| el.value().name() != "p" || !has_class(el, "p"))
+            || blocks.next().is_some()
+        {
+            return Err(ambiguous());
+        }
+        (primary, contacts)
+    };
+
+    let (mut info, accepted_markers) = match contact_paragraph {
+        Some(paragraph) => read_contact_slot(paragraph, legacy).ok_or_else(invalid_contacts)?,
+        None => (TraderInfo::default(), 0),
+    };
+    if card
+        .descendent_elements()
+        .filter(|el| {
+            el.attr("data-setting-text")
+                .and_then(contact_marker)
+                .is_some()
+        })
+        .count()
+        != accepted_markers
+    {
+        return Err(invalid_contacts());
+    }
+
+    let lines = address_lines(address).ok_or_else(malformed)?;
+    let (street, locality) = match (legacy.is_some(), lines.as_slice()) {
+        (true, [street, locality]) => (street, locality),
+        (false, [name, street, locality, country]) if country == "Deutschland" => {
+            if name != PROVIDER {
+                return Err(fail("Anbietername fehlt oder weicht ab"));
+            }
+            (street, locality)
+        }
+        _ => return Err(malformed()),
+    };
+    let has_street_and_number = street.split_once(' ').is_some_and(|(name, number)| {
+        name.strip_suffix("str.")
+            .or_else(|| name.strip_suffix("straße"))
+            .is_some_and(|stem| !stem.is_empty() && stem.chars().all(char::is_alphabetic))
+            && !number.is_empty()
+            && number.bytes().all(|b| b.is_ascii_digit())
+    });
+    let (postcode, city) = locality.split_once(' ').ok_or_else(malformed)?;
+    if !has_street_and_number
+        || postcode != "66280"
+        || !matches!(
+            (legacy.is_some(), city),
+            (_, "Sulzbach") | (true, "Sulzbach / Saar")
+        )
+    {
+        return Err(malformed());
+    }
+    info.street.clone_from(street);
+    info.postcode = postcode.to_owned();
+    info.city = city.to_owned();
+    Ok(info)
+}
+
+fn has_class(el: ElementRef<'_>, class: &str) -> bool {
+    el.value().classes().any(|c| c == class)
+}
+
+fn outside_provider_layout(el: ElementRef<'_>) -> bool {
+    // Neither provider layout overrides native roles. In particular a div
+    // with role="contentinfo" is a footer, not a source of trader details.
+    el.attr("role").is_some()
+        || el.attr("hidden").is_some()
+        || el.attr("inert").is_some()
+        || el.attr("popover").is_some()
+        || el
+            .attr("aria-hidden")
+            .is_some_and(|value| value.trim().eq_ignore_ascii_case("true"))
+        // This is a structural check, not a CSS renderer. Unknown classes
+        // and inline styles are outside the two checked layouts.
+        || el.attr("style").is_some_and(|value| !value.trim().is_empty())
+        || el.value().classes().any(|class| {
+            !matches!(
+                class,
+                "page" | "main" | "main-pad" | "hero" | "panel" | "inner" | "section" | "grid"
+                    | "card" | "t" | "p" | "textlink"
+            )
+        })
+}
+
+fn layout_space(node: &Node) -> bool {
+    node.is_comment() || node.as_text().is_some_and(|text| text.trim().is_empty())
+}
+
+fn normalize(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn address_lines(el: ElementRef<'_>) -> Option<Vec<String>> {
+    let mut lines = vec![String::new()];
+    for child in el.children() {
+        match child.value() {
+            Node::Text(text) => lines.last_mut().expect("at least one line").push_str(text),
+            Node::Element(el) if el.name() == "br" => lines.push(String::new()),
+            Node::Comment(_) => {}
+            _ => return None,
+        }
+    }
+    Some(lines.iter().map(|line| normalize(line)).collect())
+}
+
+// Labels, old bindings, and link schemes for this provider card only.
+const CONTACT_FIELDS: [(&str, &str, &str); 3] = [
+    ("E-Mail:", "firma.email", "mailto:"),
+    ("Festnetz:", "firma.festnetz", "tel:"),
+    ("Mobiltelefon:", "firma.mobil", "tel:"),
+];
+
+fn contact_marker(key: &str) -> Option<usize> {
+    CONTACT_FIELDS
+        .iter()
+        .position(|&(_, marker, _)| marker == key)
+}
+
+/// The new sibling contains labelled links; only the legacy tail can provide
+/// contact values, from its explicitly marked direct links or spans.
+fn read_contact_slot(
+    paragraph: ElementRef<'_>,
+    after_address: Option<ElementRef<'_>>,
+) -> Option<(TraderInfo, usize)> {
+    let mut children = paragraph.children();
+    if let Some(address) = after_address {
+        children.find(|node| ElementRef::wrap(*node) == Some(address))?;
+    }
+    let mut label = None;
+    let mut line_complete = false;
+    let mut seen = [false; CONTACT_FIELDS.len()];
+    let mut info = TraderInfo::default();
+    let mut accepted_markers = 0;
+    for node in children.filter(|node| !layout_space(node.value())) {
+        if let Some(text) = node.value().as_text() {
+            if line_complete || label.is_some() {
+                return None;
+            }
+            label = Some(
+                CONTACT_FIELDS
+                    .iter()
+                    .position(|&(name, _, _)| name == text.trim())?,
+            );
+            continue;
+        }
+        let element = ElementRef::wrap(node)?;
+        let (tag, marker) = (element.value().name(), element.attr("data-setting-text"));
+        if tag == "br" && marker.is_none() && label.is_none() {
+            line_complete = false;
+            continue;
+        }
+        if line_complete || element.child_elements().next().is_some() {
+            return None;
+        }
+        let field = match (tag, marker, after_address.is_some()) {
+            ("a" | "span", Some(key), true) => contact_marker(key)?,
+            ("a", None, _) => label?,
+            _ => return None,
+        };
+        if label.take().is_some_and(|expected| expected != field) || seen[field] {
+            return None;
+        }
+        let (_, key, scheme) = CONTACT_FIELDS[field];
+        if element
+            .attr("data-setting-href")
+            .is_some_and(|binding| binding.strip_suffix("Href") != Some(key))
+        {
+            return None;
+        }
+        let visible = normalize(&element.text().collect::<String>());
+        let target = match element.attr("href") {
+            Some(href) if tag == "a" => href.strip_prefix(scheme)?,
+            None if marker.is_some() => &visible,
+            _ => return None,
+        };
+        if !contact_matches(scheme, &visible, target) {
+            return None;
+        }
+        if marker.is_some() {
+            accepted_markers += 1;
+            match key {
+                "firma.email" => info.email = visible,
+                "firma.festnetz" => info.phone = visible,
+                _ => {}
             }
         }
+        seen[field] = true;
+        line_complete = true;
     }
-    // Contact lines carry data-setting-text markers (firma.email,
-    // firma.festnetz, firma.mobil) — select them directly.
-    let any_sel = Selector::parse("[data-setting-text]").expect("valid selector");
-    let mut phone = String::new();
-    let mut email = String::new();
-    for el in card.select(&any_sel) {
-        let key = el.value().attr("data-setting-text").unwrap_or_default();
-        let value = el
-            .text()
-            .collect::<String>()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        match key {
-            "firma.email" if email.is_empty() => email = value,
-            "firma.festnetz" if phone.is_empty() => phone = value,
-            _ => {}
+    (label.is_none() && (after_address.is_some() || seen.into_iter().any(|field| field)))
+        .then_some((info, accepted_markers))
+}
+
+// Never pick one side of a disagreement between a label and its link.
+fn contact_matches(scheme: &str, visible: &str, target: &str) -> bool {
+    if scheme == "tel:" {
+        return phone_key(visible).is_some_and(|key| phone_key(target) == Some(key));
+    }
+    // Only a single plain recipient, optionally with a simple subject. Do
+    // not silently discard additional recipients or other mailto headers.
+    let recipient = match target.split_once('?') {
+        None => target,
+        Some((recipient, query)) => {
+            if !query.strip_prefix("subject=").is_some_and(|subject| {
+                subject
+                    .replace("%20", " ")
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || " +_-.,".contains(c))
+            }) {
+                return false;
+            }
+            recipient
         }
-    }
-    if street.is_empty() && phone.is_empty() && email.is_empty() {
-        return Err(IngestError::Parse {
-            url: IMPRESSUM_URL.to_owned(),
-            detail: "keine Kontaktdaten gefunden".to_owned(),
-        });
-    }
-    Ok(TraderInfo {
-        street,
-        postcode,
-        city,
-        phone,
-        email,
+    };
+    visible.split_once('@').is_some_and(|(local, domain)| {
+        !local.is_empty()
+            && !local.starts_with('.')
+            && !local.ends_with('.')
+            && !local.contains("..")
+            && local
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
+            && domain.contains('.')
+            && domain.split('.').all(|part| {
+                !part.is_empty()
+                    && !part.starts_with('-')
+                    && !part.ends_with('-')
+                    && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            })
+            && recipient
+                .split_once('@')
+                .is_some_and(|(name, host)| local == name && domain.eq_ignore_ascii_case(host))
     })
 }
 
-/// Strip tags from a `<br>`-split fragment (drop up to the first '>'
-/// first so attributes never parse as text).
-fn strip_fragment(s: &str) -> String {
-    let s = match s.find('>') {
-        Some(i) => &s[i + 1..],
-        None => s,
+/// German trunk or country prefix; at most one area/subscriber separator.
+/// Do not concatenate an arbitrary list of numbers into a single contact.
+fn phone_key(value: &str) -> Option<String> {
+    let national = if let Some(rest) = value
+        .strip_prefix("+49")
+        .or_else(|| value.strip_prefix("0049"))
+    {
+        let rest = rest.trim_start();
+        rest.strip_prefix("(0)").unwrap_or(rest).trim_start()
+    } else {
+        value.strip_prefix('0')?
     };
-    let mut out = String::new();
-    let mut in_tag = false;
-    for c in s.chars() {
-        if c == '<' {
-            in_tag = true;
-        } else if c == '>' {
-            in_tag = false;
-        } else if !in_tag {
-            out.push(c);
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let key = match national.split_once([' ', '-', '/']) {
+        Some((area, number)) if (2..=5).contains(&area.len()) && digits(area) && digits(number) => {
+            // Even the first group could already be a whole national number.
+            if area.len() >= 5 && number.starts_with('0') && number.len() >= 6 {
+                return None;
+            }
+            format!("{area}{number}")
         }
-    }
-    out.split_whitespace().collect::<Vec<_>>().join(" ")
+        None if digits(national) => national.to_owned(),
+        _ => return None,
+    };
+    (5..=13).contains(&key.len()).then_some(key)
 }
 
 #[cfg(test)]
@@ -353,6 +612,289 @@ mod tests {
             ])
         );
         assert_eq!(grade_for("Ankaufsbedingungen"), None);
+    }
+
+    // 18.12.2026: only the verified provider card, with invented street
+    // and contact values. Unmarked links are not contact enrichment.
+    const CURRENT_ADDRESS: &str =
+        r#"<p class="p">Peter Zytelewski<br>Beispielstr. 7<br>66280 Sulzbach<br>Deutschland</p>"#;
+    const CURRENT_CONTACTS: &str = r#"<p class="p">
+        E-Mail: <a class="textlink" href="mailto:test@example.invalid">test@example.invalid</a><br>
+        Festnetz: <a class="textlink" href="tel:+49000000000">0000-000000</a><br>
+        Mobiltelefon: <a class="textlink" href="tel:+49000000001">0000-000001</a></p>"#;
+    const LEGACY_ADDRESS: &str = r#"<p><span>Peter Zytelewski</span><br>
+        <span data-contact-address-html="">Beispielstr. 8<br>66280 Sulzbach / Saar</span><br><br>
+        E-Mail: <a data-setting-text="firma.email">alt@example.invalid</a></p>"#;
+
+    fn provider_card(body: &str) -> String {
+        format!(
+            r#"<main><div class="card" data-impressum-module="anbieter">
+            <h3 class="t">Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</h3>
+            {body}</div></main>"#
+        )
+    }
+
+    #[test]
+    fn impressum_reads_address_without_contact_markers() {
+        for contacts in [CURRENT_CONTACTS, ""] {
+            let imp = provider_card(&format!("{CURRENT_ADDRESS}{contacts}"));
+            let info = super::extract_info(&imp).expect("liest den Anbieter-Absatz");
+            assert_eq!(info.street, "Beispielstr. 7");
+            assert_eq!(info.postcode, "66280");
+            assert_eq!(info.city, "Sulzbach");
+            assert!(info.phone.is_empty());
+            assert!(info.email.is_empty());
+        }
+    }
+
+    fn assert_impressum_error(case: &str, html: &str) {
+        assert!(
+            matches!(super::extract_info(html), Err(crate::IngestError::Parse { url, .. }) if url == super::IMPRESSUM_URL),
+            "{case}: expected an Impressum parse error"
+        );
+    }
+
+    #[test]
+    fn impressum_requires_a_unique_provider_address_slot() {
+        let current = provider_card(CURRENT_ADDRESS);
+        let legacy = provider_card(LEGACY_ADDRESS);
+        let alternative = CURRENT_ADDRESS.replace("Beispielstr. 7", "Musterstr. 8");
+        let footer = format!("<footer>{alternative}</footer>");
+        for (case, input) in [
+            ("duplicate provider blocks", format!("{legacy}{legacy}")),
+            ("no provider block", current.replace("anbieter", "kontakt")),
+            ("no address", provider_card(CURRENT_CONTACTS)),
+            (
+                "loose alternative paragraph",
+                provider_card(&format!("<section>{alternative}</section>")),
+            ),
+            (
+                "only footer address",
+                format!("{}{footer}", provider_card("")),
+            ),
+            ("provider in footer", current.replace("main>", "footer>")),
+            (
+                "multiple address paragraphs",
+                provider_card(&format!("{CURRENT_ADDRESS}{alternative}")),
+            ),
+            (
+                "conflicting legacy and current paragraphs",
+                provider_card(&format!("{LEGACY_ADDRESS}{CURRENT_ADDRESS}")),
+            ),
+        ] {
+            assert_impressum_error(case, &input);
+        }
+        let info = super::extract_info(&format!("{current}{footer}"))
+            .expect("a footer never competes with the anchored provider address");
+        assert_eq!(info.street, "Beispielstr. 7");
+    }
+
+    #[test]
+    fn impressum_rejects_incomplete_or_conflicting_address() {
+        for (source, old, new) in [
+            (CURRENT_ADDRESS, "Peter Zytelewski", "Andere Person"),
+            (CURRENT_ADDRESS, "Peter Zytelewski", ""),
+            (CURRENT_ADDRESS, "Beispielstr. 7", "Beispielstr."),
+            (
+                CURRENT_ADDRESS,
+                "Beispielstr. 7",
+                "Alternative: Beispielstr. 7",
+            ),
+            (CURRENT_ADDRESS, "66280 Sulzbach", "6628 Sulzbach"),
+            (CURRENT_ADDRESS, "66280 Sulzbach", "12345 Sulzbach"),
+            (CURRENT_ADDRESS, "66280 Sulzbach", "66280"),
+            (CURRENT_ADDRESS, "66280 Sulzbach", "66280 Musterstadt"),
+            (CURRENT_ADDRESS, "<br>Deutschland", ""),
+            (LEGACY_ADDRESS, "Peter Zytelewski", "Andere Person"),
+            (
+                LEGACY_ADDRESS,
+                "Beispielstr. 8<br>66280 Sulzbach / Saar",
+                "Beispielstr. 8",
+            ),
+            (
+                LEGACY_ADDRESS,
+                "</span><br><br>",
+                "</span><br><span data-contact-address-html>Musterstr. 9</span><br>",
+            ),
+        ] {
+            assert_impressum_error(new, &provider_card(&source.replace(old, new)));
+        }
+    }
+
+    const ALT_ADDRESS: &str = "Am Neuen Ufer 12 12345 Musterstadt";
+
+    #[test]
+    fn impressum_rejects_an_address_nested_inside_a_current_mail_link() {
+        let contacts = r#"<p class="p">E-Mail: <a href="mailto:test@example.invalid">test@example.invalid<span>Am Neuen Ufer 12<br>12345 Musterstadt</span></a></p>"#;
+        let imp = provider_card(&format!("{CURRENT_ADDRESS}{contacts}"));
+        assert_impressum_error("nested second address in a contact link", &imp);
+    }
+
+    #[test]
+    fn impressum_rejects_an_address_as_plain_current_phone_link_text() {
+        let contacts =
+            format!(r#"<p class="p">Festnetz: <a href="tel:+4900000000">{ALT_ADDRESS}</a></p>"#);
+        let imp = provider_card(&format!("{CURRENT_ADDRESS}{contacts}"));
+        assert_impressum_error("single-line second address in a phone link", &imp);
+    }
+
+    #[test]
+    fn impressum_preserves_visible_legacy_contact_spans() {
+        let body = LEGACY_ADDRESS.replace(
+            r#"<a data-setting-text="firma.email">alt@example.invalid</a>"#,
+            r#"<span data-setting-text="firma.email">alt@example.invalid</span><br>
+            Festnetz: <span data-setting-text="firma.festnetz">0000-000000</span>"#,
+        );
+        let info = super::extract_info(&provider_card(&body)).expect("reads both marked spans");
+        assert_eq!(info.street, "Beispielstr. 8");
+        assert_eq!(info.email, "alt@example.invalid");
+        assert_eq!(info.phone, "0000-000000");
+    }
+
+    #[test]
+    fn impressum_rejects_duplicate_legacy_contact_markers() {
+        for email in ["different@example.invalid", "alt@example.invalid"] {
+            let line = format!(r#"<br>E-Mail: <a data-setting-text="firma.email">{email}</a></p>"#);
+            let imp = provider_card(&LEGACY_ADDRESS.replace("</p>", &line));
+            assert_impressum_error("conflicting or redundant legacy email marker", &imp);
+        }
+    }
+
+    #[test]
+    fn impressum_rejects_hidden_legacy_contact_markers() {
+        for attribute in [
+            "hidden",
+            r#"aria-hidden="true""#,
+            r#"style="display:none""#,
+            "inert",
+        ] {
+            let body = LEGACY_ADDRESS.replace("<a ", &format!("<a {attribute} "));
+            assert_impressum_error(attribute, &provider_card(&body));
+        }
+    }
+
+    #[test]
+    fn impressum_rejects_hidden_markup_inside_a_legacy_contact() {
+        let body = LEGACY_ADDRESS.replace(
+            "alt@example.invalid</a>",
+            "alt@example.invalid<span hidden>Am Neuen Ufer 12<br>12345 Musterstadt</span></a>",
+        );
+        assert_impressum_error("nested hidden contact text", &provider_card(&body));
+    }
+
+    #[test]
+    fn impressum_rejects_an_address_disguised_as_a_legacy_contact() {
+        let body = LEGACY_ADDRESS.replace(
+            r#"E-Mail: <a data-setting-text="firma.email">alt@example.invalid</a>"#,
+            &format!(r#"Festnetz: <a data-setting-text="firma.festnetz">{ALT_ADDRESS}</a>"#),
+        );
+        assert_impressum_error(
+            "single-line second address under a false marker",
+            &provider_card(&body),
+        );
+    }
+
+    #[test]
+    fn impressum_rejects_contact_markers_outside_the_legacy_contact_slot() {
+        let body = LEGACY_ADDRESS.replace(
+            "<span>Peter Zytelewski",
+            r#"<span data-setting-text="firma.email">Peter Zytelewski"#,
+        );
+        assert_impressum_error("second marker on the operator name", &provider_card(&body));
+    }
+
+    #[test]
+    fn impressum_rejects_a_provider_in_an_unverified_container() {
+        for tag in ["template", "dialog", "details", "canvas"] {
+            let imp = provider_card(CURRENT_ADDRESS)
+                .replace("<main>", &format!("<main><{tag}>"))
+                .replace("</main>", &format!("</{tag}></main>"));
+            assert_impressum_error(tag, &imp);
+        }
+    }
+
+    #[test]
+    fn impressum_rejects_a_semantic_footer_in_both_layouts() {
+        for address in [CURRENT_ADDRESS, LEGACY_ADDRESS] {
+            let card = provider_card(address);
+            let footer = card
+                .replace("<main>", r#"<main><div role="contentinfo">"#)
+                .replace("</main>", "</div></main>");
+            assert_impressum_error("provider inside a semantic footer", &footer);
+            let footer = card.replace("<div ", r#"<div role="contentinfo" "#);
+            assert_impressum_error("provider marked as footer", &footer);
+        }
+    }
+
+    #[test]
+    fn impressum_rejects_a_popover_or_hidden_line_break() {
+        for tag in ["<main", "<div", "<h3", "<p", "<span", "<a", "<br"] {
+            let imp = provider_card(LEGACY_ADDRESS).replacen(tag, &format!("{tag} popover"), 1);
+            assert_impressum_error(tag, &imp);
+        }
+        let address = CURRENT_ADDRESS.replace("<br>", "<br hidden>");
+        assert_impressum_error("hidden break", &provider_card(&address));
+    }
+
+    #[test]
+    fn impressum_requires_the_same_single_mail_recipient() {
+        for target in [
+            "anders@example.invalid",
+            "alt@example.invalid,other@example.invalid",
+            "alt@example.invalid?subject=Goldankauf&amp;cc=other@example.invalid",
+        ] {
+            let body = LEGACY_ADDRESS.replace("<a ", &format!(r#"<a href="mailto:{target}" "#));
+            assert_impressum_error(target, &provider_card(&body));
+        }
+    }
+
+    #[test]
+    fn impressum_preserves_a_marked_mail_link_with_subject() {
+        let body = LEGACY_ADDRESS.replace(
+            "<a ",
+            r#"<a href="mailto:alt@example.invalid?subject=Goldankauf" "#,
+        );
+        let info = super::extract_info(&provider_card(&body)).expect("single recipient");
+        assert_eq!(info.email, "alt@example.invalid");
+    }
+
+    fn with_phone(line: &str) -> String {
+        provider_card(&LEGACY_ADDRESS.replace("</p>", &format!("<br>Festnetz: {line}</p>")))
+    }
+
+    #[test]
+    fn impressum_requires_a_single_marked_phone_number() {
+        for number in ["030 1234 / 040 5678", "0301234/0405678", "0301234 0405678"] {
+            let line = format!(r#"<span data-setting-text="firma.festnetz">{number}</span>"#);
+            assert_impressum_error(number, &with_phone(&line));
+        }
+    }
+
+    #[test]
+    fn impressum_compares_phone_links_after_formatting() {
+        let link = |target: &str| {
+            with_phone(&format!(
+                r#"<a href="tel:{target}" data-setting-text="firma.festnetz">030-1234567</a>"#
+            ))
+        };
+        for target in ["+49301234567", "0049301234567", "030/1234567"] {
+            let info = super::extract_info(&link(target)).expect("same phone number");
+            assert_eq!(info.phone, "030-1234567");
+        }
+        assert_impressum_error("different phone number", &link("+49401234567"));
+    }
+
+    #[test]
+    fn impressum_accepts_a_spelled_out_street_in_both_layouts() {
+        for source in [CURRENT_ADDRESS, LEGACY_ADDRESS] {
+            let body = source.replace("Beispielstr.", "Beispielstraße");
+            let info =
+                super::extract_info(&provider_card(&body)).expect("reads the spelled-out street");
+            assert!(matches!(
+                info.street.as_str(),
+                "Beispielstraße 7" | "Beispielstraße 8"
+            ));
+        }
     }
 
     #[test]
