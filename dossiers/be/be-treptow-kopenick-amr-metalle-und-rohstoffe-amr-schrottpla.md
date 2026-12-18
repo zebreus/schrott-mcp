@@ -10,8 +10,8 @@ phone: 030 53013220
 email: kontakt@amr-schrottplatz.de
 opening_hours: Mo-Fr 8:00-17:00, Sa 9:00-13:00
 website: http://www.amr-schrottplatz.de
-website_status: aktiv
-status: aktiv
+website_status: unbekannt
+status: pruefung
 description: ''
 dropoff_json: ''
 pickup_json: ''
@@ -24,7 +24,7 @@ provenance_origin: table
 
 ## Überblick
 
-AMR Metalle und Rohstoffe GmbH an Schnellerstr. 20E, Berlin, wurde historisch über Betreiberseiten/Registerangabe recherchiert. Aktueller Inhalt ist jedoch nicht verifizierbar: HTTP liefert 502, HTTPS scheitert an einem abgelaufenen Zertifikat. Die vier gespeicherten Preiszeilen wurden zuletzt am 07.10.2026 beobachtet und sind kein heutiger Preisnachweis. Historische Kontakte und Zeiten sind nicht frisch bestätigt; keine Betriebsschließung aus der Abrufstörung ableiten. Ankaufskurse, Verkaufspreise und Gebühren heute nicht neu geprüft; kein ungeprüfter URL- oder Preisfallback.
+Historischer AMR-Eintrag an Schnellerstr. 20E, Berlin; Betreiberzuordnung in Prüfung. Die alte AMR-Domain liefert HTTP 502 bzw. einen TLS-Zertifikatsfehler. HRB 162848 B wird im Register inzwischen als Hironimus mit anderem Unternehmensgegenstand geführt. ASB bietet auf eigener Website Schrottankauf und Warenannahme an der bisherigen Anschrift an, nennt aber einen anderen Rechtsträger (HRB 22295 FF). Übernahmezeitpunkt und Rechtsnachfolge sind nicht belegt; weder ASB noch Hironimus werden ungeprüft in diesen Datensatz übernommen. Die vier gespeicherten AMR-Preise vom 07.10.2026 sind historische Beobachtungen, keine heutigen Kurse. Kontakte und Zeiten bleiben historische Angaben; keine Schließung aus der Abrufstörung ableiten.
 
 ## Timeline
 
@@ -62,3 +62,7 @@ AMR Metalle und Rohstoffe GmbH an Schnellerstr. 20E, Berlin, wurde historisch ü
 ### Technische Nachprüfung 06.12.2026
 
 - [Prüfung 06.12.2026: Der installierte Scheduler meldete für AMR um 15:46 UTC erneut HTTP 502. Ein unabhängiger HTTP-Abruf der www- und nackten Domain lieferte ebenfalls 502; beide HTTPS-Hostvarianten waren im heutigen Abruf nicht transportierbar. Eine sichere Ersatzquelle ist damit weiterhin nicht bestätigt; kein TLS-Bypass, URL-Wechsel oder Parser-Fallback. Read-only `current_prices`/`prices`-Abgleich bestätigt vier AMR-Zeilen; alle haben weiterhin `observed_at=2026-10-07T10:29:14.898857953+00:00` (Kabel/Kupfer 2,19; Kupfer gemischt 6,49; Kupfer Millberry 7,00; Messing 3,97 EUR/kg). Das sind alte Beobachtungen, kein Preisnachweis für den heutigen Tag; ihre fachliche Aktualität lässt sich ohne Quelle nicht verifizieren. Es wird weder eine Betriebsschließung noch eine Preisänderung behauptet. Keine Produktionsdaten geändert; Frontmatter, Status und vorhandene Preise unverändert. Quelle(n): `http://www.amr-schrottplatz.de/`, `http://amr-schrottplatz.de/`, HTTPS-Abrufversuche beider Hosts; Warnereignis aus `journalctl` und ausschließlich lesende Produktionsabfrage, 06.12.2026.]
+
+### Korrektur 18.12.2026 — Betreiberzuordnung offen
+
+- [Korrektur 18.12.2026: `status` von `aktiv` auf `pruefung` und `website_status` von `aktiv` auf `unbekannt` geändert. HTTP-Startseite und Impressum liefern in der Gegenprobe um 02:22 UTC jeweils 502; HTTPS scheitert an einem abgelaufenen Zertifikat. Das bestätigt keine aktive Website, aber auch keine Betriebsschließung. Die amtliche Suche zu HRB 162848 B nennt Hironimus Im- und Export Handelsgesellschaft mbH, AMR als frühere Firma; AD und CD dokumentieren zum 29.06.2026 die Umfirmierung, Plehmpfad 25 und den Handel mit elektronischen Kleinartikeln. Beide Abdrucke gehören zu derselben Registerquelle. Diese Geschäftsanschrift ist kein Schrottplatzbeleg und wird nicht in die Dossieradresse übernommen. Gegenbeleg am bisherigen Standort: ASB bietet auf eigener Leistungsseite Warenannahme und Schrottankauf an Schnellerstraße 20 E, 12439 Berlin, mit derselben Festnetznummer 030 53013220 an; das Impressum nennt dafür ASB Metall & Recycling GmbH und HRB 22295 FF, nicht AMR/Hironimus. Das registerbasierte Webvalid-Profil verwendet ASB Altmetall & Recycling GmbH (Berichtigung 02.06.2026); die Namensabweichung bleibt offengelegt. Übernahmezeitpunkt, Rechtsnachfolge und tatsächlicher Betrieb vor Ort sind nicht unabhängig bestätigt. ASB-Seiten sind eine gemeinsame Eigenquelle, Verzeichnisangaben nur historische Leads. Keine Umbenennung dieses Slugs und keine Übertragung fremder Preise. ANKAUF: die vier AMR-Current-Zeilen wurden read-only unverändert mit Beobachtungsdatum 07.10.2026 bestätigt, kein heutiger Kursnachweis. VERKAUF/GEBÜHREN: keine aktuellen AMR-Belege. Historische Kontakte, Zeiten und Recherchevermerke bleiben erhalten. Quellen/Abrufgrenzen: http://www.amr-schrottplatz.de/ ; http://www.amr-schrottplatz.de/impressum-und-datenschutz/ ; https://www.amr-schrottplatz.de/ ; https://www.handelsregister.de/rp_web/normalesuche/welcome.xhtml (HRB 162848 B, AD/CD, 02:23–02:24 UTC); https://asb-metall.de/ ; https://asb-metall.de/impressum/ (02:26–02:28 UTC, Owner-Gegenlese danach); https://www.webvalid.de/company/ASB+Altmetall+%26+Recycling+GmbH,+R%C3%BCdersdorf+bei+Berlin/HRB+22295+FF ; https://www.ubb.de/old/htm/Wertstoffentsorgung/main.php?bl_id=1&w_id=364 ; read-only Produktionsabgleich und research/amr-availability-recheck-20261218-0220.md.]
