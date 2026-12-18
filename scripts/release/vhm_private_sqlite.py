@@ -102,7 +102,7 @@ def _require(condition, code):
         raise ProjectionError(code) from None
 
 
-def _check_connection(db):
+def _check_connection(db, *, allow_validated_pinned_triggers=False):
     _require(db.row_factory is None and db.text_factory is str, "unsupported_conversion")
     _require(db.in_transaction and db.execute("PRAGMA query_only").fetchone() == (1,),
              "query_only_transaction_required")
@@ -119,8 +119,12 @@ def _check_connection(db):
              and db.execute("PRAGMA writable_schema").fetchone() == (0,), "schema_settings")
     _require(db.execute("SELECT 1 FROM temp.sqlite_schema LIMIT 1").fetchone() is None,
              "temp_objects_present")
-    _require(db.execute("SELECT 1 FROM main.sqlite_schema WHERE type='trigger' LIMIT 1").fetchone() is None,
-             "triggers_present")
+    # Only the private snapshot entry point in _extract may set this; it
+    # re-validates the exact pinned-trigger inventory itself before any
+    # projection read. The public extractor never sets it.
+    if not allow_validated_pinned_triggers:
+        _require(db.execute("SELECT 1 FROM main.sqlite_schema WHERE type='trigger' LIMIT 1").fetchone() is None,
+                 "triggers_present")
 
 
 def _check_schema(db, schema_mode):
@@ -143,8 +147,21 @@ def _check_schema(db, schema_mode):
     _require(seen == expected.keys(), "unsupported_schema")
 
 
-def _extract(db, phase, schema_mode):
-    _check_connection(db)
+def _extract(db, phase, schema_mode, *, allow_validated_pinned_triggers=False):
+    _check_connection(db, allow_validated_pinned_triggers=allow_validated_pinned_triggers)
+    if allow_validated_pinned_triggers:
+        # Self-validating private entry point: never trust a caller's claim
+        # that triggers were checked. Re-pin the exact FTS/ledger inventory
+        # for this legacy role in this transaction before reading any row.
+        _require(schema_mode in ("legacy-v19-before", "legacy-v19-initialized"),
+                 "unsupported_schema_mode")
+        from . import vhm_private_fts as fts_contract
+
+        try:
+            fts_contract.check_synthetic_fts_schema(
+                db, phase="before" if schema_mode == "legacy-v19-before" else "after")
+        except fts_contract.FtsSchemaError as error:
+            raise ProjectionError(str(error)) from None
     _check_schema(db, schema_mode)
     identity = db.execute(
         "SELECT t.id, m.id, t.slug, m.slug FROM main.traders t CROSS JOIN main.materials m "
