@@ -16,7 +16,7 @@ from pathlib import Path
 
 CYCLE = Path(__file__).resolve().parents[1] / "run_cycle.sh"
 START = "ROOT=/root/Documents/schrott-mcp\n"
-STOP = "# Der **Plattenplatz**"
+STOP = "# Cycle lock:"
 PATH_EXPORT = "export PATH=/root/.cargo/bin:$PATH\n"
 PROBE_ASSIGNMENT = 'PROBE_DIR="$ROOT/target/predeploy-$SHORT"\n'
 FORMAT_START = 'python3 - "$PROBE_DIR/predeploy-probe-manifest.json" <<\'PY\'\n'

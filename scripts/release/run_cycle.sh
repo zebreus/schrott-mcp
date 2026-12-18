@@ -36,6 +36,13 @@ if [[ ${COMMIT:0:${#SHORT}} != "$SHORT" ]]; then
 fi
 PROBE_DIR="$ROOT/target/predeploy-$SHORT"
 
+# Cycle lock: all candidates share this checkout, disk reserves and output paths.
+# Keep the directory descriptor open for the entire cycle. No lockfile to unlink.
+if ! exec {cycle_lock_fd}<"$ROOT" || ! command flock --exclusive --nonblock "$cycle_lock_fd"; then
+  echo "CYCLE-LOCK: Release-Zyklus laeuft bereits oder Sperre nicht verfuegbar" >&2
+  exit 1
+fi
+
 # Der **Plattenplatz** ✓✓ - ein Release-Zyklus braucht **viel** Platz ✓✓
 # (der Build ✓✓, die Workspace-Tests ✓✓ und die **Probe** ✓✓ mit ihren
 # Datenbankkopien ✓✓) ✓✓ Bei **voller** ✓✓ Partition ✓✓ bricht der Build

@@ -43,10 +43,18 @@ Exit 1 ab, wenn eine Schwelle unterschritten wird oder der verfügbare Platz
 nicht eindeutig ermittelt werden kann. Die Messung im Owner-Check-in vom
 18.12.2026 ab 03:31 UTC lag mit **7.990.800.384 Bytes** unter der Root-Schwelle.
 Das Erreichen der Schwellen allein startet oder autorisiert keinen
-Release-Zyklus. `run_cycle.sh` hat **keine eigene Sperre gegen überlappende
-Zyklen**: Vor einem zulässigen Aufruf muss die Nichtüberlappung unabhängig
-organisiert und nachgewiesen werden. Die Rollout-Sperre ersetzt diese
-Koordination nicht. Der Zyklus erzeugt keine Freigabedatei für den Rollout.
+Release-Zyklus. Vor der Platzprüfung sperrt `run_cycle.sh` das gemeinsame
+Checkout-Verzeichnis exklusiv mit `flock --nonblock` (Linux, util-linux).
+Die Shell hält den Deskriptor über den gesamten Zyklus offen. Die Sperre gilt
+für **alle Kandidaten** auf demselben Verzeichnis-Inode. Bei belegter oder
+nicht verfügbarer Sperre bricht das Skript vor dem Export mit Exit 1 ab.
+Es gibt keine Sperrdatei zu löschen. Vererbte offene Deskriptoren können die
+Sperre über das Ende der Shell hinaus halten.
+
+Die Sperre ist kooperativ: Andere Checkouts, ältere Skripte und manuelle
+Aufrufe einzelner Schritte sind separat gegen Überlappung abzusichern.
+Sie ersetzt weder die Rollout-Sperre noch den Nachweis der Writer-Exklusivität.
+Der Zyklus erzeugt keine Freigabedatei für den Rollout.
 
 ### Kandidatenbindung und Ergebnis
 
@@ -214,7 +222,7 @@ separate Prüfungen, keine automatischen Schritte des Wrappers.
 
 | Datei | Aufgabe |
 |---|---|
-| `run_cycle.sh` | Speicher-Gate → Export → Build → Tests → private Probe → Erwartungs-Manifeste → Verifier-Pins |
+| `run_cycle.sh` | Zyklussperre → Speicher-Gate → Export → Build → Tests → private Probe → Erwartungs-Manifeste → Verifier-Pins |
 | `make_wave_e_expectations.py` | release-gepinntes Wave-E-Erwartungs-Manifest aus der privaten Probe |
 | `pin_digests.py` | verankert Manifest-/Digest-/Commit-Konstanten im Verifier und liest sie zurück |
 | `install_wave_e_verifier.py` | erzeugt den release-gepinnten Wave-E-Verifier und seinen Vertragstest aus den Vorlagen (`scripts/*-SHORT.py`) |
@@ -222,7 +230,7 @@ separate Prüfungen, keine automatischen Schritte des Wrappers.
 | `post_rollout_check.py` | deaktiviert; CLI liefert ausschließlich Exit 2 und `ok: false`, ohne DB-/Gate-Zugriff oder alternative Legacy-Validierung |
 | `tests/_post_rollout_v2_fixture.py` | ausschließlich historische synthetische Assertions ohne Einstiegspunkt oder Gate-Kommandoaufbau; keine Release-Evidenz |
 | `scheduler_provenance.py` | geteilte ASCII-/Nanosekunden- und Zeilenkonsistenzprüfung; authentifiziert weder Aktivierungen noch Beobachtungen |
-| `tests/test_run_cycle_preflight.py`, `tests/test_run_cycle_guard.py` | isolierte synthetische Skriptausschnitte; führen keinen Release-Zyklus aus |
+| `tests/test_run_cycle_preflight.py`, `tests/test_run_cycle_guard.py`, `tests/test_run_cycle_lock.py` | isolierte Skriptausschnitte, Sperrtest gegen ein temporäres Verzeichnis; führen keinen Release-Zyklus aus |
 | `../scheduler_gate_context.py` | fail-closed Beobachtungsvertrag für separate Gates; Release-Akquisition nicht integriert, nur diagnostische Datenpfade ohne Release-Evidenz |
 | `wave_gate.py` | Owner-Gate der Recherche-Wellen (Dossier-Form) |
 | `revise_wave_e_pin.py` | revidiert die Wave-E-Pin-Basis nach einer Welle, die Scope-Zeilen verbessert hat (mit Selbstprüfung gegen die private Probe) |
