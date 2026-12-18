@@ -523,6 +523,12 @@ def verify_snapshot(conn, before_conn, rollout):
                 "current_batch_not_latest")
         require(decided <= utc_key(p["pointer_updated_at"]) <= latest,
                 "current_pointer_time_outside_cutover")
+    # The ledger only sees the branch's own pointers. Match the Store's final
+    # reverse-link check for all 27 Bonn Current prices, including both retained.
+    require(not conn.execute("""
+        SELECT EXISTS(SELECT 1 FROM current_prices c WHERE c.trader_id=1438 AND
+            (SELECT COUNT(*) FROM current_prices other WHERE other.price_id=c.price_id) <> 1)
+    """).fetchone()[0], "shared_bonn_current_price")
     publications = {canonical_utc(p["published_at"]) for p in emitted}
     require(len(publications) == 1, "inconsistent_current_page_dates")
 

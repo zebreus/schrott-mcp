@@ -559,6 +559,17 @@ class VerifierTests(unittest.TestCase):
         conn.close()
         self.assert_rejected("contract_observation_outside_ledger")
 
+    def test_foreign_pointers_to_emitted_and_retained_bonn_current_prices_fail(self):
+        for price_id in (200001, 123554, 123563):
+            with self.subTest(price_id=price_id):
+                self.edit("INSERT OR REPLACE INTO current_prices VALUES(900000,3,'',?,?)",
+                          (price_id, NOW))
+                self.assert_rejected("shared_bonn_current_price")
+
+    def test_unrelated_current_price_outside_bonn_remains_allowed(self):
+        self.edit("INSERT INTO current_prices VALUES(900000,3,'',200000,?)", (NOW,))
+        self.assertEqual(self.invoke()["status"], "pass")
+
     def test_retained_specific_pointers_cannot_be_replaced_even_with_synced_postimage(self):
         self.edit("UPDATE current_prices SET price_id=123553 WHERE trader_id=1438 AND material_id=3 "
                   "AND variant='Bremsscheiben'", sync=True)
