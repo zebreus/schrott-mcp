@@ -12,15 +12,27 @@ FTS5 declaration, the three persistent triggers and the ledger role for the
 phase; the typed projection then runs with the adapter's unchanged
 schema/type/scope/text/row limits (the adapter's private entry point
 re-validates the inventory itself before reading), and the FTS inventory is
-re-checked before returning.
+re-checked before returning. Within that transaction, SQLite's serialization
+of ``main`` must equal the entire pinned input byte-for-byte both before the
+inventory/projection reads and after the final inventory check. Equal scoped
+projections cannot hide a substituted image, including foreign-row changes.
+The fresh owned connection must also report zero DML changes at both points:
+serialization alone can miss uncommitted dirty pager pages. The counter
+reports counted row changes, not all mutations (for example DDL or incremental
+BLOB writes). This adds two bounded full-image copies, not a SQLite
+working-memory limit.
 
 Only the legacy v19 roles are in scope: phase ``before`` requires the ledger
 and index absent, phase ``after`` requires both pinned objects.
 ``rust-fresh`` is not accepted. Passing identifies the supplied bytes by pin;
-it does not authenticate their origin, prove snapshot identity against a
-writer, validate FTS index contents, or prove any Rust handler/recording,
-capture, activation or release step. No CLI, paths, caller connections,
-sidecars, DDL execution from the image, or release integration.
+it does not authenticate their origin, trace which pages SQLite read, prove
+file-backed snapshot identity or continuous writer exclusivity, validate FTS
+index contents, or prove any Rust handler/recording, capture, activation or
+release step. Serialization equality and zero counted row changes are point
+observations, not proof of which pages the projection read, absence of all
+mutations, or evidence about inodes, aliases or sidecars. No CLI,
+paths, caller connections, sidecars, DDL execution from the image, or release
+integration.
 """
 
 from contextlib import closing
@@ -57,6 +69,13 @@ def _check_image(raw):
         raise SnapshotError("unsupported_image_size")
 
 
+def _check_serialized_image(db, raw):
+    # Absolute zero on this fresh owned connection. An unchanged counter is
+    # not enough, and serialize alone can miss dirty uncommitted pager pages.
+    _require(db.total_changes == 0, "snapshot_write_detected")
+    _require(db.serialize(name="main") == raw, "snapshot_image_mismatch")
+
+
 def extract_snapshot_projection(raw, *, phase, sha256):
     """Return the typed projection of one pinned synthetic snapshot image.
 
@@ -64,9 +83,12 @@ def extract_snapshot_projection(raw, *, phase, sha256):
     ``sha256``; the header must describe a complete rollback-format database
     of exactly that length. ``phase`` is ``before`` or ``after`` and selects
     the matching legacy v19 role. The image is read in one owned query-only
-    transaction: FTS/ledger inventory first, typed projection second, FTS
-    inventory again. Failures are ``SnapshotError`` with a fixed code and no
-    partial result; the input bytes are never modified.
+    transaction: exact SQLite serialization, FTS/ledger inventory, typed
+    projection, FTS inventory again, then exact serialization again. Any image
+    mismatch raises ``snapshot_image_mismatch``; counted row changes raise
+    ``snapshot_write_detected`` first; unavailable serialization raises
+    ``sqlite_image_unavailable``. Failures are ``SnapshotError`` with a
+    fixed code and no partial result; the input bytes are never modified.
     """
     _require(type(raw) is bytes and 0 < len(raw) <= _MAX_IMAGE, "unsupported_input")
     _require(type(sha256) is str and hashlib.sha256(raw).hexdigest() == sha256,
@@ -76,19 +98,22 @@ def extract_snapshot_projection(raw, *, phase, sha256):
     try:
         with closing(sqlite3.connect(
                 ":memory:", isolation_level=None, detect_types=0)) as db:
-            if not hasattr(db, "deserialize") or not hasattr(db, "enable_load_extension"):
+            if not all(hasattr(db, name) for name in (
+                    "deserialize", "serialize", "enable_load_extension")):
                 raise SnapshotError("sqlite_image_unavailable")
             db.enable_load_extension(False)
             db.execute("PRAGMA trusted_schema=OFF")
             db.execute("PRAGMA temp_store=MEMORY")
-            db.deserialize(raw)
+            db.deserialize(raw, name="main")
             db.execute("PRAGMA main.locking_mode=EXCLUSIVE")
             db.execute("PRAGMA query_only=ON")
             db.execute("BEGIN")
+            _check_serialized_image(db, raw)
             fts_contract.check_synthetic_fts_schema(db, phase=phase)
             projection = adapter._extract(
                 db, phase, _PHASES[phase], allow_validated_pinned_triggers=True)
             fts_contract.check_synthetic_fts_schema(db, phase=phase)
+            _check_serialized_image(db, raw)
             return projection
     except SnapshotError:
         raise

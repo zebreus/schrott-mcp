@@ -71,6 +71,23 @@ def image(doc, mode, change=None):
         return db.serialize()
 
 
+@contextmanager
+def injected_connection(factory):
+    # Test-only native subclass injection. Pin the exact injected class for
+    # the existing FTS checks; do not loosen the production connection checks.
+    connect = sqlite3.connect
+    opened = []
+
+    def capture(*args, **kwargs):
+        db = connect(*args, factory=factory, **kwargs)
+        opened.append(db)
+        return db
+
+    with patch.object(snapshot.sqlite3, "Connection", factory), patch.object(
+            snapshot.sqlite3, "connect", side_effect=capture):
+        yield opened
+
+
 class SnapshotTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -277,6 +294,129 @@ class SnapshotTests(unittest.TestCase):
                 self.assertEqual(statements.count("BEGIN"), 1)
                 self.assertEqual(statements.count("ROLLBACK"), 0)
                 self.assertEqual(statements.count("COMMIT"), 0)
+
+    def test_sqlite_serialization_brackets_the_projection_in_both_phases(self):
+        for phase, raw in (("before", self.before_raw), ("after", self.after_raw)):
+            with self.subTest(phase=phase):
+                events = []
+                real_extract = snapshot.adapter._extract
+
+                class RecordingConnection(sqlite3.Connection):
+                    def serialize(db, *, name="main"):
+                        self.assertEqual(name, "main")
+                        self.assertTrue(db.in_transaction)
+                        self.assertEqual(db.execute("PRAGMA query_only").fetchone(), (1,))
+                        result = super().serialize(name=name)
+                        self.assertEqual(result, raw)
+                        events.append("serialize")
+                        return result
+
+                def record_extract(*args, **kwargs):
+                    events.append("projection")
+                    return real_extract(*args, **kwargs)
+
+                with injected_connection(RecordingConnection), patch.object(
+                        snapshot.adapter, "_extract", side_effect=record_extract):
+                    self.extract(raw, phase)
+                self.assertEqual(events, ["serialize", "projection", "serialize"])
+
+    def test_equal_projection_does_not_hide_a_different_deserialized_image(self):
+        for phase, doc, mode, raw in (
+                ("before", self.before_doc, LEGACY_BEFORE, self.before_raw),
+                ("after", self.after_doc, LEGACY_INITIALIZED, self.after_raw)):
+            with self.subTest(phase=phase):
+                def foreign_drift(db):
+                    add_filler(db)
+                    db.execute("UPDATE prices SET notes='different foreign history' "
+                               "WHERE id=2000000")
+
+                alternate = image(doc, mode, foreign_drift)
+                self.assertNotEqual(alternate, raw)
+                self.assertEqual(self.extract(alternate, phase), self.extract(raw, phase))
+
+                class SubstitutingConnection(sqlite3.Connection):
+                    def deserialize(db, data, *, name="main"):
+                        self.assertEqual(data, raw)
+                        return super().deserialize(alternate, name=name)
+
+                with injected_connection(SubstitutingConnection), patch.object(
+                        snapshot.adapter, "_extract") as extract:
+                    self.assert_code("snapshot_image_mismatch", raw, phase)
+                extract.assert_not_called()
+
+    def test_foreign_change_after_projection_is_refused_in_both_phases(self):
+        real_extract = snapshot.adapter._extract
+
+        def change_foreign_row(db, phase, schema_mode, **kwargs):
+            projection = real_extract(db, phase, schema_mode, **kwargs)
+            db.execute("PRAGMA query_only=OFF")
+            db.execute("UPDATE prices SET notes='post-projection foreign change' WHERE id=2000000")
+            db.execute("PRAGMA query_only=ON")
+            return projection
+
+        for phase, raw in (("before", self.before_raw), ("after", self.after_raw)):
+            with self.subTest(phase=phase), patch.object(
+                    snapshot.adapter, "_extract", side_effect=change_foreign_row):
+                self.assert_code("snapshot_write_detected", raw, phase)
+
+    def test_initial_counted_write_is_refused_before_projection(self):
+        class WritingConnection(sqlite3.Connection):
+            def deserialize(db, data, *, name="main"):
+                super().deserialize(data, name=name)
+                db.execute("UPDATE prices SET notes='initial foreign change' WHERE id=2000000")
+
+        for phase, raw in (("before", self.before_raw), ("after", self.after_raw)):
+            with self.subTest(phase=phase), injected_connection(WritingConnection), patch.object(
+                    snapshot.adapter, "_extract") as extract:
+                self.assert_code("snapshot_write_detected", raw, phase)
+            extract.assert_not_called()
+
+    def test_second_serialization_mismatch_is_refused_without_counted_writes(self):
+        for phase, raw in (("before", self.before_raw), ("after", self.after_raw)):
+            with self.subTest(phase=phase):
+                class DifferentFinalSerialization(sqlite3.Connection):
+                    serializations = 0
+
+                    def serialize(db, *, name="main"):
+                        db.serializations += 1
+                        self.assertEqual(db.total_changes, 0)
+                        actual = super().serialize(name=name)
+                        if db.serializations == 2:
+                            return actual[:-1] + bytes([actual[-1] ^ 1])
+                        return actual
+
+                with injected_connection(DifferentFinalSerialization):
+                    self.assert_code("snapshot_image_mismatch", raw, phase)
+
+    def test_serialization_failure_is_fixed_and_closes_the_connection(self):
+        for fail_at in (1, 2):
+            with self.subTest(fail_at=fail_at):
+                class FailingConnection(sqlite3.Connection):
+                    serializations = 0
+
+                    def serialize(db, *, name="main"):
+                        db.serializations += 1
+                        if db.serializations == fail_at:
+                            raise sqlite3.OperationalError("synthetic details must not escape")
+                        return super().serialize(name=name)
+
+                with injected_connection(FailingConnection) as opened:
+                    self.assert_code("sqlite_image_unavailable", self.before_raw)
+                self.assertEqual(len(opened), 1)
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    opened[0].execute("SELECT 1")
+
+    def test_missing_serialization_support_is_refused(self):
+        class NoSerializationConnection(sqlite3.Connection):
+            @property
+            def serialize(db):
+                raise AttributeError("serialize unavailable")
+
+        with injected_connection(NoSerializationConnection) as opened:
+            self.assert_code("sqlite_image_unavailable", self.before_raw)
+        self.assertEqual(len(opened), 1)
+        with self.assertRaises(sqlite3.ProgrammingError):
+            opened[0].execute("SELECT 1")
 
     def test_public_adapter_still_refuses_the_pinned_triggers(self):
         with sample(self.before_doc, LEGACY_BEFORE, change=add_fts) as db:
