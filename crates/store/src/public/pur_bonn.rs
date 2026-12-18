@@ -24,6 +24,7 @@ const REVIEWED_V3_AT: &str = "2026-12-09T09:19:55.610677740+00:00";
 const REVIEWED_V4_AT: &str = "2026-12-09T15:22:55.445469146+00:00";
 const REVIEWED_V5_AT: &str = "2026-12-09T21:25:51.358612688+00:00";
 const REVIEWED_V6_AT: &str = "2026-12-17T23:22:39.930298563+00:00";
+const REVIEWED_V7_AT: &str = "2026-12-18T05:26:32.853012100+00:00";
 const BONN_AT: &str = "2026-12-05T15:36:12.410879310+00:00";
 
 pub(super) const SCHEMA: &str = "
@@ -686,6 +687,8 @@ impl PublicDb {
             manifest_id = "";
         } else if empty_branch(&before["bonn"]) && empty_branch(&before["hannover"]) {
             manifest_id = "pur-bonn-fresh-v1";
+        } else if before == expected_legacy(&legacy, REVIEWED_V7_AT) {
+            manifest_id = "pur-bonn-20261218-v7";
         } else if before == expected_legacy(&legacy, REVIEWED_V6_AT) {
             manifest_id = "pur-bonn-20261217-v6";
         } else if before == expected_legacy(&legacy, REVIEWED_V5_AT) {
@@ -993,6 +996,12 @@ impl PublicDb {
 // This accepts only the entire exact image, not unknown or mixed timestamps.
 // A frozen full-history backup remains a separate release gate.
 //
+// v7: PUBLIC-only diagnostic JSON, 2026-12-18T06:20:45Z; byte SHA256:
+// a1a8b55d720a5f8460832978ef54b3b05cd8074e0ab3dda28adc12799a9319e3.
+// Only the same 98 Hannover fields changed from v6 in the guarded scope.
+// The extract includes all 116 prices, but v6 did not capture the 65 older
+// Bonn rows individually. It does not replace the frozen rollout backup.
+//
 // Row columns: price_id, material_id, material_slug, variant, exact_f64_decimal,
 // unit, notes, current_prices.updated_at. All shared columns are explicit in
 // expected_price(); ingested_at=observed_at, including v2. The two retained
@@ -1292,6 +1301,7 @@ mod tests {
             (REVIEWED_V4_AT, "2026-12-10T00:30:00Z"),
             (REVIEWED_V5_AT, "2026-12-10T00:30:00Z"),
             (REVIEWED_V6_AT, "2026-12-18T02:00:00Z"),
+            (REVIEWED_V7_AT, "2026-12-18T07:00:00Z"),
         ] {
             let (_dir, db, bonn) = setup("pur-exact-cutover", Some(at), false);
             let prepared = Prepared::new(&db);
@@ -2939,6 +2949,30 @@ mod tests {
             let before = state(&db);
             assert!(db.record_pur_bonn_snapshot(
                 &prepared.prices(bonn, "2026-12-18T02:00:00Z"), &prepared.acceptances(&db),
+            ).is_err(), "{change}");
+            assert_eq!(state(&db), before, "{change}");
+        }
+    }
+
+    #[test]
+    fn pur_bonn_v7_refuses_partial_refreshes_and_changed_evidence_without_writes() {
+        let unknown = "2026-12-18T05:26:33+00:00";
+        for change in [
+            format!("UPDATE prices SET observed_at='{REVIEWED_V6_AT}',ingested_at='{REVIEWED_V6_AT}' WHERE trader_id=1096"),
+            format!("UPDATE trader_materials SET updated_at='{REVIEWED_V6_AT}' WHERE trader_id=1096 AND material_id=3"),
+            format!("UPDATE prices SET observed_at='{unknown}',ingested_at='{unknown}' WHERE trader_id=1096;
+                     UPDATE trader_materials SET observed_at='{unknown}',updated_at='{unknown}' WHERE trader_id=1096"),
+            "UPDATE prices SET price=price+1 WHERE id=188083".into(),
+            "UPDATE current_prices SET updated_at='2026-12-18T05:00:00Z' WHERE price_id=188083".into(),
+            "UPDATE trader_materials SET conditions='independent evidence' WHERE trader_id=1096 AND material_id=3".into(),
+            "DELETE FROM prices WHERE id=1".into(),
+        ] {
+            let (_dir, db, bonn) = setup("pur-v7-exact-only", Some(REVIEWED_V7_AT), false);
+            let prepared = Prepared::new(&db);
+            db.lock().unwrap().execute_batch(&change).unwrap();
+            let before = state(&db);
+            assert!(db.record_pur_bonn_snapshot(
+                &prepared.prices(bonn, "2026-12-18T07:00:00Z"), &prepared.acceptances(&db),
             ).is_err(), "{change}");
             assert_eq!(state(&db), before, "{change}");
         }

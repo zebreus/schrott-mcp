@@ -810,7 +810,7 @@ async fn pur_atomic_record_malformed_persisted_control_scope_fails_closed() {
 
 #[tokio::test]
 async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
-    let after_refresh: DateTime<Utc> = "2026-12-18T02:00:00Z".parse().unwrap();
+    let after_refresh: DateTime<Utc> = "2026-12-18T07:00:00Z".parse().unwrap();
     for (refreshed, manifest) in [
         (
             "2026-12-09T09:19:55.610677740+00:00",
@@ -827,6 +827,10 @@ async fn pur_atomic_record_accepts_only_the_complete_reviewed_refreshes() {
         (
             "2026-12-17T23:22:39.930298563+00:00",
             "pur-bonn-20261217-v6",
+        ),
+        (
+            "2026-12-18T05:26:32.853012100+00:00",
+            "pur-bonn-20261218-v7",
         ),
     ] {
         for mutation in 0..4 {

@@ -34,6 +34,7 @@ LEGACY_TIMES = {
     "pur-bonn-20261209-v4": "2026-12-09T15:22:55.445469146+00:00",
     "pur-bonn-20261209-v5": "2026-12-09T21:25:51.358612688+00:00",
     "pur-bonn-20261217-v6": "2026-12-17T23:22:39.930298563+00:00",
+    "pur-bonn-20261218-v7": "2026-12-18T05:26:32.853012100+00:00",
 }
 DISPOSITION = (
     "latest site-specific price-derived claim unsupported; withdrawn to unknown, "

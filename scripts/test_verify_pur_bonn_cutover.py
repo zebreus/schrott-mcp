@@ -101,7 +101,7 @@ def sync_state(conn):
     conn.execute("UPDATE pur_bonn_cutovers SET current_state_json=?", (json.dumps(state(conn)),))
 
 
-def make_before(path, manifest):
+def make_before(path, manifest, *, preimage=None):
     conn = connect(path)
     with conn:
         conn.executescript(PUBLIC_SCHEMA)
@@ -110,7 +110,8 @@ def make_before(path, manifest):
         conn.executemany("INSERT INTO materials(id,slug) VALUES(?,?)", sorted(v.SLUGS.items()))
         conn.execute("INSERT INTO accounts VALUES(?)", (SECRET,))
         conn.execute("INSERT INTO keys VALUES(?)", (SECRET,))
-        preimage = v.expected_legacy(manifest)
+        if preimage is None:
+            preimage = v.expected_legacy(manifest)
         for b in preimage.values():
             for image in b["current"]:
                 insert(conn, "prices", v.price_only(image))
@@ -139,13 +140,14 @@ def make_before(path, manifest):
     conn.close()
 
 
-def apply_fixture(before_path, after_path, manifest, now=NOW):
+def apply_fixture(before_path, after_path, manifest, now=NOW, *, preimage=None):
     """Model the persisted contract; never invoke an application DB opener."""
     shutil.copyfile(before_path, after_path)
     conn = connect(after_path)
     with conn:
         conn.executescript(LEDGER_SCHEMA)
-        preimage = v.expected_legacy(manifest)
+        if preimage is None:
+            preimage = v.expected_legacy(manifest)
         mapped_keys = {(m[1], m[3]) for m in v.MAPPING}
         for branch in ("bonn", "hannover"):
             for p in preimage[branch]["current"]:
@@ -372,6 +374,42 @@ class VerifierTests(unittest.TestCase):
                           (json.dumps(preimage),), path=after)
                 self.assert_rejected("legacy_preimage_mismatch", before=before, after=after,
                                      rollout="2026-12-18T01:59:59.999999999Z")
+
+    def v7_fixture(self, case, stamp, *, mixed=False):
+        # Construct both databases from v6 plus the captured delta, independently
+        # of the verifier's v7 entry. Even rejected pairs agree with each other.
+        manifest = "pur-bonn-20261218-v7"
+        preimage = v.expected_legacy("pur-bonn-20261217-v6")
+        for price in preimage["hannover"]["current"]:
+            price["observed_at"] = price["ingested_at"] = stamp
+        for acceptance in preimage["hannover"]["acceptances"]:
+            acceptance["observed_at"] = acceptance["updated_at"] = stamp
+        if mixed:
+            preimage["hannover"]["acceptances"][0]["updated_at"] = "2026-12-17T23:22:39.930298563+00:00"
+        before, after = self.root / f"{case}-before.db", self.root / f"{case}-after.db"
+        make_before(before, manifest, preimage=preimage)
+        apply_fixture(before, after, manifest, now="2026-12-18T07:00:00Z", preimage=preimage)
+        return dict(before=before, after=after, rollout="2026-12-18T06:59:59.999999999Z")
+
+    def test_v7_requires_preservation_of_all_originals(self):
+        pair = self.v7_fixture("exact", "2026-12-18T05:26:32.853012100+00:00")
+        result = self.invoke(**pair)
+        self.assertEqual(result["status"], "pass", result)
+        self.assertEqual(result["counts"]["unchanged_original_price_rows"], 116)
+        self.assertEqual(result["counts"]["older_bonn_rows_verified_from_backup"], 65)
+        self.edit("UPDATE prices SET price=price+1 WHERE id=4000", path=pair["after"])
+        self.assert_rejected("original_price_history_changed", **pair)
+
+    def test_v7_rejects_mixed_unknown_and_adjacent_nanosecond_preimages(self):
+        for case, stamp in (
+            ("mixed", "2026-12-18T05:26:32.853012100+00:00"),
+            ("minus_1ns", "2026-12-18T05:26:32.853012099+00:00"),
+            ("plus_1ns", "2026-12-18T05:26:32.853012101+00:00"),
+            ("unknown", "2026-12-18T05:26:33+00:00"),
+        ):
+            with self.subTest(case=case):
+                pair = self.v7_fixture(case, stamp, mixed=case == "mixed")
+                self.assert_rejected("legacy_preimage_mismatch", **pair)
 
     def test_manifest_full_rows_match_rust_contract(self):
         source = (SCRIPT.parent.parent / "crates/store/src/public/pur_bonn.rs").read_text()
