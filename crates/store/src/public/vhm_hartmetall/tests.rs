@@ -22,6 +22,11 @@ fn setup(name: &str, legacy: bool) -> (TempDbDir, PublicDb) {
 fn setup_pair(name: &str, legacy: bool, trader: i64, material: i64) -> (TempDbDir, PublicDb) {
     let dir = TempDbDir::new(name);
     let db = PublicDb::open(dir.path()).unwrap();
+    seed_pair(&db, legacy, trader, material);
+    (dir, db)
+}
+
+fn seed_pair(db: &PublicDb, legacy: bool, trader: i64, material: i64) {
     let conn = db.lock().unwrap();
     conn.execute(
         "INSERT INTO traders(id,slug,name,city,first_seen_at,updated_at)
@@ -105,9 +110,9 @@ fn setup_pair(name: &str, legacy: bool, trader: i64, material: i64) -> (TempDbDi
         )
         .unwrap();
     }
-    drop(conn);
-    (dir, db)
 }
+
+mod native_snapshot;
 
 fn range(
     variant: &'static str,
