@@ -37,3 +37,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 
 - Gold/Silber/Zahngold/Münzen, Tagespreise, Versandankauf PREISLISTE: http://www.goldpit.de/gold-ankaufrechner.html
 - Adresse: Sulzbach 66280, Bahnhofstr. 9
+
+### Korrektur 18.12.2026 — Goldpit und Sulzbacher Versandankauf
+
+- [Korrektur 18.12.2026: Goldpit beschreibt im Impressum einen Marktplatz auch für fremde Inserate. Die Versandseite von GOLD richtig nennt Peter Zytelewski als Empfänger für den Goldankauf in Sulzbach. Um 14:18:34 UTC leitete die gespeicherte HTTP-Startseite per 301 nur auf HTTPS desselben Hosts weiter. Dort lieferten Startseite und alter Ankaufrechner jeweils HTTP 503 mit Wartungshinweis, keine Weiterleitung zur Sulzbach-Domain und keinen Beleg für eine Geschäftsschließung. Für denselben Laden nennt Gelbe Seiten goldpit.de, Vestonaut dagegen sulzbach-goldankauf.de. Beide Verzeichnisse sind Hinweise; weder sie noch die gemeinsame Betreiberangabe belegen einen Domainwechsel. Die Nachfolge bleibt offen. Quellen (GET, 14:18–14:21 UTC): http://www.goldpit.de/ ; https://www.goldpit.de/ ; https://www.goldpit.de/gold-ankaufrechner.html ; https://www.goldpit.de/impressum.html ; https://www.sulzbach-goldankauf.de/impressum.html ; https://www.sulzbach-goldankauf.de/gold-einsenden.html ; https://www.gelbeseiten.de/gsbiz/bd0da742-2f03-4d00-96df-93ec31041c24 ; https://vestonaut.com/edelmetallhaendler/sulzbach-goldankauf-de .]
