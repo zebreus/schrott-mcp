@@ -53,3 +53,7 @@ Preishöhen, der nur einseitig belegte E-Mail-Kontakt und die Rolle der dritten 
 - Gold-/Silberankauf — GS (NEU)
 - urspr. Website-Angabe: keine
 - Adresse: Hanau 63450, Lothringer Str. 3-5
+
+### Technische Nachprüfung 19.12.2026
+
+- [Prüfung 19.12.2026: Der produktive Schritt 46253 in Lauf 7964 meldete am 19.12. um 00:23 UTC erneut 0 Upserts mit derselben gespeicherten Meldung wie Schritt 46094 vom 18.12. (Preisetiketten unerwartet). Ein davon getrennter begrenzter anonymer Abruf der Preisseite um 01:24 UTC lieferte HTTP 200 mit Stand 18.12.2026; der auf main reparierte Handler (SHA-256 6f49b2cd262ffc81fbd17792c7921c435e6c72989c7f217a2261bba59696aa78) las die Seite offline mit 9 Preisen (Gold je Gramm: 333er 28,80 EUR; 585er 52,05 EUR; 750er 66,85 EUR; 900er 89,00 EUR; 986er 98,10 EUR; 999er Schmelzware 101,00 EUR; 999er Handelsware 103,00 EUR; Zahngold 51,75 EUR; Goldmünzen 1 oz 999 handelsfähig 3242,00 EUR je Stück) und drei Silber-Skips ohne ausgewiesene Einheit (Ag 800 0,60 EUR; Ag 925 0,75 EUR; Ag 999 Schmelzware 1,00 EUR). Das ist kein Rollout- oder Produktionsnachweis: Der produktive Fehler bleibt offen, bis ein autorisierter Rollout und ein read-only Produktionsabgleich vorliegen. Keine Frontmatter-Änderung und keine Preisübernahme in die Produktion durch diesen Vermerk. Quelle: https://goldankauf-hanau.de/preise/ ; read-only Produktionsabgleich 19.12.2026 um 01:20 UTC und lokaler Offline-Replay desselben Abrufs.]
