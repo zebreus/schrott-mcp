@@ -203,6 +203,176 @@ fn state(db: &PublicDb) -> [Vec<Vec<Value>>; 8] {
 }
 
 #[test]
+fn vhm_wal_reader_distinguishes_pre_open_schema_from_committed_adoption() {
+    // Synthetic v19 file, deliberately without the VHM ledger or owner index.
+    // This tests snapshot visibility, not file provenance or writer exclusion.
+    let dir = TempDbDir::new("vhm-wal-adoption");
+    {
+        let conn = Connection::open(dir.path().join("public.db")).unwrap();
+        for sql in [
+            "PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA user_version=19;",
+            traders::SCHEMA,
+            traders::TRIGGERS,
+            crate::public::materials::SCHEMA,
+            prices::SCHEMA,
+            prices::VIEW,
+        ] {
+            conn.execute_batch(sql).unwrap();
+        }
+        let fixture = PublicDb {
+            conn: std::sync::Mutex::new(conn),
+        };
+        seed_pair(&fixture, true, TRADER_ID, MATERIAL_ID);
+        // One detached VHM history row (same pair/source, no Current) and one
+        // foreign row: both must survive initialization and adoption verbatim.
+        add_other_pair(&fixture);
+        fixture.lock().unwrap().execute_batch(
+            "INSERT INTO prices(id,trader_id,material_id,variant,price,currency,unit,price_kind,
+             price_min,price_max,confidence,source_type,published,source_url,observed_at,
+             published_at,notes,extra_json,ingested_at)
+             VALUES(186369,10408,1376,'Widia',56.0,'EUR','EUR/kg','range',48.0,56.0,0.5,
+             'haendler_angabe',1,'https://www.vhm-hartmetall.de/vhm-preise-aktuell.php',
+             '2026-12-01T10:00:00+00:00','2026-11-28','Widia',
+             '{\"map_v\":2,\"published_at_basis\":\"page_stated\"}','2026-12-01T10:00:00+00:00');
+             INSERT INTO prices(id,trader_id,material_id,variant,price,currency,unit,price_kind,
+             price_min,price_max,confidence,source_type,published,source_url,observed_at,
+             published_at,notes,extra_json,ingested_at)
+             VALUES(186368,8,20,'',12.340000000000001,'EUR','EUR/kg','exact',NULL,NULL,0.25,
+             'portal',0,'https://other.invalid/','2026-12-02T10:00:00+00:00',NULL,'foreign','{}',
+             '2026-12-02T10:00:00+00:00');",
+        ).unwrap();
+    }
+
+    let roles = "SELECT name,type,tbl_name FROM sqlite_schema WHERE name IN
+        ('idx_prices_vhm_history_semantic_owner','vhm_hartmetall_snapshots') ORDER BY name";
+    let legacy = |db: &PublicDb| {
+        [
+            "SELECT * FROM prices ORDER BY id",
+            "SELECT * FROM current_prices ORDER BY variant",
+            "SELECT * FROM trader_materials",
+        ]
+        .map(|sql| db.test_query(sql))
+    };
+    // Raw SQLite values with REAL bits: type tags distinguish 54 from 54.0,
+    // and to_bits distinguishes values a JSON projection would collapse.
+    let typed_prices = |db: &PublicDb, sql: &str| -> Vec<Vec<String>> {
+        let conn = db.lock().unwrap();
+        let mut stmt = conn.prepare(sql).unwrap();
+        let cols = stmt.column_count();
+        let mut rows = stmt.query([]).unwrap();
+        let mut out = Vec::new();
+        while let Some(row) = rows.next().unwrap() {
+            out.push(
+                (0..cols)
+                    .map(|i| match row.get::<_, rusqlite::types::Value>(i).unwrap() {
+                        rusqlite::types::Value::Null => "null".to_owned(),
+                        rusqlite::types::Value::Integer(v) => format!("int:{v}"),
+                        rusqlite::types::Value::Real(v) => {
+                            format!("real:{}", v.to_bits())
+                        }
+                        rusqlite::types::Value::Text(v) => format!("text:{v}"),
+                        rusqlite::types::Value::Blob(v) => format!("blob:{v:?}"),
+                    })
+                    .collect(),
+            );
+        }
+        out
+    };
+    let original_ids = "SELECT * FROM prices WHERE id IN \
+        (186368,186369,186370,186371,187744,187745,187746) ORDER BY id";
+
+    let reader = PublicDb::open_read_only(dir.path()).unwrap();
+    reader
+        .lock()
+        .unwrap()
+        .execute_batch("PRAGMA query_only=ON; BEGIN")
+        .unwrap();
+    let before = legacy(&reader);
+    assert_eq!(before.each_ref().map(Vec::len), [7, 5, 1]);
+    let before_typed = typed_prices(&reader, original_ids);
+    assert_eq!(before_typed.len(), 7);
+    assert_eq!(
+        json!(reader
+            .test_query("SELECT count(*) FROM current_prices WHERE price_id IN (186368,186369)")),
+        json!([[0]])
+    );
+    assert!(reader.test_query(roles).is_empty());
+
+    let writer = PublicDb::open(dir.path()).unwrap();
+    assert_eq!(legacy(&writer), before);
+    assert_eq!(typed_prices(&writer, original_ids), before_typed);
+    let initialized = writer.test_query(roles);
+    assert_eq!(
+        json!(initialized),
+        json!([
+            ["idx_prices_vhm_history_semantic_owner", "index", "prices"],
+            [
+                "vhm_hartmetall_snapshots",
+                "table",
+                "vhm_hartmetall_snapshots"
+            ]
+        ])
+    );
+    assert!(writer
+        .test_query("SELECT * FROM vhm_hartmetall_snapshots")
+        .is_empty());
+    assert_eq!(
+        writer
+            .record_vhm_snapshot(&inquiry(&quotes(), FIRST))
+            .unwrap(),
+        1
+    );
+    let committed = state(&writer);
+    drop(writer);
+
+    // Even after the writer closes, this transaction still sees the five
+    // legacy pointers and no ledger. It cannot serve as an AFTER observation.
+    assert_eq!(legacy(&reader), before);
+    assert!(reader.test_query(roles).is_empty());
+    reader
+        .lock()
+        .unwrap()
+        .execute_batch("ROLLBACK; BEGIN")
+        .unwrap();
+    assert_eq!(reader.test_query(roles), initialized);
+    assert_eq!(state(&reader), committed);
+    assert_eq!(
+        reader.test_query("SELECT * FROM prices WHERE id<=187746 ORDER BY id"),
+        before[0]
+    );
+    assert_eq!(typed_prices(&reader, original_ids), before_typed);
+    assert_eq!(
+        json!(reader
+            .test_query("SELECT count(*) FROM current_prices WHERE price_id IN (186368,186369)")),
+        json!([[0]])
+    );
+    assert_eq!(reader.test_query("SELECT * FROM prices").len(), 11);
+    assert_eq!(reader.test_query("SELECT * FROM current_prices").len(), 4);
+    assert!(reader
+        .current_price_for(TRADER_ID, MATERIAL_ID, "Schlamm")
+        .unwrap()
+        .is_none());
+    assert_eq!(
+        json!(reader.test_query(
+            "SELECT variant,price_min,price_max FROM v_current_prices ORDER BY variant"
+        )),
+        json!([
+            ["VHM-Fräser & Bohrer", 54.0, 62.0],
+            ["Wendeschneidplatten", 54.0, 62.0],
+            ["Widia", 54.0, 62.0],
+            ["gemischt", 52.5, 60.5]
+        ])
+    );
+    assert_eq!(
+        json!(reader.test_query(
+            "SELECT s.published_at,s.sludge_request,t.accepts,t.conditions
+            FROM vhm_hartmetall_snapshots s JOIN trader_materials t USING(trader_id,material_id)"
+        )),
+        json!([["2026-12-16", 1, 1, "Hartmetallschlamm: Preis nach Analyse"]])
+    );
+}
+
+#[test]
 fn vhm_legacy_five_to_four_repeat_and_numeric_return_preserve_history() {
     let (dir, db) = setup("vhm-legacy-transition", true);
     let quotes = quotes();

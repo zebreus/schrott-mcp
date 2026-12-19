@@ -6,7 +6,8 @@
 //!
 //! Quirks, all pinned by tests:
 //! - The price column mixes "ab 160,00€", "160,00" and "1.300,00 €" — the
-//!   "ab" is a minimum quantity, not part of the amount.
+//!   "ab" marks a from-price (floor), modelled as `approx` + `price_min`,
+//!   never a silent exact price.
 //! - "Eisenspäne" and "Sorte 3" have no catalogue fraction and skip loudly;
 //!   "keine Annahme" rows are no purchase at all and skip loudly too.
 //! - The catalogue unit is EUR/t for the iron grades and EUR/kg for the
@@ -41,6 +42,20 @@ pub fn handler() -> Handler {
     }
 }
 
+/// "ab …" ist ein **Ab-Preis** (Untergrenze), kein Festpreis: `approx` mit
+/// `price_min` als Untergrenze, wie bei den Metcera-/Klix-Ab-Preisen.
+fn quote_kind(preis_text: &str, preis: f64) -> (&'static str, Option<f64>, Option<f64>) {
+    if preis_text
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| w == "ab")
+    {
+        ("approx", Some(preis), Some(0.5))
+    } else {
+        ("exact", None, Some(1.0))
+    }
+}
+
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
     let (published_at, rows, mut skipped_labels) = parse(&html)?;
@@ -71,18 +86,27 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
         if !seen.insert(key) {
             continue;
         }
+        // "ab 160,00€" quotiert einen **Ab-Preis**: ehrliche Untergrenze
+        // (`approx` + `price_min`, wie bei Metcera/Klix) statt stiller
+        // Festpreis. Die Beträge der übrigen Zeilen bleiben `exact`.
+        let (price_kind, price_min, confidence) = quote_kind(&preis_text, preis);
+        let ab_note = if price_min.is_some() {
+            format!("Ab-Preis laut Liste: {preis_text} je Tonne; ")
+        } else {
+            String::new()
+        };
         prices.push(ScrapedPrice {
             material,
             variant: variante.into(),
             price: preis,
             currency: "EUR",
             unit: einheit,
-            price_kind: "exact",
-            price_min: None,
+            price_kind,
+            price_min,
             price_max: None,
-            confidence: Some(1.0),
+            confidence,
             label: format!(
-                "{bezeichnung} (Preis pro Tonne; Mindestmenge 100 kg bei Eisenschrott, 1 kg bei Nichteisenmetallen; \
+                "{bezeichnung} ({ab_note}Preis pro Tonne; Mindestmenge 100 kg bei Eisenschrott, 1 kg bei Nichteisenmetallen; \
                  Barauszahlung oder Gutschrift, gewogen auf der Fahrzeugwaage bis 60 t und der Kleinmengenswaage in 0,5-kg-Schritten)"
             ),
         });
@@ -267,6 +291,34 @@ mod tests {
         assert_eq!(parse_eur("ab 160,00€"), Some(160.0));
         assert_eq!(parse_eur("1.300,00 €"), Some(1300.0));
         assert_eq!(parse_eur("200,00"), Some(200.0));
+    }
+
+    #[test]
+    fn ab_prices_are_approx_with_a_floor_never_silent_exact() {
+        // Mischschrott ("ab 160,00€") und Abbruchschrott ("ab 175,00€") der
+        // Liste sind Ab-Preise: Untergrenze als `price_min`, kein `exact`.
+        assert_eq!(
+            quote_kind("ab 160,00€", 160.0),
+            ("approx", Some(160.0), Some(0.5))
+        );
+        assert_eq!(
+            quote_kind("ab 175,00 €", 175.0),
+            ("approx", Some(175.0), Some(0.5))
+        );
+        assert_eq!(quote_kind("200,00", 200.0), ("exact", None, Some(1.0)));
+        // Die beiden zugeordneten Ab-Zeilen der Dezember-Testdatei treffen
+        // genau diese Regel; alle übrigen zugeordneten Zeilen bleiben
+        // Festpreise. (Auch "Sorte 3" sagt "ab", wird aber mangels
+        // Katalogmaterial laut übersprungen und nie bepreist.)
+        let (_published, rows, _skips) = parse(FIXTURE).expect("parses");
+        let kinds: Vec<(&str, &str)> = rows
+            .iter()
+            .filter(|(name, _)| grade_for(name).is_some())
+            .map(|(name, text)| (name.as_str(), quote_kind(text, 1.0).0))
+            .collect();
+        assert_eq!(kinds[0], ("Mischschrott", "approx"));
+        assert_eq!(kinds[1], ("Abbruchschrott", "approx"));
+        assert!(kinds[2..].iter().all(|(_, kind)| *kind == "exact"));
     }
 
     #[test]
