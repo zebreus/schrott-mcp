@@ -63,7 +63,11 @@ pub fn handler() -> Handler {
 
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
-    let (published_at, rows, skipped_labels) = parse(&html)?;
+    parse_outcome(status, &html)
+}
+
+fn parse_outcome(status: u16, html: &str) -> Result<HandlerOutcome, IngestError> {
+    let (published_at, rows, skipped_labels) = parse(html)?;
     let prices = rows
         .into_iter()
         .map(|(label, material, variant, price, unit)| ScrapedPrice {
@@ -300,7 +304,9 @@ fn parse_error(detail: &str) -> IngestError {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, URL};
+    use super::{parse, parse_outcome, SLUG, URL};
+    use crate::{test_support::TempDbDir, traders::record};
+    use schrott_mcp_store::{InternalDb, PublicDb};
 
     const FIXTURE: &str = r#"
         <h2>Aktuelle Ankaufpreise für Gold</h2>
@@ -359,11 +365,10 @@ mod tests {
 
     const CURRENT: &str = include_str!("fixtures/sommer-hanau-preise-20261217.html");
 
-    #[test]
-    fn maps_current_buy_quotes_without_merging_the_two_999_offers() {
-        let (date, rows, skipped) = parse(CURRENT).expect("December purchase list");
-        assert_eq!(date.as_deref(), Some("2026-12-17T00:00:00+00:00"));
-        let expected = [
+    type Quote = (&'static str, &'static str, &'static str, f64, &'static str);
+
+    fn december_quotes() -> [Quote; 9] {
+        [
             ("333er Gold", "gold", "333", 29.10, "EUR/g"),
             ("585er Gold", "gold", "585", 52.55, "EUR/g"),
             ("750er Gold", "gold", "750", 67.50, "EUR/g"),
@@ -385,18 +390,128 @@ mod tests {
                 3270.0,
                 "EUR/Stk",
             ),
-        ];
+        ]
+    }
+
+    const SILVER_SKIPS: [&str; 3] = [
+        "Ag 800 (0,60 €: Einheit auf der Seite nicht ausgewiesen)",
+        "Ag 925 (0,80 €: Einheit auf der Seite nicht ausgewiesen)",
+        "Ag 999 Schmelzware (1,05 €: Einheit auf der Seite nicht ausgewiesen)",
+    ];
+
+    #[test]
+    fn maps_current_buy_quotes_without_merging_the_two_999_offers() {
+        let (date, rows, skipped) = parse(CURRENT).expect("December purchase list");
+        assert_eq!(date.as_deref(), Some("2026-12-17T00:00:00+00:00"));
+        let expected = december_quotes();
         assert_eq!(rows.len(), expected.len());
         for ((label, material, variant, price, unit), want) in rows.iter().zip(expected) {
             assert_eq!((label.as_str(), *material, *variant, *price, *unit), want);
         }
+        assert_eq!(skipped, SILVER_SKIPS);
+    }
+
+    async fn legacy_catalog() -> (TempDbDir, PublicDb, InternalDb, i64) {
+        let dir = TempDbDir::new("sommer-hanau");
+        let public = PublicDb::open(dir.path()).unwrap();
+        let internal = InternalDb::open(dir.path()).unwrap();
+        crate::seed_metadata(&public).unwrap();
+        let trader = public.find_trader_id(SLUG).unwrap().unwrap();
+        let old = parse_outcome(200, FIXTURE).unwrap();
+        let at = "2026-10-05T13:00:00Z".parse().unwrap();
+        let result = record(&public, &internal, SLUG, &old, &at).await.unwrap();
+        assert_eq!(result.recorded, 8);
+        assert!(result.canaries.is_empty());
+        let stamp = at.to_rfc3339();
+        let run = internal.create_run(&stamp).unwrap();
+        let step = internal.create_step(run, SLUG, &stamp).unwrap();
+        internal.finish_step(step, "ok", 8, "", &stamp).unwrap();
+        (dir, public, internal, trader)
+    }
+
+    #[tokio::test]
+    async fn records_nine_december_quotes_and_keeps_all_eight_legacy_rows() {
+        let (_dir, public, internal, trader) = legacy_catalog().await;
+        let before = public.current_prices_from(trader, URL).unwrap();
+        assert_eq!(before.len(), 8);
+        let new = parse_outcome(200, CURRENT).unwrap();
+        let at = "2026-12-18T01:00:00Z".parse().unwrap();
+        let result = record(&public, &internal, SLUG, &new, &at).await.unwrap();
+        assert_eq!(result.recorded, 9);
+        assert_eq!(result.skipped, SILVER_SKIPS);
+        assert!(result.canaries.is_empty());
+        assert_eq!(public.current_prices_from(trader, URL).unwrap().len(), 9);
+        for (label, material, variant, price, unit) in december_quotes() {
+            let mid = public.find_material_id(material).unwrap().unwrap();
+            let row = public
+                .current_price_for(trader, mid, variant)
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                (row.trader_id, row.material_id, row.variant.as_str()),
+                (trader, mid, variant)
+            );
+            assert_eq!(
+                (row.notes.as_str(), row.price, row.unit.as_str()),
+                (label, price, unit)
+            );
+            assert_eq!(row.currency, "EUR");
+            assert_eq!(row.price_kind, "exact");
+            assert!(row.published);
+            assert_eq!(row.source_url, URL);
+            assert_eq!(
+                row.published_at.as_deref(),
+                Some("2026-12-17T00:00:00+00:00")
+            );
+            assert_eq!(row.observed_at, at.to_rfc3339());
+            assert_eq!(row.ingested_at, row.observed_at);
+            let extra: serde_json::Value = serde_json::from_str(&row.extra_json).unwrap();
+            assert_eq!(extra["published_at_basis"], "page_stated");
+
+            let history = public.price_history(trader, mid, variant, 3).unwrap();
+            assert_eq!(history[0], row);
+            if variant == "999 Handelsware" {
+                assert_eq!(history.len(), 1);
+            } else {
+                let old = before
+                    .iter()
+                    .find(|p| p.material_id == mid && p.variant == variant)
+                    .unwrap();
+                assert_eq!(history.len(), 2);
+                assert_eq!(&history[1], old);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn warns_when_a_failed_dental_write_leaves_nine_currents_but_one_is_stale() {
+        let (dir, public, internal, trader) = legacy_catalog().await;
+        let dental = public.find_material_id("zahngold").unwrap().unwrap();
+        let current = || {
+            public
+                .current_price_for(trader, dental, "")
+                .unwrap()
+                .unwrap()
+        };
+        let old = current();
+        assert_eq!(old.notes, "Zahngold (Sofortankauf nur bis 20 g)");
+        let conn = rusqlite::Connection::open(dir.path().join("public.db")).unwrap();
+        conn.execute_batch(
+            "CREATE TRIGGER reject_dental BEFORE INSERT ON prices
+            WHEN NEW.notes = 'Zahngold' BEGIN SELECT RAISE(ABORT, 'fixture'); END;",
+        )
+        .unwrap();
+        let new = parse_outcome(200, CURRENT).unwrap();
+        let at = "2026-12-18T01:00:00Z".parse().unwrap();
+        let result = record(&public, &internal, SLUG, &new, &at).await.unwrap();
+        assert_eq!(result.recorded, 8);
+        assert_eq!(public.current_prices_from(trader, URL).unwrap().len(), 9);
+        assert_eq!(current(), old);
+        assert_eq!(&result.skipped[..3], SILVER_SKIPS);
+        assert_eq!(&result.skipped[3..], ["Zahngold (Schreibfehler)"]);
         assert_eq!(
-            skipped,
-            [
-                "Ag 800 (0,60 €: Einheit auf der Seite nicht ausgewiesen)",
-                "Ag 925 (0,80 €: Einheit auf der Seite nicht ausgewiesen)",
-                "Ag 999 Schmelzware (1,05 €: Einheit auf der Seite nicht ausgewiesen)",
-            ]
+            result.canaries,
+            ["Schreibfehler bei 1 von 9 geparsten Preisen"]
         );
     }
 

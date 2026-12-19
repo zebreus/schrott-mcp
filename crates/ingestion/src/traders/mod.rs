@@ -505,9 +505,8 @@ pub struct RecordSummary {
     pub canaries: Vec<String>,
 }
 
-/// Canary thresholds (documented, tunable). Baselines come from the last
-/// finished non-failed step; the very first run has no baseline and only
-/// the zero rule applies.
+/// Count thresholds use the last finished non-failed step. Zero results,
+/// price write failures and individual price jumps need no step baseline.
 pub const CANARY_MIN_BASELINE: i64 = 5;
 /// Recorded count below this fraction of baseline → page lost rows.
 pub const CANARY_DROP_RATIO: f64 = 0.5;
@@ -773,6 +772,7 @@ async fn record_dated_observation(
         None
     };
     let mut recorded = 0i64;
+    let mut price_write_failures = 0;
     let mut skipped = outcome.skipped_labels.clone();
     let mut canaries: Vec<String> = Vec::new();
     for (index, p) in outcome.prices.iter().enumerate() {
@@ -937,9 +937,18 @@ async fn record_dated_observation(
             }
             Err(e) => {
                 tracing::warn!("ingestion: price write failed for {handler_slug}: {e}");
+                price_write_failures += 1;
                 skipped.push(format!("{} (Schreibfehler)", p.label));
             }
         }
+    }
+    // A failed write can leave a stale Current even when the recorded count
+    // matches the baseline. Unlike intentional label skips this warrants a warning.
+    if price_write_failures > 0 {
+        canaries.push(format!(
+            "Schreibfehler bei {price_write_failures} von {} geparsten Preisen",
+            outcome.prices.len()
+        ));
     }
     if wahl_snapshot {
         if recorded as usize != outcome.prices.len() {
@@ -1394,6 +1403,17 @@ mod tests {
             .await
             .expect("run2");
         assert_eq!((r.recorded, r.canaries.len()), (10, 0));
+        // Two rejected writes produce one warning. A catalog miss is a skip,
+        // not another write failure; the seven good writes still count.
+        let mut partial = pronto().await;
+        partial.prices[0].price_kind = "invalid";
+        partial.prices[1].price_kind = "invalid";
+        partial.prices[2].material = "unknown";
+        let r = super::record(&public, &internal, "canary-test", &partial, &now)
+            .await
+            .expect("partial");
+        assert_eq!((r.recorded, r.skipped.len()), (7, 3));
+        assert_eq!(r.canaries, ["Schreibfehler bei 2 von 10 geparsten Preisen"]);
         // Collapse to 2: drop canary.
         let mut few = pronto().await;
         few.prices.truncate(2);

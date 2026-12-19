@@ -131,9 +131,7 @@ mod tests {
     use super::*;
     use crate::{
         test_support::TempDbDir,
-        traders::{
-            record, record_outcome, RecordOutcome, ScrapedAcceptance, ScrapedPrice, TraderInfo,
-        },
+        traders::{record, record_outcome, RecordOutcome, ScrapedPrice, TraderInfo},
     };
     use schrott_mcp_store::InternalDb;
 
@@ -164,20 +162,19 @@ mod tests {
         (dir, public, internal)
     }
 
-    // Expected HandlerOutcome crossing the recording boundary; the parser's
-    // separate tests validate the API bytes and the three explicit nulls.
-    fn observation(inquiry: bool) -> HandlerOutcome {
+    // Only the preceding numeric states are synthetic. For the inquiry use
+    // the API parser's actual prices, conditions and source date together.
+    fn numeric_observation() -> HandlerOutcome {
         let rows = [
             ("Wendeschneidplatten", "Wendeschneidplatten", 54.0, 62.0),
             ("gemischt", "Hartmetall gemischt", 52.5, 60.5),
             ("VHM-Fräser & Bohrer", "VHM-Fräser & VHM-Bohrer", 54.0, 62.0),
-            ("Widia", "Widia", 54.0, 62.0),
+            ("Widia", "Widia", 50.0, 58.0),
             ("Schlamm", "Hartmetallschlamm", 32.0, 40.0),
         ];
-        HandlerOutcome {
+        with_transport(HandlerOutcome {
             prices: rows
                 .into_iter()
-                .take(if inquiry { 4 } else { 5 })
                 .map(|(variant, label, min, max)| ScrapedPrice {
                     material: "hartmetall",
                     variant: variant.into(),
@@ -191,16 +188,13 @@ mod tests {
                     confidence: Some(0.5),
                 })
                 .collect(),
-            skip_price_acceptances: inquiry,
-            acceptances: if inquiry {
-                vec![ScrapedAcceptance {
-                    material: "hartmetall",
-                    label: "Hartmetallschlamm".to_owned(),
-                    conditions: "Hartmetallschlamm: Preis nach Analyse".to_owned(),
-                }]
-            } else {
-                Vec::new()
-            },
+            published_at: Some("2026-12-04".to_owned()),
+            ..Default::default()
+        })
+    }
+
+    fn with_transport(parsed: HandlerOutcome) -> HandlerOutcome {
+        HandlerOutcome {
             trader_info: TraderInfo {
                 street: "Grünenplatzstraße 1a".to_owned(),
                 postcode: "42899".to_owned(),
@@ -209,11 +203,10 @@ mod tests {
                 email: "info@vhm-hartmetall.de".to_owned(),
             },
             website_alive: true,
-            skipped_labels: Vec::new(),
             fetch_url: handler::API_URL.to_owned(),
             status_code: 200,
             byte_len: FIXTURE.len(),
-            published_at: Some("2026-12-16".to_owned()),
+            ..parsed
         }
     }
 
@@ -237,7 +230,7 @@ mod tests {
     #[tokio::test]
     async fn vhm_record_dispatch_accepts_fixed_tiered_and_inquiry_states() {
         let (_dir, public, internal) = setup();
-        let mut fixed = observation(false);
+        let mut fixed = numeric_observation();
         fixed.published_at = Some("2026-10-05".to_owned());
         for (price, amount) in fixed.prices.iter_mut().zip([53.0, 50.0, 53.0, 50.0, 28.0]) {
             price.price = amount;
@@ -260,8 +253,7 @@ mod tests {
             public.existing_acceptance(31, 41).unwrap(),
             Some((true, String::new()))
         );
-        let mut numeric = observation(false);
-        numeric.published_at = Some("2026-12-04".to_owned());
+        let numeric = numeric_observation();
         let r = record(&public, &internal, handler::SLUG, &numeric, &time(FIRST))
             .await
             .unwrap();
@@ -274,11 +266,14 @@ mod tests {
             (old_sludge.price, old_sludge.price_min, old_sludge.price_max),
             (40.0, Some(32.0), Some(40.0))
         );
+        let old_widia = public.current_price_for(31, 41, "Widia").unwrap().unwrap();
+        assert_eq!((old_widia.price_min, old_widia.price), (Some(50.0), 58.0));
+        let inquiry = with_transport(handler::parse_api(FIXTURE).unwrap());
         let r = record_outcome(
             &public,
             &internal,
             handler::SLUG,
-            &RecordOutcome::Observation(observation(true)),
+            &RecordOutcome::Observation(inquiry),
             &time(NEXT),
         )
         .await
@@ -303,6 +298,23 @@ mod tests {
                 .len(),
             4
         );
+        for (variant, min, max) in [
+            ("Wendeschneidplatten", 54.0, 62.0),
+            ("gemischt", 52.5, 60.5),
+            ("VHM-Fräser & Bohrer", 54.0, 62.0),
+            ("Widia", 54.0, 62.0),
+        ] {
+            let row = public.current_price_for(31, 41, variant).unwrap().unwrap();
+            assert_eq!(row.variant, variant);
+            assert_eq!((row.price_min, row.price_max), (Some(min), Some(max)));
+            assert_eq!(row.price, max);
+            assert_eq!(row.unit, "EUR/kg");
+            assert_eq!(row.published_at.as_deref(), Some("2026-12-16"));
+        }
+        assert_eq!(
+            public.price_history(31, 41, "Widia", 10).unwrap()[1],
+            old_widia
+        );
         assert!(r.skipped.is_empty());
     }
 
@@ -310,7 +322,7 @@ mod tests {
     async fn vhm_record_dispatch_rejects_malformed_or_wrong_scope_atomically() {
         let (_dir, public, internal) = setup();
         let before = state(&public);
-        let valid = observation(true);
+        let valid = with_transport(handler::parse_api(FIXTURE).unwrap());
         let cases: [(&str, fn(&mut HandlerOutcome)); 29] = [
             ("page URL", |o| o.fetch_url = handler::URL.to_owned()),
             ("HTTP error", |o| o.status_code = 502),
@@ -388,7 +400,7 @@ mod tests {
                 o.prices.pop();
             }),
             ("numeric sludge in an inquiry", |o| {
-                o.prices.push(observation(false).prices.pop().unwrap());
+                o.prices.push(numeric_observation().prices.pop().unwrap());
             }),
         ];
         for (name, mutate) in cases {

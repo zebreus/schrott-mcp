@@ -99,7 +99,7 @@ fn parse_display_cents(token: &str) -> Option<u64> {
     euros.checked_mul(100)?.checked_add(cents)
 }
 
-fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
+pub(in crate::traders) fn parse_api(body: &str) -> Result<HandlerOutcome, IngestError> {
     let error = |detail: String| IngestError::Parse {
         url: API_URL.to_owned(),
         detail,
