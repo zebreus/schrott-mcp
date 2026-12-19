@@ -171,6 +171,14 @@ fn acceptance_for<'a>(label: &str, hinweis: &'a str) -> Option<(&'static str, &'
 /// the `<p>` after "Kontakt:" holds "Telefon:" / "Telefax:" / "E-Mail:"
 /// lines (note the trailing colons on both headings). Missing anchors
 /// mean the page changed shape → loud error, never a guessed fallback.
+///
+/// The impressum "E-Mail:" (`kat-guru@gmx.de`) is parsed only as a
+/// presence check and deliberately NOT returned: the dossier/seed owns
+/// the customer-contact address (`info@schrott-metallhandel-doering.de`
+/// from the Kontakt page sidebar), and returning the impressum mail
+/// would let every scheduled refresh overwrite it. An empty returned
+/// `email` is skipped by `set_trader_info`, so the seeded customer
+/// address survives while street/phone enrichment still applies.
 fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
     let doc = Html::parse_document(imp);
     let h2 = Selector::parse("h2").expect("valid selector");
@@ -221,7 +229,7 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
         });
     };
     let mut phone = String::new();
-    let mut email = String::new();
+    let mut impressum_email = String::new();
     if let Some(p) = kontakt_h
         .next_siblings()
         .filter_map(ElementRef::wrap)
@@ -235,8 +243,9 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
                 }
             } else if let Some(v) = t.strip_prefix("E-Mail:") {
                 // Own rule for mail (the phone-style take_while above
-                // would stop at the first letter).
-                email = v.split_whitespace().next().unwrap_or_default().to_owned();
+                // would stop at the first letter). Presence only — see
+                // the fn doc on why this value is never returned.
+                impressum_email = v.split_whitespace().next().unwrap_or_default().to_owned();
             }
         }
     }
@@ -246,7 +255,7 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
             detail: "Adress-Block fehlt".to_owned(),
         });
     }
-    if phone.is_empty() && email.is_empty() {
+    if phone.is_empty() && impressum_email.is_empty() {
         return Err(IngestError::Parse {
             url: IMPRESSUM_URL.to_owned(),
             detail: "keine Kontaktdaten gefunden".to_owned(),
@@ -257,7 +266,7 @@ fn extract_info(imp: &str) -> Result<TraderInfo, IngestError> {
         postcode,
         city,
         phone,
-        email,
+        email: String::new(),
     })
 }
 
@@ -518,19 +527,55 @@ mod tests {
         );
     }
 
+    const IMPRESSUM: &str = "<h1><span>Impressum</span></h1>\
+        <h2>Angaben gemäß § 5 TMG:</h2>\
+        <p>Schrott und Metallhandel Döring GmbH<br />Am Trappenberg 7<br />67592 Flörsheim-Dalsheim</p>\
+        <h2>Vertreten durch:</h2><p>GF Daniel Döring</p>\
+        <h2>Kontakt:</h2><p>Telefon: 06243 900 204 2<br />Telefax: 06243 900 204 3<br />E-Mail: kat-guru@gmx.de</p>";
+
+    #[tokio::test]
+    async fn impressum_refresh_preserves_seed_customer_email() {
+        use crate::{seed_traders, test_support::TempDbDir, traders::record};
+        use schrott_mcp_store::{InternalDb, PublicDb};
+
+        let dir = TempDbDir::new("doering-contact");
+        let public = PublicDb::open(dir.path()).unwrap();
+        let internal = InternalDb::open(dir.path()).unwrap();
+        seed_traders(&public, "2026-12-19T10:00:00+00:00").unwrap();
+        let state = || public.existing_seed_state(super::SLUG).unwrap().unwrap();
+        let before = state();
+        assert_eq!(before.email, "info@schrott-metallhandel-doering.de");
+
+        let outcome = super::HandlerOutcome {
+            trader_info: super::extract_info(IMPRESSUM).unwrap(),
+            website_alive: true,
+            fetch_url: super::URL.into(),
+            ..Default::default()
+        };
+        let now = "2026-12-19T11:00:00Z".parse().unwrap();
+        record(&public, &internal, super::SLUG, &outcome, &now)
+            .await
+            .unwrap();
+        let after = state();
+        assert_ne!(after.website_checked_at, before.website_checked_at);
+        assert_eq!(after.email, before.email);
+        assert_eq!(
+            seed_traders(&public, "2026-12-19T12:00:00+00:00").unwrap(),
+            0
+        );
+        assert_eq!(state().email, before.email);
+    }
+
     #[test]
     fn impressum_extracts_contact() {
-        let imp = "<h1><span>Impressum</span></h1>\
-            <h2>Angaben gemäß § 5 TMG:</h2>\
-            <p>Schrott und Metallhandel Döring GmbH<br />Am Trappenberg 7<br />67592 Flörsheim-Dalsheim</p>\
-            <h2>Vertreten durch:</h2><p>GF Daniel Döring</p>\
-            <h2>Kontakt:</h2><p>Telefon: 06243 900 204 2<br />Telefax: 06243 900 204 3<br />E-Mail: kat-guru@gmx.de</p>";
-        let info = super::extract_info(imp).expect("parses");
+        let info = super::extract_info(IMPRESSUM).expect("parses");
         assert_eq!(info.street, "Am Trappenberg 7");
         assert_eq!(info.postcode, "67592");
         assert_eq!(info.city, "Flörsheim-Dalsheim");
         assert_eq!(info.phone, "06243 900 204 2");
-        assert_eq!(info.email, "kat-guru@gmx.de");
+        // Impressum mail is presence-checked only; it must not be
+        // returned as the customer-contact email (see fn doc).
+        assert_eq!(info.email, "");
         // Redesign without anchors fails loudly.
         assert!(super::extract_info("<html><body><p>Neu hier</p></body></html>").is_err());
     }
