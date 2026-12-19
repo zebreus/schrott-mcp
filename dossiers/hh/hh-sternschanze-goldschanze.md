@@ -8,7 +8,7 @@ street: Schanzenstr. 115
 postcode: '20357'
 phone: ''
 email: ''
-opening_hours: Mo-Do 10:00-18:00, Fr 10:00-13:00 u. 14:30-18:00, Sa 11:00-17:00, So
+opening_hours: Mo-Do 10:00-18:00, Fr 10:00-12:00 u. 13:30-18:00, Sa 11:00-17:00, So
   geschlossen
 website: https://goldschanze.de/
 website_status: ''
@@ -64,3 +64,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
   https://fachbetrieberegister.gadsys.de/fachbetrieberegister/Entsorgungsfachbetriebe/dst=10&is=1&e=1&n=Goldschanze%20Hamburg;
   https://fachbetrieberegister.gadsys.de/fachbetrieberegister/Entsorgungsfachbetriebe/dst=10&is=1&e=1&n=Goldschanze%20e.K.;
   https://fachbetrieberegister.gadsys.de/fachbetrieberegister/Entsorgungsfachbetriebe/dst=10&is=1&e=1&n=Schanze (Abruf 05.11.2026).]
+
+### Prüfung und Zeitenkorrektur 19.12.2026, 17:17 UTC
+
+- [Prüfung 19.12.2026: Schritt 46595/8015 scheiterte um 13:16 UTC mit Reinheit-Tabellen fehlen und 0 Upserts; Fetch 46590 ist ein 0/0-Fehlerplatzhalter, kein rekonstruierbarer Body. Bis einschließlich Lauf 8032 kein Folgeschritt. Getrennte Betreiber-GETs um 17:20/17:21 UTC zeigen eine Startseite ohne Tabellen und eine separate Goldpreisseite mit sieben unverbindlichen EUR/g-Richtwerten, Münzen/Barren auf Anfrage; keine neue Silberliste belegt. Keine Fortführung als exakte Kurse und kein Rückzug der im Ausschnitt fehlenden Stufen. Korrektur im Dossier/Seed: nur Freitag von 10:00-13:00 u. 14:30-18:00 auf 10:00-12:00 u. 13:30-18:00; übrige Wochentage unverändert. Basis ist die ausdrücklich gepflegte aktuelle Standort-/Kontaktseite, deren Impressum Goldschanze GmbH, Schanzenstraße 115, 20357 Hamburg und AG Hamburg HRB 189202 nennt; North Data bestätigt diese Zuordnung und Semih Dülger, der firmenspezifische Online-Handelsregister-Spiegel führt die Gesellschaft um 17:32 UTC als aktiv. Owner wendet dafür die dokumentierte Ausnahme für autoritative Betreiber-Stammdaten an: kein vom Betreiber unabhängiger Stundenbeleg und kein amtlicher Abdruck beschafft, beide Spiegel sind keine zwei Stundenquellen. Kein Identitätswechsel und keine neue Status-/GEO-/Preiskorrektur. Der ältere Fachbetrieberegister-Befund vom 05.11. ist keine Handelsregisterauskunft und wird historisch erhalten. Produktionszeiten bleiben bis zum autorisierten Rollout und read-only Nachvergleich ein offener Korrekturauftrag. Quellen: https://goldschanze.de/ ; https://goldschanze.de/kontakt/ ; https://goldschanze.de/impressum/ ; https://goldschanze.de/goldpreis-hamburg/ ; https://www.northdata.de/Goldschanze%20GmbH,%20Hamburg/HRB%20189202 ; https://www.online-handelsregister.de/handelsregisterauszug/hh/Hamburg/HRB/189202/Goldschanze-GmbH (separate Abrufe 19.12.2026); read-only Schritt-/Fetch-/Journal-/Public-Abgleich.]
