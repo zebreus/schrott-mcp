@@ -36,3 +36,7 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Recherche 01.10.2026
 
 - [Korrektur 01.10.2026: Feedback #2948 berechtigt eingearbeitet — city „Ottersberg 28870" zu „Ottersberg" (PLZ laut Timeline-Adresse 28870, Street/PLZ-Felder bleiben leer mangels Zweitbeleg); keine Sachfakten geändert; Quelle: Dossier-Timeline (Adresse Ottersberg 28870)]
+
+### Technische Nachprüfung 19.12.2026, 12:19 UTC
+
+- [Prüfung 19.12.2026: Schritt 46543/8008 meldete beim Abruf der Startseite HTTP 503 und 0 Upserts. Beim separaten späteren Abruf um 12:19 UTC antworteten Startseite und Impressum mit 200. Der Betreiber nennt 10.248 Katalysatoren in der Datenbank, Abholung in Deutschland ab 25 Stück je nach Entfernung und Versand kleinerer Mengen, keine persönliche Anlieferung. Startseitentitel und Impressum verbinden Fair-Kat mit Kenan Özdin und der überlieferten Adresse in Ottersberg, bleiben aber ein Betreiberbeleg. Die 31 Katalysator-Varianten und Beträge im späteren Slider stimmen mit den Beobachtungen von 05:26 UTC überein; zwei DPF sind ausgenommen. Der zusätzliche Current-Zeiger 231344 für Variante 10409945 ist älter und fehlt im Slider; der Ausschnitt belegt keine Einstellung. Keine Stammdatenänderung. Quellen: https://www.kaufe-katalysatoren.de/ ; https://www.kaufe-katalysatoren.de/impressum.php (19.12.2026, 12:19 UTC); read-only internal.db und public.db, Händler 10372.]
