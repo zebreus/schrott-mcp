@@ -58,7 +58,11 @@ fn quote_kind(preis_text: &str, preis: f64) -> (&'static str, Option<f64>, Optio
 
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
-    let (published_at, rows, mut skipped_labels) = parse(&html)?;
+    parse_outcome(status, &html)
+}
+
+fn parse_outcome(status: u16, html: &str) -> Result<HandlerOutcome, IngestError> {
+    let (published_at, rows, mut skipped_labels) = parse(html)?;
     let mut prices = Vec::with_capacity(rows.len());
     let mut seen = HashSet::new();
     for (bezeichnung, preis_text) in rows {
@@ -226,6 +230,8 @@ fn grade_for(bezeichnung: &str) -> Option<(&'static str, &'static str, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    mod recording;
 
     const FIXTURE: &str = include_str!("../../../tests/fixtures/bergheim-preise-20261205.html");
 
