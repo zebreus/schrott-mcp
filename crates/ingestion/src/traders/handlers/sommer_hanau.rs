@@ -515,6 +515,117 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn scheduler_persists_a_warning_for_a_failed_dental_write() {
+        use crate::traders::{handlers, scheduler::run_due_with};
+        use rusqlite::OpenFlags;
+
+        // Run the warning case first, before this test can advance the shared due map.
+        for reject_dental in [true, false] {
+            let (dir, public, internal, trader) = legacy_catalog().await;
+            let previous = (chrono::Utc::now() - chrono::Duration::hours(7)).to_rfc3339();
+            let previous_run = internal.create_run(&previous).unwrap();
+            let previous_step = internal.create_step(previous_run, SLUG, &previous).unwrap();
+            internal
+                .finish_step(previous_step, "ok", 8, "", &previous)
+                .unwrap();
+            let dental = public.find_material_id("zahngold").unwrap().unwrap();
+            let current = || {
+                public
+                    .current_price_for(trader, dental, "")
+                    .unwrap()
+                    .unwrap()
+            };
+            let old = current();
+            if reject_dental {
+                let conn = rusqlite::Connection::open(dir.path().join("public.db")).unwrap();
+                conn.execute_batch(
+                    "CREATE TRIGGER reject_dental BEFORE INSERT ON prices
+                    WHEN NEW.notes = 'Zahngold' BEGIN SELECT RAISE(ABORT, 'fixture'); END;",
+                )
+                .unwrap();
+            }
+            let registry = handlers::all();
+            assert_eq!(registry.iter().filter(|h| h.slug == SLUG).count(), 1);
+            let mut handler = registry.into_iter().find(|h| h.slug == SLUG).unwrap();
+            assert_eq!(handler.url, URL);
+            handler.scrape = |_| Box::pin(async { parse_outcome(200, CURRENT) });
+            let handlers = [handler];
+            let run = internal
+                .create_run(&chrono::Utc::now().to_rfc3339())
+                .unwrap();
+            let client = reqwest::Client::builder().no_proxy().build().unwrap();
+            // The warning case must actually be due; the second case shares its map entry.
+            let (recorded, failed, warnings) =
+                run_due_with(&handlers, &internal, &public, &client, run, !reject_dental).await;
+            assert!(failed.is_empty());
+            let conn = rusqlite::Connection::open_with_flags(
+                dir.path().join("internal.db"),
+                OpenFlags::SQLITE_OPEN_READ_ONLY,
+            )
+            .unwrap();
+            let (slug, status, items, detail): (String, String, i64, String) = conn
+                .query_row(
+                    "SELECT scraper, status, items_upserted, message FROM ingestion_steps \
+                     WHERE run_id = ?1 AND finished_at IS NOT NULL",
+                    [run],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+                )
+                .unwrap();
+            assert_eq!(slug, SLUG);
+            assert_eq!(items, recorded);
+            assert_eq!(public.current_prices_from(trader, URL).unwrap().len(), 9);
+            for skip in SILVER_SKIPS {
+                assert!(detail.contains(skip));
+            }
+            if reject_dental {
+                assert_eq!(current(), old);
+                assert_eq!((status.as_str(), items), ("warning", 8));
+                assert!(detail.contains("Zahngold (Schreibfehler)"));
+                assert!(detail.contains("CANARY: Schreibfehler bei 1 von 9 geparsten Preisen"));
+                assert_eq!(
+                    warnings,
+                    [format!(
+                        "{SLUG}: Schreibfehler bei 1 von 9 geparsten Preisen"
+                    )]
+                );
+            } else {
+                assert_eq!((status.as_str(), items), ("ok", 9));
+                assert!(warnings.is_empty());
+                let dental = current();
+                assert_eq!((dental.price, dental.notes.as_str()), (52.25, "Zahngold"));
+            }
+            if reject_dental {
+                // A new scheduler run must not immediately retry the due warning.
+                let retry_run = internal
+                    .create_run(&chrono::Utc::now().to_rfc3339())
+                    .unwrap();
+                assert_eq!(
+                    run_due_with(&handlers, &internal, &public, &client, retry_run, false).await,
+                    (0, vec![], vec![])
+                );
+                assert_eq!(
+                    conn.query_row(
+                        "SELECT count(*) FROM ingestion_steps WHERE run_id = ?1",
+                        [retry_run],
+                        |row| row.get::<_, i64>(0),
+                    )
+                    .unwrap(),
+                    0
+                );
+            }
+            assert_eq!(
+                conn.query_row(
+                    "SELECT count(*) FROM ingestion_steps WHERE run_id = ?1",
+                    [run],
+                    |row| row.get::<_, i64>(0),
+                )
+                .unwrap(),
+                1
+            );
+        }
+    }
+
     fn rejects(html: &str, from: &str, to: &str) {
         assert!(html.contains(from), "missing test input: {from}");
         assert!(
