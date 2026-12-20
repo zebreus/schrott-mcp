@@ -282,6 +282,77 @@ def verify_price_history(source: Path, first_boot: Path, second_boot: Path) -> i
     return count
 
 
+# v19: declared type, NOT NULL, primary-key position. Keys lead each projection
+# in PK order, independently of the physical column order in any snapshot.
+PRICE_REFERENCE_SCHEMA = {
+    "current_prices": {
+        "trader_id": ("INTEGER", 1, 1), "material_id": ("INTEGER", 1, 2),
+        "variant": ("TEXT", 1, 3), "price_id": ("INTEGER", 1, 0), "updated_at": ("TEXT", 1, 0),
+    },
+    "trader_materials": {
+        "trader_id": ("INTEGER", 1, 1), "material_id": ("INTEGER", 1, 2),
+        "accepts": ("INTEGER", 1, 0), "conditions": ("TEXT", 1, 0),
+        "valid_from": ("TEXT", 0, 0), "valid_to": ("TEXT", 0, 0),
+        "observed_at": ("TEXT", 1, 0), "updated_at": ("TEXT", 1, 0),
+    },
+}
+
+
+def _price_reference_rows(phase, conn, table, schema):
+    info = conn.execute(f"PRAGMA main.table_list('{table}')").fetchone()
+    if not info or info[:3] != ("main", table, "table") or info[4]:
+        raise ValueError(f"{phase}: expected v19 rowid table main.{table}")
+    fields = conn.execute(f"PRAGMA main.table_xinfo('{table}')").fetchall()
+    actual = {row[1]: (row[2].upper(), row[3], row[5]) for row in fields}
+    if actual != schema or any(row[6] for row in fields):
+        raise ValueError(f"{phase}: unreviewed {table} schema")
+
+    keys = [name for name, (_, _, pk) in schema.items() if pk]
+    key_types = tuple(int if schema[name][0] == "INTEGER" else str for name in keys)
+    # Built-in BINARY compares bytes in each database's encoding. Use Unicode
+    # scalar order (= UTF-8 byte order) for text, without folding or normalizing.
+    order = ", ".join(f"{name} COLLATE probe_utf8_binary" if schema[name][0] == "TEXT" else name
+                      for name in keys)
+    # Read the stored table rows; a covering/PK index is not evidence of their contents.
+    sql = f"SELECT {','.join(schema)} FROM main.{table} NOT INDEXED ORDER BY {order}"
+    previous_key = None
+    for row in conn.execute(sql):
+        key = row[:len(keys)]
+        if tuple(map(type, key)) != key_types or (previous_key is not None and key <= previous_key):
+            raise ValueError(f"{phase}: invalid or duplicate {table} key or unexpected key order")
+        previous_key = key
+        yield row
+    if previous_key is None:
+        raise ValueError(f"{phase}: no {table} rows to verify")
+
+
+def verify_price_references(source: Path, first_boot: Path, second_boot: Path) -> dict:
+    """Compare raw rows keyed by integer IDs (and text variant for pointers).
+
+    Unexpected key storage classes fail closed, even if all snapshots match.
+    No parent joins or claim of referential integrity.
+    """
+    verified = {}
+    with private_snapshots(source, first_boot, second_boot) as snapshots:
+        for phase, conn in snapshots:
+            if conn.execute("PRAGMA main.user_version").fetchone()[0] != 19:
+                raise ValueError(f"{phase}: expected v19 price references")
+            conn.create_collation("probe_utf8_binary", lambda a, b: (a > b) - (a < b))
+        for table, schema in PRICE_REFERENCE_SCHEMA.items():
+            rows = [_price_reference_rows(phase, conn, table, schema) for phase, conn in snapshots]
+            count = 0
+            for before, first, second in zip_longest(*rows):
+                if before is None:
+                    phase = "first boot" if first is not None else "second boot"
+                    raise ValueError(f"{phase}: additional {table} row")
+                for phase, after in (("first boot", first), ("second boot", second)):
+                    if after is None or not same_price_row(before, after):
+                        raise ValueError(f"{phase}: {table} changed")
+                count += 1
+            verified[table] = count
+    return verified
+
+
 def _delta_geo_matches(seed_row, new_row, clears) -> bool:
     """On any coordinate change, check both components of the seed contract."""
     if "geo" in clears:
@@ -898,6 +969,7 @@ def main() -> int:
     snapshots = (PRISTINE / "public.db", first_snapshot / "public.db", DATA / "public.db")
     manifest["verified_trader_identities"] = verify_trader_identities(*snapshots)
     manifest["verified_price_history_rows"] = verify_price_history(*snapshots)
+    manifest["verified_price_reference_rows"] = verify_price_references(*snapshots)
 
     # --- effective delta --------------------------------------------------------
     before = rows_of(PRISTINE / "public.db")

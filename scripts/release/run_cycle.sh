@@ -258,12 +258,19 @@ if type(verified) is not int or verified <= 0 or count > verified:
 price_rows = manifest.get("verified_price_history_rows")
 if type(price_rows) is not int or price_rows <= 0:
     delta_fail("DELTA-GATE: missing price history coverage")
+reference_rows = manifest.get("verified_price_reference_rows")
+if (not isinstance(reference_rows, dict) or set(reference_rows) != {"current_prices", "trader_materials"}
+        or any(type(n) is not int or n <= 0 for n in reference_rows.values())):
+    delta_fail("DELTA-GATE: missing or invalid price reference coverage")
 for phase in ("source_counts", "after_first_boot_counts", "after_second_boot_counts"):
     counts = manifest.get(phase)
     if not isinstance(counts, dict) or type(counts.get("traders")) is not int or counts["traders"] != verified:
         delta_fail("DELTA-GATE: trader identity count differs from " + phase)
     if type(counts.get("prices")) is not int or counts["prices"] != price_rows:
         delta_fail("DELTA-GATE: price history coverage differs from " + phase)
+    for table, rows in reference_rows.items():
+        if type(counts.get(table)) is not int or counts[table] != rows:
+            delta_fail("DELTA-GATE: " + table + " coverage differs from " + phase)
 
 seed_count = delta.get("seed_rows_total")
 clear_count = delta.get("seed_rows_with_clear_fields")

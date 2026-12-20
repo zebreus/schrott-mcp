@@ -385,9 +385,10 @@ class RunCycleGuardTests(unittest.TestCase):
             } for phase, port in (("first", 46971), ("second", 46972))},
             "verified_trader_identities": 2,
             "verified_price_history_rows": 3,
-            "source_counts": {"traders": 2, "prices": 3},
-            "after_first_boot_counts": {"traders": 2, "prices": 3},
-            "after_second_boot_counts": {"traders": 2, "prices": 3},
+            "verified_price_reference_rows": {"current_prices": 4, "trader_materials": 5},
+            "source_counts": {"traders": 2, "prices": 3, "current_prices": 4, "trader_materials": 5},
+            "after_first_boot_counts": {"traders": 2, "prices": 3, "current_prices": 4, "trader_materials": 5},
+            "after_second_boot_counts": {"traders": 2, "prices": 3, "current_prices": 4, "trader_materials": 5},
             "effective_delta": delta,
             "clear_directive_check": {
                 "cleared_rows_checked": 0, "violations": [], "all_clears_applied": True,
@@ -526,6 +527,35 @@ class RunCycleGuardTests(unittest.TestCase):
                     else:
                         record[key] = value
                     self.assert_delta_gate_rejected(manifest)
+
+    def test_delta_gate_requires_reference_comparison_evidence(self):
+        manifest = self.delta_gate_manifest()
+        del manifest["verified_price_reference_rows"]
+        self.assert_delta_gate_rejected(manifest)
+
+    def test_reference_comparison_must_cover_both_tables_in_all_phases(self):
+        phases = ("verified_price_reference_rows", "source_counts", "after_first_boot_counts",
+                  "after_second_boot_counts")
+        for table in ("current_prices", "trader_materials"):
+            for phase in phases:
+                for value in (None, 0, 1, True, 4.0, "4"):
+                    with self.subTest(table=table, phase=phase, value=value):
+                        manifest = self.delta_gate_manifest()
+                        if value is None:
+                            del manifest[phase][table]
+                        else:
+                            manifest[phase][table] = value
+                        self.assert_delta_gate_rejected(manifest)
+            # Agreement alone is insufficient: only positive JSON integers count.
+            for value in (0, -1, True, 4.0, "4"):
+                with self.subTest(table=table, all_phases=value):
+                    manifest = self.delta_gate_manifest()
+                    for phase in phases:
+                        manifest[phase][table] = value
+                    self.assert_delta_gate_rejected(manifest)
+        manifest = self.delta_gate_manifest()
+        manifest["verified_price_reference_rows"]["other"] = 1
+        self.assert_delta_gate_rejected(manifest)
 
     def test_identity_count_does_not_substitute_for_successful_boots(self):
         for phase in ("first", "second"):
