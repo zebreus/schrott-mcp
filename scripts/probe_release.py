@@ -8,8 +8,10 @@ Rules honoured here:
   * every candidate write happens in a private copy under target/;
   * the post-seed digest binds the main database file *and* its WAL sidecar;
   * all v19 trader and material columns are compared across both boots;
+  * material contents are separately matched to the exact commit's Rust
+    catalog; this source comparison does not attest the compiled binary;
   * selected trader values are separately cross-checked against generated
-    seed JSON. Neither check is a full audit or release authorization.
+    seed JSON. None of these checks is a full audit or release authorization.
 """
 
 import hashlib
@@ -361,6 +363,151 @@ SEED_TRADER_COLUMNS = (
 LEGACY_TRADER_COLUMNS = ("accepts_dropoff", "accepts_pickup")
 SEED_MATERIAL_COLUMNS = ("id", "slug", "name_de", "category", "unit", "description",
                          "extra_json", "updated_at")
+MATERIAL_CATALOG_FIELDS = ("name_de", "category", "unit", "description")
+MATERIAL_CATALOG_SOURCE = "crates/ingestion/src/pipeline.rs"
+
+
+def _parse_material_catalog(text):
+    """Read the reviewed literal-array grammar, never evaluate Rust or guess escapes.
+
+    This is deliberately not a Rust parser. Only top-level imports/line comments
+    may precede the constant; attributes, macros, raw/escaped strings, block
+    comments and changed tuple types need review rather than partial extraction.
+    Code after the declaration (including the seed writer) is not interpreted.
+    """
+    declarations = list(re.finditer(r"(?m)^[ \t]*const[ \t]+MATERIAL_CATALOG\b", text))
+    if (len(declarations) != 1
+            or len(re.findall(r"\bconst[ \t\r\n]+MATERIAL_CATALOG\b", text)) != 1
+            or re.search(r"\r(?!\n)", text)):
+        raise ValueError("expected one literal MATERIAL_CATALOG declaration")
+    position = declarations[0].start()
+    prefix = re.compile(r"[ \t\r\n]+|//[^\r\n]*|use[ \t]+[A-Za-z0-9_:{} ,]+;")
+    preamble, offset = text[:position], 0
+    while offset < len(preamble):
+        match = prefix.match(preamble, offset)
+        if not match:
+            raise ValueError("unreviewed material catalog declaration context")
+        offset = match.end()
+    trivia = re.compile(r"(?:[ \t\r\n]+|//[^\r\n]*)*")
+    token = re.compile(r'"[^"\\\x00-\x1f]*"|[A-Za-z_][A-Za-z_0-9]*|[&:()[\],;=]')
+
+    def take():
+        nonlocal position
+        position = trivia.match(text, position).end()
+        match = token.match(text, position)
+        if not match:
+            raise ValueError("unsupported material catalog syntax")
+        position = match.end()
+        return match[0]
+
+    def require(expected):
+        if take() != expected:
+            raise ValueError("unexpected material catalog literal structure")
+
+    header = "const MATERIAL_CATALOG : & [ ( & str , & str , & str , & str , & str ) ] = & ["
+    for expected in header.split():
+        require(expected)
+    catalog = {}
+    next_token = take()
+    while next_token != "]":
+        if next_token != "(":
+            raise ValueError("expected a material catalog tuple")
+        values = []
+        for i in range(5):
+            if i:
+                require(",")
+            value = take()
+            if not value.startswith('"'):
+                raise ValueError("expected an unescaped material catalog string")
+            values.append(value[1:-1])
+        next_token = take()
+        if next_token == ",":
+            next_token = take()
+        if next_token != ")":
+            raise ValueError("expected exactly five material catalog fields")
+        slug, *fields = values
+        if not slug.strip() or slug in catalog:
+            raise ValueError("empty or duplicate material catalog slug")
+        catalog[slug] = dict(zip(MATERIAL_CATALOG_FIELDS, fields))
+        next_token = take()
+        if next_token == ",":
+            next_token = take()
+        elif next_token != "]":
+            raise ValueError("expected a material catalog tuple separator")
+    require(";")
+    if not catalog:
+        raise ValueError("empty material catalog")
+    return catalog
+
+
+def load_material_catalog(commit: str, source_tree: Path):
+    """Return expected rows plus source provenance, not binary attestation.
+
+    Use the immutable Git object, not HEAD, generated trader JSON, or a caller's
+    catalog file. The exported source must also match byte for byte. Disable
+    replacement objects so a local replace ref cannot supply different content.
+    """
+    if not isinstance(commit, str) or not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", commit):
+        raise ValueError("material catalog requires a full commit object ID")
+    git = ["git", "--no-replace-objects", "-C", str(ROOT), "cat-file"]
+    try:
+        if subprocess.check_output([*git, "-t", commit]) != b"commit\n":
+            raise ValueError("material catalog source is not a commit")
+        raw = subprocess.check_output([*git, "blob", f"{commit}:{MATERIAL_CATALOG_SOURCE}"])
+    except subprocess.CalledProcessError as error:
+        raise ValueError("cannot read the committed material catalog") from error
+    exported = Path(source_tree)
+    for part in ("", *Path(MATERIAL_CATALOG_SOURCE).parts):
+        exported /= part
+        if exported.is_symlink():
+            raise ValueError("material catalog export must not traverse symlinks")
+    if not exported.is_file() or exported.read_bytes() != raw:
+        raise ValueError("exported material catalog differs from the commit")
+    catalog = _parse_material_catalog(raw.decode("utf-8"))
+    canonical = json.dumps(catalog, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return catalog, {
+        "commit": commit,
+        "source_path": MATERIAL_CATALOG_SOURCE,
+        "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "exported_source_matches_commit": True,
+        "catalog_sha256": hashlib.sha256(canonical).hexdigest(),
+        "catalog_digest_definition": "UTF-8 JSON slug map; sort_keys=True, ensure_ascii=False, separators=(',', ':')",
+        "binary_catalog_binding_verified": False,
+        "scope": "partial versioned-source comparison only; Rust execution, write attribution and "
+                 "the compiled binary's embedded catalog are not verified; no full audit or release authorization",
+    }
+
+
+def verify_material_catalog(source: Path, first_boot: Path, second_boot: Path, *, catalog) -> dict:
+    """Match every private v19 material row, even unchanged but incorrect contents.
+
+    Slug sets and four seed-owned TEXT fields must match exactly in all phases.
+    IDs, extra_json, timestamps and sequences remain the responsibility of the
+    separate mandatory verify_seed_table_deltas check; no defaults are invented.
+    The caller must obtain catalog through load_material_catalog for provenance.
+    """
+    if (not isinstance(catalog, dict) or not catalog
+            or any(type(slug) is not str or not slug.strip() or not isinstance(row, dict)
+                   or set(row) != set(MATERIAL_CATALOG_FIELDS)
+                   or any(type(value) is not str for value in row.values())
+                   for slug, row in catalog.items())):
+        raise ValueError("invalid expected material catalog")
+    verified = {}
+    with private_snapshots(source, first_boot, second_boot) as snapshots:
+        for phase, conn in snapshots:
+            if conn.execute("PRAGMA main.user_version").fetchone() != (19,):
+                raise ValueError(f"{phase}: expected v19 material catalog snapshot")
+            _, _, rows, _ = _seed_table(phase, conn, "materials", SEED_MATERIAL_COLUMNS)
+            actual = {row["slug"]: row for row in rows.values()}
+            if actual.keys() != catalog.keys():
+                raise ValueError(f"{phase}: material catalog slug set differs")
+            for slug, expected in catalog.items():
+                if any(not _same_sqlite_value(actual[slug][field], expected[field])
+                       for field in MATERIAL_CATALOG_FIELDS):
+                    raise ValueError(f"{phase}: material contents differ from the expected catalog")
+            verified[phase] = len(actual)
+    return {"columns": ["slug", *MATERIAL_CATALOG_FIELDS], "rows_by_phase": verified,
+            "all_rows_match_expected_catalog": True}
 
 
 def _seed_column_shape(name):
@@ -1052,6 +1199,7 @@ def main() -> int:
     head = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", release], text=True).strip()
     tree = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", release + "^{tree}"], text=True).strip()
     target_slugs = probe_target_slugs()
+    material_catalog, material_evidence = load_material_catalog(head, SRC)
     production_before = production_state(target_slugs)
     production_fingerprint_before = production_fingerprint()
     manifest = {
@@ -1160,6 +1308,10 @@ def main() -> int:
     if seed_tables["traders"]["first_vs_source"]["changed_rows"] != manifest["first_boot"]["seed_rows_written"]:
         raise ValueError("first boot: trader row delta differs from the seed write count")
     manifest["seed_table_deltas"] = seed_tables
+    manifest["material_catalog_check"] = {
+        **material_evidence,
+        **verify_material_catalog(*snapshots, catalog=material_catalog),
+    }
 
     # --- effective delta --------------------------------------------------------
     before = rows_of(PRISTINE / "public.db")

@@ -1,4 +1,5 @@
 """Three private synthetic v19 snapshots for the seed table comparison."""
+import hashlib
 import importlib.util
 import io
 import json
@@ -8,6 +9,8 @@ import tempfile
 import unittest
 from contextlib import closing, redirect_stdout
 from pathlib import Path
+from subprocess import CalledProcessError
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 
@@ -280,6 +283,17 @@ class SeedProbeIntegrationTests(unittest.TestCase):
         self.first, self.second = root / "first.db", root / "second.db"
         other_states = "bb be bw by hb he hh mv ni rp sh sl sn st th".split()
         snapshots((self.prod / "public.db", self.first, self.second), other_slugs=other_states)
+        self.commit = "a" * 40
+        src = out / "src"
+        self.catalog_path = "crates/ingestion/src/pipeline.rs"
+        self.catalog_export = src / self.catalog_path
+        self.catalog_export.parent.mkdir(parents=True)
+        self.catalog_blob = b'''const MATERIAL_CATALOG: &[(&str, &str, &str, &str, &str)] = &[
+    ("copper", "Kupfer", "sonstige", "EUR/kg", ""),
+    ("steel", "Stahl", "sonstige", "EUR/kg", ""),
+];
+'''
+        self.catalog_export.write_bytes(self.catalog_blob)
         build = out / "build"
         self.seed_dir = build / "release/build/schrott-mcp-ingestion-aabbccdd/out/seed_traders"
         self.seed_dir.mkdir(parents=True)
@@ -294,11 +308,27 @@ class SeedProbeIntegrationTests(unittest.TestCase):
         self.worker = Mock(return_value={"ok": {"rows": [["edit", None, None] + [""] * 8]}})
         self.project = Mock(wraps=probe.evaluate_effective_delta)
         state = dict(installed_binary_sha256={}, service_start_timestamp="", target_rows={}, rollout_backup_dirs=[])
-        subprocess = Mock(spec=["check_output"])
-        subprocess.check_output.side_effect = ["a" * 40, "b" * 40]
+        rev_parse = ("git", "-C", str(root), "rev-parse")
+        cat_file = ("git", "--no-replace-objects", "-C", str(root), "cat-file")
+        git_outputs = {
+            (*rev_parse, self.commit): self.commit + "\n",
+            (*rev_parse, self.commit + "^{tree}"): "b" * 40 + "\n",
+            (*cat_file, "-t", self.commit): b"commit\n",
+            (*cat_file, "blob", f"{self.commit}:{self.catalog_path}"): self.catalog_blob,
+        }
+
+        def git_output(command, *, text=False):
+            output = git_outputs[tuple(command)]
+            self.assertEqual(text, isinstance(output, str))
+            return output
+
+        git = SimpleNamespace(check_output=git_output, CalledProcessError=CalledProcessError)
+        env = patch.dict("os.environ", RELEASE_COMMIT=self.commit)
+        env.start()
+        self.addCleanup(env.stop)
         mocks = patch.multiple(
             probe, ROOT=root, PROBE=out, PROD=self.prod, PRISTINE=out / "source", DATA=out / "data",
-            BUILD=build, SERVER=server, WORKER=worker, subprocess=subprocess,
+            BUILD=build, SRC=src, SERVER=server, WORKER=worker, subprocess=git,
             probe_target_slugs=Mock(return_value=[]), target_slug_file_block=Mock(return_value={}),
             production_state=Mock(return_value=state), production_fingerprint=Mock(return_value={"sha256": ""}),
             run_format_check=Mock(return_value={}), test_log_block=Mock(return_value={}),
@@ -323,6 +353,14 @@ class SeedProbeIntegrationTests(unittest.TestCase):
         self.assertEqual(result["seed_table_deltas"]["materials"]["second_vs_first"]["changed_rows"], 2)
         self.assertEqual(result["effective_delta"]["seed_rows_total"], 17)
         self.assertEqual(len(result["build_binding"]["seed_codegen_files"]), 16)
+        check = result["material_catalog_check"]
+        self.assertEqual(check["commit"], self.commit)
+        self.assertEqual(check["source_path"], self.catalog_path)
+        self.assertEqual(check["source_sha256"], hashlib.sha256(self.catalog_blob).hexdigest())
+        self.assertEqual(check["rows_by_phase"], {"source": 2, "first boot": 2, "second boot": 2})
+        self.assertIs(check["exported_source_matches_commit"], True)
+        self.assertIs(check["all_rows_match_expected_catalog"], True)
+        self.assertIs(check["binary_catalog_binding_verified"], False)
         self.assertIs(result["effective_delta"]["full_audit_implemented"], False)
         self.assertIs(result["effective_delta"]["all_changes_explained_by_seed"], False)
         self.worker.assert_called_once()
@@ -337,6 +375,19 @@ class SeedProbeIntegrationTests(unittest.TestCase):
     def test_bad_archived_first_state_aborts_before_projection_worker_or_manifest(self):
         execute(self.first, "UPDATE materials SET description='temporary' WHERE id=2")
         self.assert_aborted("first boot: materials")
+
+    def test_unchanged_wrong_catalog_aborts_before_projection_worker_or_manifest(self):
+        for path in (self.prod / "public.db", self.first, self.second):
+            execute(path, "UPDATE materials SET description='not the seed' WHERE id=2")
+        self.assert_aborted("source: material contents differ")
+
+    def test_differing_export_aborts_before_projection_worker_or_manifest(self):
+        self.catalog_export.write_bytes(self.catalog_blob + b"// different bytes\n")
+        self.assert_aborted("exported material catalog differs")
+
+    def test_catalog_match_does_not_excuse_transient_material_id_change(self):
+        execute(self.first, "UPDATE materials SET id=3 WHERE id=2")
+        self.assert_aborted("first boot: materials identity mapping changed")
 
     def test_first_boot_write_counter_must_match_raw_delta(self):
         self.first_count = 0

@@ -75,7 +75,12 @@ stabil bleiben; ein neuer Katalog oder eine Migration braucht eine eigene Prüfu
   der SQL-Text von `updated_at` ändern. Der neue gemeinsame UTC-Zeitstempel mit
   neun Nachkommastellen muss im jeweiligen Fenster `started_utc` bis `stopped_utc`
   liegen. Dieses umfasst den Prozessstart bis zum Ende, nicht nur den Seed-Aufruf.
-  Der alte Text wird nicht als Zeitpunkt interpretiert.
+  Der alte Text wird nicht als Zeitpunkt interpretiert. Zusätzlich verlangt
+  `material_catalog_check` in allen drei Zuständen dieselben Slugs wie im
+  `MATERIAL_CATALOG` des Kandidaten und für jeden Slug exakt die SQL-TEXT-Werte
+  `name_de`, `category`, `unit` und `description`. So fällt auch ein unverändert
+  falscher Materialname auf. Die IDs sind datenbankspezifisch; weder sie noch
+  `extra_json` werden aus dem Rust-Katalog abgeleitet.
 - **Händler:** Alle 28 regulären Spalten sowie vorhandene `accepts_dropoff` und
   `accepts_pickup` werden verglichen. Beim ersten Start bleiben `first_seen_at`,
   `website_checked_at` und die Altspalten erhalten. Geänderte Zeilen müssen den
@@ -90,7 +95,17 @@ stabil bleiben; ein neuer Katalog oder eine Migration braucht eine eigene Prüfu
   größten ID. Der Anstieg je Übergang muss zur Zahl geänderter Zeilen passen.
   0 Händlerwrites bedeuten nicht 0 Datenbankschreibvorgänge.
 
-Die separate Projektion liest die 16 nichtleeren Bundesland-JSON-Dateien aus
+Die Sollwerte für Materialien stammen aus dem Git-Blob von
+`crates/ingestion/src/pipeline.rs` im aufgelösten Commit, nicht aus einer der
+Datenbanken. Die Probe vergleicht den Blob ohne Git-Replacement-Objects mit den
+Bytes der Datei im Quelltextexport. Sie liest ausschließlich die unterstützte
+Rust-Literalform der Konstante; neue Syntax muss separat geprüft werden. Der
+Prüfblock nennt Commit, Pfad, SHA-256 der Quelldatei und des kanonischen
+Katalogs sowie die Zahl geprüfter Zeilen je Zustand. Das ist keine Prüfung des
+ausgeführten Rust-Codes oder der im Server-Binary eingebetteten Werte:
+`binary_catalog_binding_verified` bleibt `false`.
+
+Die separate Händlerprojektion liest die 16 nichtleeren Bundesland-JSON-Dateien aus
 **einem** Cargo-Ausgabeordner unter `release/build/` (je nach Version
 `schrott-mcp-ingestion/<hash>/out/seed_traders` oder
 `schrott-mcp-ingestion-<hash>/out/seed_traders`). Jeder geänderte Händler muss im
@@ -100,7 +115,7 @@ kompilierten Materialkatalog noch die vollständige
 Erklärung der ersten Händleränderungen einschließlich `seed_hash` und
 [`extra_json`](../../docs/trader-seed.md). `full_audit_implemented` und
 `all_changes_explained_by_seed` bleiben `false`. Strukturelle Fehler im
-Rohvergleich, widersprüchliche Händler-Schreibzähler und fehlende Seed-Slugs
+Rohvergleich, Katalogabweichungen, widersprüchliche Händler-Schreibzähler und fehlende Seed-Slugs
 brechen die Probe vor der Worker-Abfrage und vor einem neuen Manifest ab.
 Unerklärte Projektionsänderungen und Clear-Verstöße werden dagegen als Befunde
 im Manifest festgehalten; sie verhindern nicht dessen Ausgabe oder die
