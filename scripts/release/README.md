@@ -141,6 +141,41 @@ Worker-Abfrage und sind kein erfolgreicher Freigabenachweis.
 Ein früheres Manifest im selben Verzeichnis ist kein Beleg für den neuen Lauf;
 einzelne Manifest-Verbraucher prüfen `seed_table_deltas` nicht selbst.
 
+#### Gesonderte private Übergangsprüfung: 24 verwaiste Annahmen
+
+[`probe_orphan_acceptances.py`](probe_orphan_acceptances.py) prüft ausschließlich den
+[vorgeschlagenen Altbestandsübergang](../../research/checkin-20261016-0900-orphan-acceptances-origin.md)
+**vor** einem Store-Open oder Seed. Kein Aufruf aus `run_cycle.sh`, `probe_release.py`
+oder dem Rollout, keine Ausnahme im Relationscheck, kein Schreibpfad und keine CLI.
+
+- `verify_private_source(raw, sha256=...)` prüft, ob die private Ausgangskopie für
+  genau diese Simulation geeignet ist. Der geordnete Fingerprint über `rowid,*`
+  muss alle 24 historischen Zeilen zu `15757` treffen. Genau sie müssen im
+  vollständigen `foreign_key_check` den fehlenden Händler melden. Kein weiterer
+  tabellarischer `trader_id`-Bezug auf `15757`, keine Wiederanlage des alten Slugs.
+  Für `434` sind ID, Slug und `first_seen_at` gebunden. Die 24 Material-ID/Slug-Paare
+  müssen jüngere positive Annahmen mit gleichem Beobachtungs- und Änderungszeitpunkt,
+  ohne Gültigkeitsgrenzen und ohne Artikel-Owner haben. Das ist keine Gleichsetzung
+  der beiden Händler-IDs und kein Beleg heutiger Ankaufskonditionen.
+- `verify_private_transition(before, after, before_sha256=..., after_sha256=...)`
+  prüft die Ausgangslage erneut und verlangt danach **nur** das Fehlen dieser
+  24 Vollzeilen und keine deklarierten FK-Verletzungen mehr. Beide Bilder müssen
+  dem geprüften alten v19-Schema entsprechen und `integrity_check` bestehen.
+  Verglichen werden die übrigen SQLite-Werte einschließlich Typen und, wo vorhanden,
+  Rowids aller 14 gespeicherten Tabellen, darunter `sqlite_sequence`, die vier
+  FTS-Schattentabellen und die alte Hilfstabelle `current_prices_new`. Gleichheit
+  beweist weder korrekte FTS-Suchergebnisse noch gültige historische Hilfszeiger.
+
+Beide Funktionen benötigen vertrauenswürdige, abgeschlossene, eigenständige
+UTF-8-Backupbilder als `bytes` (Rollbackformat, je höchstens 256 MiB) samt getrennt
+festgehaltenen SHA-256-Hexwerten. Nur in `:memory:` und `query_only` gelesen. Keine
+Live-Dateien, WAL-Hauptdateien oder fremden Images verwenden. Die Pins binden die
+Eingaben, nicht deren Herkunft. Erfolg gibt private Zähler und Pins zurück,
+`release_authorized` bleibt `false`; bei Fehler `ValueError`. Der Vergleich zweier
+Zustände belegt weder die konkrete Transaktion noch einen Writer-Ausschluss. Eine
+spätere tatsächliche Migration braucht einen eigenen geprüften Ausführungspfad,
+eine gesicherte und frisch gebundene Ausgangslage sowie die reguläre Freigabe.
+
 #### Rollout (durch f7-Block unausführbar)
 
 Die vorliegende `rollout.py` ist auf Commit
