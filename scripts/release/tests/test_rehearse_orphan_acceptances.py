@@ -1,6 +1,6 @@
 """Private migration rehearsal on synthetic, serialized v19 images only."""
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
@@ -8,7 +8,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from test_probe_orphan_acceptances import MATERIALS, OLD, images, pin
+from test_probe_orphan_acceptances import MATERIALS, OLD, REMOVE, images, pin
+from test_vhm_private_fts import TRIGGERS
 
 
 DML = r"(?i)\b(?:DELETE|UPDATE|INSERT|REPLACE)\b"
@@ -22,6 +23,15 @@ def receipt(before, archive, after):
     return pin(canonical({"format": "schrott-mcp/orphan-acceptances/receipt/v1",
                           "before_sha256": pin(before), "archive_sha256": pin(archive),
                           "after_sha256": pin(after)}))
+
+
+def changed_header(raw):
+    other = bytearray(raw)
+    # File change counter and version-valid-for number must agree.
+    counter = int.from_bytes(raw[24:28], "big") ^ 1
+    other[24:28] = other[92:96] = counter.to_bytes(4, "big")
+    other[43] ^= 1  # Low byte of the schema cookie at offset 40.
+    return bytes(other)
 
 
 class RehearsalTests(unittest.TestCase):
@@ -42,19 +52,51 @@ class RehearsalTests(unittest.TestCase):
                       archive=self.archive, archive_sha256=pin(self.archive))
         return self.migration.rehearse_private_migration(**{**inputs, **overrides})
 
+    def resume(self, **overrides):
+        inputs = dict(before=self.before, current=self.cleaned, before_sha256=pin(self.before),
+                      archive=self.archive, archive_sha256=pin(self.archive))
+        return self.migration.resume_private_migration(**{**inputs, **overrides})
+
+    def logical_digest(self, raw):
+        return self.probe.logical_state_digest(raw, sha256=pin(raw))
+
     @contextmanager
-    def trace_sql(self):
+    def trace_sql(self, *, require_query_only=False):
         connect = sqlite3.connect
         statements = []
+        connections = []
+
+        class CheckedConnection(sqlite3.Connection):
+            query_only_at_close = None
+
+            def close(self):
+                try:
+                    self.query_only_at_close = self.execute("PRAGMA query_only").fetchone()
+                finally:
+                    super().close()
 
         def traced(database, *args, **kwargs):
             self.assertEqual(database, ":memory:")
-            db = connect(database, *args, **kwargs)
+            if require_query_only:
+                db = connect(database, *args, factory=CheckedConnection, **kwargs)
+                connections.append(db)
+            else:
+                db = connect(database, *args, **kwargs)
             db.set_trace_callback(statements.append)
             return db
 
         with patch.object(sqlite3, "connect", traced):
             yield statements
+        for db in connections:
+            self.assertEqual(db.query_only_at_close, (1,))
+
+    @contextmanager
+    def read_only_recovery(self):
+        with (patch.object(self.migration, "_simulate", side_effect=AssertionError("recovery simulated")) as simulate,
+              self.trace_sql(require_query_only=True) as statements):
+            yield statements
+        simulate.assert_not_called()
+        self.assertNotRegex("\n".join(statements), DML)
 
     def test_archive_contains_exact_ordered_full_rows_and_source_pin(self):
         self.assertIs(type(self.archive), bytes)
@@ -166,6 +208,193 @@ class RehearsalTests(unittest.TestCase):
         _, drifted = images(after_sql="UPDATE prices SET price=12 WHERE id=101")
         with self.assertRaises(ValueError):
             self.rehearse(current=drifted, completed_receipt_sha256=receipt(self.before, self.archive, drifted))
+
+    def test_explicit_recovery_without_a_completed_receipt_is_read_only(self):
+        # The fixture already reflects the migration, independently of rehearsal.
+        expected = self.probe.verify_private_transition(
+            self.before, self.cleaned, before_sha256=pin(self.before), after_sha256=pin(self.cleaned))
+        with self.read_only_recovery() as statements:
+            same, evidence = self.resume()
+        self.assertTrue(statements)
+        self.assertIs(type(same), bytes)
+        self.assertEqual(same, self.cleaned)
+        self.assertEqual(evidence["transition"], expected)
+        self.assertEqual(evidence["archive_sha256"], pin(self.archive))
+        recovery = {
+            "format": "schrott-mcp/orphan-acceptances/recovery/v1",
+            "before_sha256": pin(self.before),
+            "archive_sha256": pin(self.archive),
+            "after_logical_sha256": self.logical_digest(self.cleaned),
+        }
+        self.assertEqual(evidence["recovery_receipt"], recovery)
+        self.assertEqual(evidence["recovery_receipt_sha256"], pin(canonical(recovery)))
+        self.assertEqual(evidence["removed_this_run"], 0)
+        self.assertIs(evidence["rollback_verified_this_run"], False)
+        self.assertIs(evidence["release_authorized"], False)
+
+    def test_recovery_receipt_ignores_header_bookkeeping_but_v1_does_not(self):
+        after, first = self.rehearse()
+        other = changed_header(after)
+        self.assertNotEqual(other, after)
+        with self.read_only_recovery():
+            self.assertEqual(self.logical_digest(after), self.logical_digest(other))
+            _, original = self.resume(current=after)
+            same, recovered = self.resume(current=other)
+        self.assertEqual(same, other)
+        self.assertEqual(recovered["transition"]["after_sha256"], pin(other))
+        self.assertEqual(recovered["recovery_receipt"], original["recovery_receipt"])
+        self.assertEqual(recovered["recovery_receipt_sha256"], original["recovery_receipt_sha256"])
+
+        with self.assertRaises(ValueError):
+            self.rehearse(current=other, completed_receipt_sha256=first["receipt_sha256"])
+        with self.assertRaises(ValueError):
+            self.rehearse(current=after, completed_receipt_sha256=recovered["recovery_receipt_sha256"])
+
+    def test_recovery_rechecks_the_whole_transition(self):
+        candidates = {
+            "untouched": self.before,
+            "untouched logic in different bytes": changed_header(self.before),
+            "partial deletion": images(remove=REMOVE + " AND rowid<>1093")[1],
+            "wrong deletion with right count": images(
+                remove="DELETE FROM trader_materials WHERE rowid BETWEEN 1071 AND 1094")[1],
+            "schema drift": images(after_sql="DROP INDEX idx_traders_city")[1],
+            "type-only drift": images(after_sql="UPDATE sqlite_sequence SET seq=CAST(seq AS REAL) "
+                                              "WHERE name='prices'")[1],
+            "rowid-only drift": images(after_sql="UPDATE current_prices SET rowid=rowid+1")[1],
+            "row value drift": images(after_sql="UPDATE prices SET price=12 WHERE id=101")[1],
+            "extra deletion": images(after_sql="DELETE FROM trader_materials WHERE trader_id=435")[1],
+        }
+        with self.read_only_recovery() as statements:
+            for case, current in candidates.items():
+                with self.subTest(case=case), self.assertRaises(ValueError):
+                    self.resume(current=current)
+        self.assertTrue(statements)
+
+    def test_recovery_requires_the_original_canonical_archive_and_its_pin(self):
+        other_before = changed_header(self.before)
+        other_archive = self.migration.prepare_private_archive(other_before, before_sha256=pin(other_before))
+        doc = json.loads(self.archive)
+        self.assertEqual(doc["rows"], json.loads(other_archive)["rows"])
+        self.assertNotEqual(self.archive, other_archive)
+        pretty = json.dumps(doc, indent=2).encode()
+        doc["rows"][0][3] = True  # Not the original storage class, even though True == 1.
+        edited = canonical(doc)
+        with self.read_only_recovery():
+            for case, archive, archive_pin in (
+                ("missing", None, pin(self.archive)),
+                ("empty", b"", pin(b"")),
+                ("mutable", bytearray(self.archive), pin(self.archive)),
+                ("wrong pin", self.archive, pin(self.before)),
+                ("missing pin", self.archive, None),
+                ("repinned reformat", pretty, pin(pretty)),
+                ("repinned edit", edited, pin(edited)),
+                ("same rows from a different original", other_archive, pin(other_archive)),
+            ):
+                with self.subTest(case=case), self.assertRaises(ValueError):
+                    self.resume(archive=archive, archive_sha256=archive_pin)
+
+    def test_recovery_rejects_invalid_images_and_before_pin(self):
+        with self.read_only_recovery():
+            for case, overrides in (
+                ("wrong before pin", dict(before_sha256=pin(self.cleaned))),
+                ("mutable before", dict(before=memoryview(self.before))),
+                ("mutable current", dict(current=bytearray(self.cleaned))),
+                ("truncated current", dict(current=self.cleaned[:-1])),
+            ):
+                with self.subTest(case=case), self.assertRaises(ValueError):
+                    self.resume(**overrides)
+            with self.assertRaises(TypeError):
+                self.migration.resume_private_migration(
+                    self.before, self.cleaned, before_sha256=pin(self.before), archive_sha256=pin(self.archive))
+            with self.assertRaises(TypeError):
+                self.resume(completed_receipt_sha256=receipt(self.before, self.archive, self.cleaned))
+
+    def test_logical_digest_and_recovery_ignore_connection_column_labels(self):
+        connect = sqlite3.connect
+
+        def check(setting):
+            def with_column_names(database, *args, **kwargs):
+                db = connect(database, *args, **kwargs)
+                db.execute(f"PRAGMA short_column_names={setting}")
+                return db
+
+            with patch.object(sqlite3, "connect", with_column_names), self.read_only_recovery():
+                digest = self.logical_digest(self.cleaned)
+                same, recovery = self.resume()
+            self.assertEqual(same, self.cleaned)
+            return digest, recovery
+
+        on_digest, on_recovery = check("ON")
+        off_digest, off_recovery = check("OFF")
+        self.assertEqual(on_digest, off_digest)
+        self.assertEqual(on_recovery, off_recovery)
+
+    def test_logical_digest_ignores_relocated_schema_rootpage(self):
+        # Park a temporary index on the freed page so the real index is moved.
+        _, relocated = images(after_sql="DROP INDEX idx_traders_city; "
+                              "CREATE INDEX synthetic_layout ON materials(description); "
+                              "CREATE INDEX idx_traders_city ON traders(city); DROP INDEX synthetic_layout")
+
+        def rootpage(raw):
+            with closing(sqlite3.connect(":memory:")) as db:
+                db.deserialize(raw)
+                return db.execute("SELECT rootpage FROM main.sqlite_schema WHERE name='idx_traders_city'").fetchone()
+
+        self.assertNotEqual(rootpage(self.cleaned), rootpage(relocated))
+        self.assertEqual(self.logical_digest(self.cleaned), self.logical_digest(relocated))
+
+    def test_logical_digest_binds_each_of_the_fourteen_stored_tables(self):
+        baseline = self.logical_digest(self.cleaned)
+        self.assertRegex(baseline, r"\A[0-9a-f]{64}\Z")
+        # Isolate each table so a change in a second table cannot mask an omission.
+        changes = {
+            # Swap the rows' order, preserving the rowid set and all column values.
+            "article_acceptance_owners": "UPDATE article_acceptance_owners SET rowid=-rowid; "
+                                         "UPDATE article_acceptance_owners SET rowid=3+rowid",
+            "current_prices": "UPDATE current_prices SET rowid=rowid+1",
+            "current_prices_new": "UPDATE current_prices_new SET variant='changed'",
+            "hofmann_tin_cutovers": f"INSERT INTO hofmann_tin_cutovers VALUES (435,13,'test','{OLD}',101)",
+            "source_article_snapshots": "INSERT INTO source_article_snapshots "
+                                        f"VALUES (1,435,'test','owner','{OLD}','{{}}')",
+            "materials": "UPDATE materials SET description=X'' WHERE id=8001",  # Empty BLOB, not text.
+            "prices": "UPDATE prices SET price=11.000000000000002 WHERE id=101",
+            "trader_materials": "UPDATE trader_materials SET valid_from='' WHERE trader_id=435",  # Was NULL.
+            "traders": "DROP TRIGGER traders_ai; DROP TRIGGER traders_ad; DROP TRIGGER traders_au; "
+                       "UPDATE traders SET notes='changed' WHERE id=435; " + TRIGGERS,
+            "sqlite_sequence": "UPDATE sqlite_sequence SET seq=CAST(seq AS REAL) WHERE name='prices'",
+            "traders_fts_data": "UPDATE traders_fts_data SET block=CAST(block AS TEXT) WHERE id=1",
+            "traders_fts_docsize": "UPDATE traders_fts_docsize SET sz=CAST(sz AS TEXT) WHERE id=435",
+            "traders_fts_config": "INSERT INTO traders_fts_config VALUES ('automerge',8)",
+            "traders_fts_idx": "UPDATE traders_fts_idx SET pgno=CAST(pgno AS REAL)",
+        }
+        for table, sql in changes.items():
+            with self.subTest(table=table):
+                _, changed = images(after_sql=sql)
+                self.assertNotEqual(baseline, self.logical_digest(changed))
+
+    def test_logical_digest_preserves_full_blob_bytes_and_signed_zero(self):
+        for row_change, left, right in (
+            ("UPDATE materials SET description={} WHERE id=8001", "X'ff0001'", "X'ff0002'"),
+            ("UPDATE sqlite_sequence SET seq={} WHERE name='prices'", "0.0", "-0.0"),
+        ):
+            with self.subTest(sql=row_change):
+                _, a = images(after_sql=row_change.format(left))
+                _, b = images(after_sql=row_change.format(right))
+                self.assertNotEqual(self.logical_digest(a), self.logical_digest(b))
+
+    def test_logical_digest_requires_a_pinned_supported_catalog(self):
+        with self.assertRaises(ValueError):
+            self.probe.logical_state_digest(self.cleaned, sha256=pin(self.before))
+        for case, raw in (
+            ("mutable", memoryview(self.cleaned)),
+            ("truncated", self.cleaned[:-1]),
+            ("user version", images(after_sql="PRAGMA user_version=20")[1]),
+            ("application id", images(after_sql="PRAGMA application_id=42")[1]),
+            ("encoding", images(encoding="UTF-16le")[1]),
+            ("schema", images(after_sql="DROP INDEX idx_traders_city")[1]),
+        ):
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                self.logical_digest(raw)
 
 
 if __name__ == "__main__":

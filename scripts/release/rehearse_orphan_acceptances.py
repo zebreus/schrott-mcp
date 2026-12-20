@@ -120,3 +120,34 @@ def rehearse_private_migration(before, current, *, before_sha256, archive, archi
     return after, {"transition": transition, "archive_sha256": archive_sha256,
                    "receipt_sha256": receipt, "removed_this_run": 0 if repeat else 24,
                    "rollback_verified_this_run": not repeat, "release_authorized": False}
+
+
+def resume_private_migration(before, current, *, before_sha256, archive, archive_sha256):
+    """Re-establish a private pre-boot transition when its byte receipt was lost.
+
+    This is an explicit, read-only recovery check, never a fallback from the
+    strict receipt/v1 path. Original and pre-saved archive remain mandatory.
+    A recovery/v1 digest binds logical state, NOT the committed image bytes,
+    actual transaction, durable storage, writer exclusion or release approval.
+    """
+    if (type(archive) is not bytes or not 0 < len(archive) <= 64 * 1024
+            or type(archive_sha256) is not str or _sha(archive) != archive_sha256):
+        raise ValueError("archive_pin_mismatch")
+    if prepare_private_archive(before, before_sha256=before_sha256) != archive:
+        raise ValueError("archive_source_mismatch")
+    if type(current) is not bytes or not 0 < len(current) <= 256 * 1024**2:
+        raise ValueError("unsupported_current_image")
+    if current == before:
+        raise ValueError("recovery_requires_changed_image")
+
+    current_sha256 = _sha(current)
+    transition = probe.verify_private_transition(
+        before, current, before_sha256=before_sha256, after_sha256=current_sha256)
+    logical = probe.logical_state_digest(current, sha256=current_sha256)
+    receipt = {"format": "schrott-mcp/orphan-acceptances/recovery/v1",
+               "before_sha256": before_sha256, "archive_sha256": archive_sha256,
+               "after_logical_sha256": logical}
+    return current, {"transition": transition, "archive_sha256": archive_sha256,
+                     "recovery_receipt": receipt, "recovery_receipt_sha256": _sha(_encode(receipt)),
+                     "removed_this_run": 0, "rollback_verified_this_run": False,
+                     "release_authorized": False}

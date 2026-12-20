@@ -137,6 +137,55 @@ def _compare_rows(before, after, table):
     return count
 
 
+def _typed(value):
+    # Python's default SQLite mapping preserves the five storage classes.
+    if value is None:
+        return ["null"]
+    if type(value) is int:
+        return ["integer", str(value)]
+    if type(value) is float:
+        return ["real", value.hex()]
+    if type(value) is str:
+        return ["text", value]
+    if type(value) is bytes:
+        return ["blob", value.hex()]
+    raise ValueError("unexpected_storage_class")
+
+
+def logical_state_digest(raw, *, sha256):
+    """Digest a pinned legacy image's logical state, not its physical layout.
+
+    Includes schema text, all stored tables, types/rowids and catalog PRAGMAs.
+    Excludes schema_version, header counters, root pages and free space. This
+    neither checks source eligibility nor proves a migration or FTS semantics.
+    """
+    with _private_image(raw, sha256) as db:
+        digest = hashlib.sha256()
+
+        def add(record):
+            digest.update(json.dumps(record, ensure_ascii=False, separators=(",", ":")).encode())
+            digest.update(b"\n")
+
+        add(["format", "schrott-mcp/orphan-acceptances/logical-state/v1"])
+        for pragma in ("user_version", "application_id", "encoding"):
+            add(["pragma", pragma, db.execute(f"PRAGMA main.{pragma}").fetchone()[0]])
+        add(["schema", db.execute("SELECT type,name,tbl_name,sql FROM main.sqlite_schema "
+                                 "ORDER BY type,name").fetchall()])
+        for table in (*_ROWID_TABLES, *_WITHOUT_ROWID):
+            projection, order = ("*", _WITHOUT_ROWID[table]) if table in _WITHOUT_ROWID else ("rowid,*", "rowid")
+            cursor = db.execute(f"SELECT {projection} FROM main.{table} NOT INDEXED ORDER BY {order}")
+            # Cursor labels for INTEGER PRIMARY KEY aliases depend on SQLite's
+            # short_column_names setting. Bind the fixed projection instead;
+            # column definitions are already bound by the exact schema text.
+            add(["table", table, projection])
+            count = 0
+            for row in cursor:
+                add(["row", [_typed(value) for value in row]])
+                count += 1
+            add(["end", count])
+        return digest.hexdigest()
+
+
 def verify_private_source(raw, *, sha256):
     """Check eligibility of a pinned legacy backup for the private simulation only."""
     with _private_image(raw, sha256) as db:

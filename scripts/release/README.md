@@ -206,12 +206,55 @@ privat aufbewahren. Keines dieser Artefakte gehört ins Git-Repository.
    bleibt bytegleich, `removed_this_run=0`. `transition.removed_acceptances=24`
    beschreibt weiterhin die Differenz zum Original, nicht einen zweiten Eingriff.
 
-Ein fehlender Beleg bei bereits entfernten Zeilen, ein falscher Beleg, eine
-Teillöschung oder ein inzwischen verändertes Bild führen zum Abbruch, nicht zu
-einem neuen Versuch mit anderen Pins. Der Digest ist keine Signatur. Die Probe
-beweist weder persistente Sicherung noch Ausschluss fremder Writer, Zuordnung
-zu einem Release oder Wiederanlauf nach einem Store-Open. `release_authorized`
-bleibt `false`.
+Im bytegebundenen Pfad führen ein fehlender Beleg bei bereits entfernten Zeilen,
+ein falscher Beleg, eine Teillöschung oder ein inzwischen verändertes Bild zum
+Abbruch. Auch logisch gleiche Bilder mit anderen Headerbytes passen nicht zu
+`receipt/v1`. Kein automatischer Wechsel auf einen anderen Belegtyp. Der Digest
+ist keine Signatur. Die Probe beweist weder persistente Sicherung noch Ausschluss
+fremder Writer, Zuordnung zu einem Release oder Wiederanlauf nach einem Store-Open.
+`release_authorized` bleibt `false`.
+
+##### Gesonderte Wiederaufnahme vor dem Store-Open
+
+Für die künstlich geprüfte Abbruchgrenze **nach dem Übergang, vor dem Sichern des
+bytegebundenen Belegs** gibt es `resume_private_migration(before, current,
+before_sha256=..., archive=..., archive_sha256=...)`. Original und vorab gesichertes,
+wieder eingelesenes kanonisches Zeilenarchiv bleiben zwingend. Das aktuelle Bild
+muss sich vom Original unterscheiden. Die Funktion prüft die Eignung des Originals,
+die Archivbindung und den **vollständigen** logischen Übergang mit
+`verify_private_transition` neu. Sie
+schreibt nie, wiederholt keine Löschung und gibt die übergebenen Bytes unverändert
+zurück. Weder bloße Abwesenheit noch eine Teilentfernung reichen aus.
+
+Der gesonderte `recovery_receipt` hat Format
+`schrott-mcp/orphan-acceptances/recovery/v1` und die Felder `before_sha256`,
+`archive_sha256`, `after_logical_sha256`. `recovery_receipt_sha256` ist der SHA-256
+über dessen kompaktes UTF-8-JSON mit sortierten Schlüsseln. Der beobachtete Byte-Pin
+bleibt separat in `transition.after_sha256`; er ist **nicht** Teil dieses logischen
+Belegs. Die Wiederaufnahme benötigt keinen verlorenen `receipt/v1`-Digest und
+behauptet nicht, ihn wiederhergestellt zu haben. Auch hier `removed_this_run=0`,
+`rollback_verified_this_run=false`, `release_authorized=false`.
+
+`probe_orphan_acceptances.logical_state_digest(raw, sha256=...)` liest ein gepinntes
+Bild im selben begrenzten v19-Schema nur in `:memory:` mit `query_only`. Der Digest
+enthält Schematext (`type,name,tbl_name,sql`), `user_version`, `application_id`,
+`encoding` und alle 14 gespeicherten Tabellen, einschließlich `sqlite_sequence`,
+FTS-Schattentabellen und `current_prices_new`. Zeilen werden nach Rowid bzw. dem
+festgelegten Schlüssel der beiden WITHOUT-ROWID-Tabellen geordnet. Jede Zelle ist
+mit ihrer Storageklasse markiert; BLOBs als Hex, REAL-Werte als `float.hex()`,
+INTEGER-Werte als Dezimaltext. Tabellennamen, feste Projektionen und Zeilenzahlen
+sind mitgebunden; Spaltendefinitionen über den Schematext, nicht laufzeitabhängige
+Cursorbezeichnungen. **Nicht gebunden:** `schema_version`, Headerzähler, Rootpages,
+physische Seitenlage und freier Seiteninhalt. Der logische Digest allein prüft weder
+Migrationseignung noch FK-Freiheit; erst die vollständige Wiederaufnahme prüft
+Original, Archiv und Übergang zusammen. Keine Aussage zu korrekten FTS-Suchergebnissen.
+
+Dies ist eine Zustandsprüfung vertrauenswürdiger privater Bilder, kein Nachweis
+einer tatsächlich ausgeführten Transaktion oder eines überstandenen Prozessabbruchs.
+Ein Headerwechsel im Test belegt weder SQLite-/VFS-Crashsicherheit noch `fsync` oder
+Wiederherstellbarkeit. Fehlendes Original/Archiv, Drift oder ein unbekanntes Schema
+bleiben harte Abbrüche. Keine Integration in den Produktions- oder Releasepfad,
+kein Writer-Ausschluss und keine Lockerung von `receipt/v1` oder Relationsprüfung.
 
 **Anforderungen an eine spätere tatsächliche Migration (nicht implementiert):**
 Vor dem einmaligen Eingriff den unveränderten Bestand unter nachgewiesenem
