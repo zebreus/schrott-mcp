@@ -133,13 +133,17 @@ async fn main() {
     });
 
     let app = router(state);
-    tracing::info!("schrott-mcp listening on {}", config.bind);
     let listener = tokio::net::TcpListener::bind(config.bind)
         .await
         .unwrap_or_else(|e| {
             eprintln!("cannot bind {}: {e}", config.bind);
             std::process::exit(1);
         });
+    tracing::info!(
+        listener_bound = true,
+        "schrott-mcp listening on {}",
+        config.bind
+    );
     axum::serve(listener, app).await.unwrap_or_else(|e| {
         eprintln!("server error: {e}");
         std::process::exit(1);

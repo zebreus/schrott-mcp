@@ -377,6 +377,16 @@ class RunCycleGuardTests(unittest.TestCase):
         }
         delta.update(overrides)
         return {
+            **{phase + "_boot": {
+                "label": phase, "seed_rows_written": int(phase == "first"),
+                "health_response": '{"ok":true,"service":"schrott-mcp"}', "health_ok": True,
+                "health_http_status": 200, "terminated_by_probe_sigterm": True, "exit_code": -15,
+                "listener_address": f"127.0.0.1:{port}",
+            } for phase, port in (("first", 46971), ("second", 46972))},
+            "verified_trader_identities": 2,
+            "source_counts": {"traders": 2},
+            "after_first_boot_counts": {"traders": 2},
+            "after_second_boot_counts": {"traders": 2},
             "effective_delta": delta,
             "clear_directive_check": {
                 "cleared_rows_checked": 0, "violations": [], "all_clears_applied": True,
@@ -487,6 +497,43 @@ class RunCycleGuardTests(unittest.TestCase):
             result = self.run_delta_gate_json(nan_manifest)
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("DELTA-GATE FEHLGESCHLAGEN", result.stdout + result.stderr)
+
+    def test_delta_gate_requires_identities_verified_across_both_boots(self):
+        for key in ("verified_trader_identities", "source_counts", "after_first_boot_counts",
+                    "after_second_boot_counts"):
+            bad = self.delta_gate_manifest()
+            del bad[key]
+            self.assert_delta_gate_rejected(bad)
+            for value in (0, 1, True, 2.0, None):
+                with self.subTest(key=key, value=value):
+                    bad[key] = value if key == "verified_trader_identities" else {"traders": value}
+                    self.assert_delta_gate_rejected(bad)
+
+    def test_identity_count_does_not_substitute_for_successful_boots(self):
+        for phase in ("first", "second"):
+            key = phase + "_boot"
+            bad = self.delta_gate_manifest()
+            del bad[key]
+            self.assert_delta_gate_rejected(bad)
+            for field, value in (("label", "other"), ("seed_rows_written", None),
+                                 ("seed_rows_written", True), ("seed_rows_written", -1),
+                                 ("health_ok", False), ("health_http_status", 500),
+                                 ("listener_address", None), ("health_http_status", 200.0),
+                                 ("health_response", '{"ok":false,"ok":true,"service":"schrott-mcp"}'),
+                                 ("health_response", '{"ok":false,"service":"schrott-mcp"}'),
+                                 ("health_response", '{"ok":true,"service":"other"}'),
+                                 ("terminated_by_probe_sigterm", False), ("exit_code", 1),
+                                 ("exit_code", -9)):
+                with self.subTest(phase=phase, field=field, value=value):
+                    bad = self.delta_gate_manifest()
+                    bad[key][field] = value
+                    self.assert_delta_gate_rejected(bad)
+        bad = self.delta_gate_manifest()
+        bad["second_boot"]["seed_rows_written"] = 1
+        self.assert_delta_gate_rejected(bad)
+        bad = self.delta_gate_manifest()
+        bad["first_boot"]["seed_rows_written"] = 2  # fixture contains only one seed row
+        self.assert_delta_gate_rejected(bad)
 
     def test_delta_gate_requires_consistent_seed_and_clear_counts(self):
         for overrides in ({"seed_rows_total": False}, {"seed_rows_total": 0},

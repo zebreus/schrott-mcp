@@ -224,10 +224,47 @@ count = delta.get("changed_trader_count")
 if type(count) is not int or count < 0:
     delta_fail("DELTA-GATE: changed_trader_count must be a nonnegative integer")
 
+# A copied database can have the right IDs even if its boot failed.
+for phase, port in (("first", 46971), ("second", 46972)):
+    boot = manifest.get(phase + "_boot")
+    if not isinstance(boot, dict) or boot.get("label") != phase:
+        delta_fail("DELTA-GATE: missing boot evidence for " + phase)
+    written = boot.get("seed_rows_written")
+    if type(written) is not int or written < 0 or (phase == "second" and written != 0):
+        delta_fail("DELTA-GATE: missing or non-idempotent seed measurement for " + phase)
+    if (boot.get("listener_address") != f"127.0.0.1:{port}"
+            or type(boot.get("health_http_status")) is not int or boot["health_http_status"] != 200
+            or boot.get("health_ok") is not True or not isinstance(boot.get("health_response"), str)):
+        delta_fail("DELTA-GATE: missing listener or health measurement for " + phase)
+    try:
+        if len(boot["health_response"].encode("utf-8")) > 1024:
+            delta_fail("DELTA-GATE: oversized health response for " + phase)
+        health = json.loads(boot["health_response"], object_pairs_hook=_no_duplicate_keys,
+                            parse_constant=_reject_constant)
+    except ValueError:
+        delta_fail("DELTA-GATE: invalid health JSON for " + phase)
+    if not isinstance(health, dict) or health.get("ok") is not True or health.get("service") != "schrott-mcp":
+        delta_fail("DELTA-GATE: unexpected health response for " + phase)
+    if (boot.get("terminated_by_probe_sigterm") is not True
+            or type(boot.get("exit_code")) is not int or boot["exit_code"] != -15):
+        delta_fail("DELTA-GATE: missing controlled SIGTERM exit for " + phase)
+
+# The probe compares the actual slug/ID pairs in three separate snapshots.
+# Require the reported coverage to agree with every independent table count.
+verified = manifest.get("verified_trader_identities")
+if type(verified) is not int or verified <= 0 or count > verified:
+    delta_fail("DELTA-GATE: missing or inconsistent trader identity coverage")
+for phase in ("source_counts", "after_first_boot_counts", "after_second_boot_counts"):
+    counts = manifest.get(phase)
+    if not isinstance(counts, dict) or type(counts.get("traders")) is not int or counts["traders"] != verified:
+        delta_fail("DELTA-GATE: trader identity count differs from " + phase)
+
 seed_count = delta.get("seed_rows_total")
 clear_count = delta.get("seed_rows_with_clear_fields")
 if type(seed_count) is not int or seed_count <= 0 or count > seed_count:
     delta_fail("DELTA-GATE: missing or inconsistent seed row count")
+if manifest["first_boot"]["seed_rows_written"] > seed_count:
+    delta_fail("DELTA-GATE: first boot wrote more trader rows than the seed contains")
 if type(clear_count) is not int or not 0 <= clear_count <= seed_count:
     delta_fail("DELTA-GATE: invalid clear row count")
 clears = manifest.get("clear_directive_check")

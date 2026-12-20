@@ -15,14 +15,17 @@ Rules honoured here:
 
 import glob
 import hashlib
+import http.client
 import json
 import os
+import re
 import shutil
 import signal
 import sqlite3
 import subprocess
 import sys
 import time
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -179,6 +182,39 @@ def rows_of(db: Path, slugs=None) -> dict:
     out = {r["slug"]: {c: r[c] for c in SNAPSHOT_COLUMNS} for r in cur.fetchall()}
     conn.close()
     return out
+
+
+def verify_trader_identities(source: Path, first_boot: Path, second_boot: Path) -> int:
+    """Require the entire slug → integer ID map to survive each private boot.
+
+    This is an in-place upgrade check, not a check of the referencing tables.
+    Counts alone would miss two traders exchanging IDs.
+    """
+    seen_files = set()
+    baseline = {}
+    for phase, db in (("source", source), ("first boot", first_boot), ("second boot", second_boot)):
+        stat = db.stat()
+        file_key = (stat.st_dev, stat.st_ino)
+        if file_key in seen_files:
+            raise ValueError(f"{phase}: expected a separate trader snapshot")
+        seen_files.add(file_key)
+        with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            conn.execute("PRAGMA query_only=ON")
+            identities = {}
+            ids = set()
+            for slug, trader_id in conn.execute("SELECT slug, id FROM main.traders"):
+                if (not isinstance(slug, str) or not slug.strip() or type(trader_id) is not int
+                        or slug in identities or trader_id in ids):
+                    raise ValueError(f"{phase}: invalid or duplicate trader identity")
+                identities[slug] = trader_id
+                ids.add(trader_id)
+        if not identities:
+            raise ValueError(f"{phase}: no trader identities found")
+        if phase == "source":
+            baseline = identities
+        elif identities != baseline:
+            raise ValueError(f"{phase}: trader slug/ID mapping changed")
+    return len(baseline)
 
 
 def _delta_geo_matches(seed_row, new_row, clears) -> bool:
@@ -347,8 +383,7 @@ def evaluate_effective_delta(before, after, seed):
 
         old_row = before[slug] or {}
         new_row = after[slug] or {}
-        # Compare stored values as-is, including SQL NULL vs empty text. The
-        # coordinate tolerance belongs only to seed matching, never counting.
+        # Compare stored types and values as-is, including SQL NULL vs empty text.
         fields = [c for c in SNAPSHOT_COLUMNS
                   if type(old_row.get(c)) is not type(new_row.get(c))
                   or old_row.get(c) != new_row.get(c)]
@@ -422,66 +457,120 @@ def counts(db: Path) -> dict:
     return out
 
 
+def parse_boot_json(text: str):
+    def reject_constant(value):
+        raise ValueError(f"non-standard JSON constant: {value}")
+
+    def unique_object(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("duplicate JSON key")
+        return obj
+
+    return json.loads(text, object_pairs_hook=unique_object, parse_constant=reject_constant)
+
+
+def boot_measurements(text: str, address: str):
+    """Read the seed completion and successful bind from the candidate's own log."""
+    written = None
+    listening = False
+    for line in text.splitlines():
+        try:
+            record = parse_boot_json(line)
+        except ValueError:
+            continue  # Can include an incomplete last line while the process runs.
+        if not isinstance(record, dict) or record.get("level") != "INFO":
+            continue
+        fields = record.get("fields")
+        message = fields.get("message") if isinstance(fields, dict) else None
+        if not isinstance(message, str):
+            continue
+        if (record.get("target") == "schrott_mcp_server" and fields.get("listener_bound") is True
+                and message == f"schrott-mcp listening on {address}"):
+            listening = True
+        if record.get("target") == "schrott_mcp_ingestion::pipeline":
+            match = re.fullmatch(r"ingestion: trader seed up to date \(([0-9]+) rows written\)", message)
+            if match:
+                if written is not None:
+                    raise ValueError("ambiguous seed measurement")
+                written = int(match[1])
+    return written, listening
+
+
+def checked_health(port: int):
+    """Contact only the private listener (no proxies or redirects)."""
+    with closing(http.client.HTTPConnection("127.0.0.1", port, timeout=0.5)) as client:
+        client.request("GET", "/health")
+        response = client.getresponse()
+        body = response.read(1025)
+    if response.status != 200 or len(body) > 1024:
+        raise ValueError("unexpected health status or oversized body")
+    text = body.decode("utf-8")
+    payload = parse_boot_json(text)
+    if not isinstance(payload, dict) or payload.get("ok") is not True or payload.get("service") != "schrott-mcp":
+        raise ValueError("unexpected health response")
+    return response.status, text
+
+
 def boot(label: str, port: int, data_dir: Path) -> dict:
-    """Boot the candidate server once against its own private data dir."""
+    """Return measurements only after a healthy private seed boot and an intentional stop."""
+    if label not in ("first", "second"):
+        raise ValueError("unexpected probe boot label")
+    address = f"127.0.0.1:{port}"
     log = PROBE / f"candidate-{label}-boot.log"
     env = dict(os.environ)
     env["RUST_LOG"] = "info"
     with log.open("wb") as fh:
         proc = subprocess.Popen(
-            [str(SERVER), "--data-dir", str(data_dir), "--bind", f"127.0.0.1:{port}"],
+            [str(SERVER), "--data-dir", str(data_dir), "--bind", address],
             stdout=fh, stderr=subprocess.STDOUT, env=env, cwd=str(SRC),
         )
-        written = None
-        deadline = time.time() + 60
-        while time.time() < deadline:
-            if proc.poll() is not None:
-                break
-            text = log.read_text(errors="replace")
-            for line in text.splitlines():
-                if "trader seed up to date" in line:
+        written = health = http_status = None
+        listening = healthy = terminated = False
+        # One bounded window for seed and health, shorter than the scheduler delay.
+        deadline = time.monotonic() + 10
+        try:
+            while proc.poll() is None and time.monotonic() < deadline:
+                written, listening = boot_measurements(log.read_text(errors="replace"), address)
+                if written is not None and listening:
                     try:
-                        written = int(line.split("(")[1].split(" ")[0])
-                    except (IndexError, ValueError):
-                        written = None
-            if written is not None:
-                break
-            time.sleep(0.2)
-        # Terminate before the 15s scheduler delay: the probe only needs the
-        # seed path, never a live scrape.
-        health = None
-        for _ in range(50):
-            try:
-                import urllib.request
-                with urllib.request.urlopen(
-                        f"http://127.0.0.1:{port}/health", timeout=2) as response:
-                    health = response.read().decode()[:120]
-                    if health:
+                        http_status, health = checked_health(port)
+                        healthy = time.monotonic() < deadline
                         break
-            except Exception:
+                    except (OSError, http.client.HTTPException):
+                        pass  # Retry transient connection errors, not invalid health responses.
                 time.sleep(0.1)
-        terminated = False
-        if proc.poll() is None:
-            proc.send_signal(signal.SIGTERM)
-            terminated = True
-            try:
-                proc.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=20)
+        finally:
+            if proc.poll() is None:
+                proc.send_signal(signal.SIGTERM)
+                terminated = True
+                try:
+                    proc.wait(timeout=20)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=20)
+    if written is None or (label == "second" and written != 0):
+        raise ValueError(f"{label} boot: absent or non-idempotent seed measurement")
+    if not listening or not healthy:
+        raise ValueError(f"{label} boot: missing successful listener bind or health response")
+    if not terminated or proc.returncode != -signal.SIGTERM:
+        raise ValueError(f"{label} boot: missing controlled SIGTERM exit")
+    final_log = log.read_text(errors="replace")
+    if boot_measurements(final_log, address) != (written, True):
+        raise ValueError(f"{label} boot: inconsistent final boot log")
     return {
         "label": label,
         "log": str(log.relative_to(ROOT)),
         "seed_rows_written": written,
+        "listener_address": address,
+        "health_http_status": http_status,
         "health_response": health,
-        "health_ok": bool(health and '"ok"' in health),
+        "health_ok": healthy,
         "terminated_by_probe_sigterm": terminated,
         "exit_code": proc.returncode,
-        "exit_meaning": "SIGTERM (-15) sent by the probe right after the seed log line; "
-                        "the probe intentionally stops before the 15s scheduler delay, "
-                        "so no scrape runs against the private copy.",
+        "exit_meaning": "Probe sent SIGTERM after seed completion, listener bind and health check.",
         "log_sha256": sha256(log),
-        "log_lines": log.read_text(errors="replace").splitlines(),
+        "log_lines": final_log.splitlines(),
     }
 
 
@@ -739,6 +828,10 @@ def main() -> int:
     manifest["after_second_boot_counts"] = counts(DATA / "public.db")
     manifest["after_second_boot_digests"] = digest_sidecars(DATA / "public.db")
     manifest["phase_timestamps"]["after_second_boot_utc"] = now()
+
+    # Verify both boots: a later boot could undo an earlier ID swap.
+    manifest["verified_trader_identities"] = verify_trader_identities(
+        PRISTINE / "public.db", first_snapshot / "public.db", DATA / "public.db")
 
     # --- effective delta --------------------------------------------------------
     before = rows_of(PRISTINE / "public.db")
