@@ -283,6 +283,40 @@ class SeedProbeIntegrationTests(unittest.TestCase):
         self.first, self.second = root / "first.db", root / "second.db"
         other_states = "bb be bw by hb he hh mv ni rp sh sl sn st th".split()
         snapshots((self.prod / "public.db", self.first, self.second), other_slugs=other_states)
+        for path in (self.prod / "public.db", self.first, self.second):
+            with closing(sqlite3.connect(path)) as db:
+                db.executescript("""
+                    CREATE TABLE prices (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        trader_id INTEGER NOT NULL REFERENCES traders(id),
+                        material_id INTEGER NOT NULL REFERENCES materials(id),
+                        variant TEXT NOT NULL DEFAULT '', price REAL NOT NULL,
+                        currency TEXT NOT NULL DEFAULT 'EUR', unit TEXT NOT NULL DEFAULT 'EUR/kg',
+                        price_kind TEXT NOT NULL DEFAULT 'exact', price_min REAL, price_max REAL,
+                        confidence REAL, source_type TEXT NOT NULL DEFAULT 'unbekannt',
+                        published INTEGER NOT NULL DEFAULT 0, source_url TEXT NOT NULL DEFAULT '',
+                        observed_at TEXT NOT NULL, published_at TEXT, valid_from TEXT, valid_to TEXT,
+                        notes TEXT NOT NULL DEFAULT '', extra_json TEXT NOT NULL DEFAULT '{}',
+                        ingested_at TEXT NOT NULL
+                    );
+                    CREATE TABLE current_prices (
+                        trader_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+                        variant TEXT NOT NULL DEFAULT '', price_id INTEGER NOT NULL REFERENCES prices(id),
+                        updated_at TEXT NOT NULL, PRIMARY KEY (trader_id, material_id, variant)
+                    );
+                    CREATE TABLE trader_materials (
+                        trader_id INTEGER NOT NULL REFERENCES traders(id),
+                        material_id INTEGER NOT NULL REFERENCES materials(id),
+                        accepts INTEGER NOT NULL DEFAULT 1, conditions TEXT NOT NULL DEFAULT '',
+                        valid_from TEXT, valid_to TEXT, observed_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                        PRIMARY KEY (trader_id, material_id)
+                    );
+                    INSERT INTO prices(id,trader_id,material_id,variant,price,observed_at,ingested_at)
+                        VALUES (41,1,1,'grade',2.50,'source','source');
+                    INSERT INTO current_prices VALUES (1,1,'grade',41,'source');
+                    INSERT INTO trader_materials(trader_id,material_id,observed_at,updated_at)
+                        VALUES (1,1,'source','source');
+                """)
         self.commit = "a" * 40
         src = out / "src"
         self.catalog_path = "crates/ingestion/src/pipeline.rs"
@@ -306,6 +340,7 @@ class SeedProbeIntegrationTests(unittest.TestCase):
         worker.touch()
         self.first_count = 1
         self.worker = Mock(return_value={"ok": {"rows": [["edit", None, None] + [""] * 8]}})
+        self.read_projection_rows = Mock(wraps=probe.rows_of)
         self.project = Mock(wraps=probe.evaluate_effective_delta)
         state = dict(installed_binary_sha256={}, service_start_timestamp="", target_rows={}, rollout_backup_dirs=[])
         rev_parse = ("git", "-C", str(root), "rev-parse")
@@ -333,8 +368,7 @@ class SeedProbeIntegrationTests(unittest.TestCase):
             production_state=Mock(return_value=state), production_fingerprint=Mock(return_value={"sha256": ""}),
             run_format_check=Mock(return_value={}), test_log_block=Mock(return_value={}),
             tree_binding=Mock(return_value={}), boot=self.boot, worker_query=self.worker,
-            verify_price_history=Mock(return_value=1), verify_price_references=Mock(return_value={}),
-            evaluate_effective_delta=self.project,
+            rows_of=self.read_projection_rows, evaluate_effective_delta=self.project,
         )
         mocks.start()
         self.addCleanup(mocks.stop)
@@ -353,6 +387,11 @@ class SeedProbeIntegrationTests(unittest.TestCase):
         self.assertEqual(result["seed_table_deltas"]["materials"]["second_vs_first"]["changed_rows"], 2)
         self.assertEqual(result["effective_delta"]["seed_rows_total"], 17)
         self.assertEqual(len(result["build_binding"]["seed_codegen_files"]), 16)
+        self.assertEqual(result["verified_price_history_rows"], 1)
+        self.assertEqual(result["verified_price_reference_rows"], {"current_prices": 1, "trader_materials": 1})
+        self.assertEqual(result["verified_price_relations"], {
+            phase: {"prices": 1, "trader_materials": 1, "current_prices": 1}
+            for phase in ("source", "first boot", "second boot")})
         check = result["material_catalog_check"]
         self.assertEqual(check["commit"], self.commit)
         self.assertEqual(check["source_path"], self.catalog_path)
@@ -368,9 +407,28 @@ class SeedProbeIntegrationTests(unittest.TestCase):
     def assert_aborted(self, reason):
         with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, reason):
             probe.main()
+        self.read_projection_rows.assert_not_called()
         self.project.assert_not_called()
         self.worker.assert_not_called()
         self.assertFalse(self.manifest.exists())
+
+    def mismatch_pointer_in_all_phases(self):
+        for path in (self.prod / "public.db", self.first, self.second):
+            execute(path, "UPDATE current_prices SET variant='other' WHERE price_id=41")
+
+    def test_stably_mismatched_pointer_aborts_before_projection_worker_or_manifest(self):
+        self.mismatch_pointer_in_all_phases()
+        self.assert_aborted("source: current_prices has 1 missing or mismatched price links")
+
+    def test_price_history_delta_is_rejected_before_stable_relation_defect(self):
+        self.mismatch_pointer_in_all_phases()
+        execute(self.first, "UPDATE prices SET notes='temporary' WHERE id=41")
+        self.assert_aborted("first boot: price history changed at source ID 41")
+
+    def test_price_reference_delta_is_rejected_before_stable_relation_defect(self):
+        self.mismatch_pointer_in_all_phases()
+        execute(self.first, "UPDATE current_prices SET updated_at='temporary' WHERE price_id=41")
+        self.assert_aborted("first boot: current_prices changed")
 
     def test_bad_archived_first_state_aborts_before_projection_worker_or_manifest(self):
         execute(self.first, "UPDATE materials SET description='temporary' WHERE id=2")

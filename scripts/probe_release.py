@@ -351,6 +351,48 @@ def verify_price_references(source: Path, first_boot: Path, second_boot: Path) -
     return verified
 
 
+def verify_price_relations(source: Path, first_boot: Path, second_boot: Path) -> dict:
+    """Check logical price/acceptance links inside each already schema-checked v19 snapshot.
+
+    Equal rows across boots can still contain the same broken link. Every price
+    and acceptance needs both parents; only current pointers must select a price.
+    No ordering by time, expectation of a latest price, or full FK audit here.
+    """
+    verified = {}
+    with private_snapshots(source, first_boot, second_boot) as snapshots:
+        for phase, conn in snapshots:
+            if conn.execute("PRAGMA main.user_version").fetchone() != (19,):
+                raise ValueError(f"{phase}: expected v19 price relations")
+            checked = {}
+            for table in ("prices", "trader_materials"):
+                count, invalid = conn.execute(f"""
+                    SELECT count(*), count(*) FILTER (WHERE
+                        typeof(child.trader_id) != 'integer' OR t.id IS NULL OR
+                        typeof(child.material_id) != 'integer' OR m.id IS NULL)
+                    FROM main.{table} AS child NOT INDEXED
+                    LEFT JOIN main.traders AS t NOT INDEXED ON t.id = child.trader_id
+                    LEFT JOIN main.materials AS m NOT INDEXED ON m.id = child.material_id
+                """).fetchone()
+                if invalid:
+                    raise ValueError(f"{phase}: {table} has {invalid} rows with invalid parent links")
+                checked[table] = count
+            count, invalid = conn.execute("""
+                SELECT count(*), count(*) FILTER (WHERE
+                    typeof(c.price_id) != 'integer' OR p.id IS NULL OR
+                    typeof(c.trader_id) != 'integer' OR c.trader_id IS NOT p.trader_id OR
+                    typeof(c.material_id) != 'integer' OR c.material_id IS NOT p.material_id OR
+                    typeof(c.variant) != 'text' OR typeof(p.variant) != 'text' OR
+                    c.variant COLLATE BINARY IS NOT p.variant)
+                FROM main.current_prices AS c NOT INDEXED
+                LEFT JOIN main.prices AS p NOT INDEXED ON p.id = c.price_id
+            """).fetchone()
+            if invalid:
+                raise ValueError(f"{phase}: current_prices has {invalid} missing or mismatched price links")
+            checked['current_prices'] = count
+            verified[phase] = checked
+    return verified
+
+
 # Populated v19, no intentional catalog or identity change. Legacy trader
 # flags are not seed-owned; when present they are compared like other columns.
 SEED_TRADER_COLUMNS = (
@@ -1312,6 +1354,7 @@ def main() -> int:
         **material_evidence,
         **verify_material_catalog(*snapshots, catalog=material_catalog),
     }
+    manifest["verified_price_relations"] = verify_price_relations(*snapshots)
 
     # --- effective delta --------------------------------------------------------
     before = rows_of(PRISTINE / "public.db")

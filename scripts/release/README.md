@@ -95,6 +95,24 @@ stabil bleiben; ein neuer Katalog oder eine Migration braucht eine eigene Prüfu
   größten ID. Der Anstieg je Übergang muss zur Zahl geänderter Zeilen passen.
   0 Händlerwrites bedeuten nicht 0 Datenbankschreibvorgänge.
 
+`verified_price_relations` ergänzt den Rohvergleich innerhalb jedes der drei
+privaten Zustände. Für jede Preis- und Annahmezeile müssen die ganzzahligen
+Händler- und Material-IDs auf vorhandene Zeilen verweisen. Jeder Current-Zeiger
+muss eine gespeicherte Preis-ID referenzieren und denselben Händler, dasselbe
+Material und dieselbe Variante (SQL-TEXT, binär verglichen) nennen. Auch ein
+in allen drei Zuständen identisch falscher Verweis bricht die Probe vor der
+Händlerprojektion, der Worker-Abfrage und einem neuen Manifest ab. Ausgegeben
+werden nur die geprüften Zeilenzahlen je Tabelle und Zustand. Historische
+Preise brauchen keinen Current-Zeiger. Weder die Aktualität des referenzierten
+Preises noch die sachliche Berechtigung der Annahme oder die Integrität der
+gesamten Datenbank werden damit bestätigt. Der Nachweis setzt voraus, dass die
+privaten Zustände zwischen den Prüfungen nicht anderweitig verändert werden.
+
+Die [historische Bestandsausnahme](../../research/checkin-20261016-0900-owner-disposition.md)
+für 24 Annahmen ohne Elternhändler `15757` galt nur für den dort gebundenen
+Diff. Die v19-Probe enthält dafür keine Ausnahme: Solange diese Zeilen in der
+Ausgangskopie stehen, bricht sie ab und schreibt kein neues Manifest.
+
 Die Sollwerte für Materialien stammen aus dem Git-Blob von
 `crates/ingestion/src/pipeline.rs` im aufgelösten Commit, nicht aus einer der
 Datenbanken. Die Probe vergleicht den Blob ohne Git-Replacement-Objects mit den
