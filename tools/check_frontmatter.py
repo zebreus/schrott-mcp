@@ -18,7 +18,7 @@ KEYS = {
     "phone", "email", "opening_hours", "website", "website_status", "status",
     "description", "dropoff_json", "pickup_json", "certifications",
     "provenance_section", "provenance_ankauf_raw", "provenance_origin",
-    "clear_fields", "lat", "lon", "extra_json", "notes",
+    "clear_fields", "preserve_fields", "lat", "lon", "extra_json", "notes",
 }
 
 

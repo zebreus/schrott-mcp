@@ -7,7 +7,8 @@
 //! Format per entry: slug (STABLE — derived once as
 //! `<state>-<city>-<name>`, never hand-edited), name, trader_type, city,
 //! state, website, status, notes, provenance. Street/postcode are usually
-//! empty until scrapers enrich them.
+//! empty until scrapers enrich them; a dossier may opt them out of seed
+//! ownership with `preserve_fields` so a changed seed cannot blank them.
 //! Evidence-backed lat/lon pairs override stored GEO; both absent/empty
 //! preserve it unless the dossier explicitly clears the pair. Coordinates are
 //! dossier data, never geocoded here.
@@ -30,6 +31,8 @@ use schrott_mcp_store::{NewTrader, PublicDb};
 /// `crates/ingestion/build.rs`.
 /// `description`, service conditions and `certifications` preserve stored
 /// values when the dossier leaves them empty, unless explicitly clear-marked.
+/// Core address fields (`street`, `postcode`) blank on a changed seed unless
+/// the dossier lists them in the opt-in `preserve_fields` directive.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SeedTrader {
     pub slug: String,
@@ -69,6 +72,10 @@ pub struct SeedTrader {
     /// Opt-in comma-separated clear directive; blank retains historical behavior.
     #[serde(default)]
     pub clear_fields: String,
+    /// Opt-in comma-separated preserve directive for core address fields
+    /// (`street`, `postcode`); blank retains historical behavior.
+    #[serde(default)]
+    pub preserve_fields: String,
     pub status: String,
     #[serde(default)]
     pub notes: String,
@@ -128,6 +135,40 @@ impl SeedTrader {
             if !value.is_empty() {
                 return Err(format!(
                     "clear_fields conflicts with populated {field} in {}",
+                    self.slug
+                ));
+            }
+            fields.push(field);
+        }
+        fields.sort_unstable();
+        Ok(fields)
+    }
+
+    fn preserve_fields(&self) -> Result<Vec<&str>, String> {
+        let mut fields = Vec::new();
+        if self.preserve_fields.trim().is_empty() {
+            return Ok(fields);
+        }
+        for field in self.preserve_fields.split(',').map(str::trim) {
+            let value = match field {
+                "street" => &self.street,
+                "postcode" => &self.postcode,
+                _ => {
+                    return Err(format!(
+                        "invalid preserve_fields token {field:?} in {}",
+                        self.slug
+                    ))
+                }
+            };
+            if fields.contains(&field) {
+                return Err(format!(
+                    "duplicate preserve_fields token {field:?} in {}",
+                    self.slug
+                ));
+            }
+            if !value.is_empty() {
+                return Err(format!(
+                    "preserve_fields conflicts with populated {field} in {}",
                     self.slug
                 ));
             }
@@ -204,6 +245,7 @@ pub fn validate_seeds(traders: &[SeedTrader]) -> Result<(), String> {
     let mut slugs = HashSet::new();
     for t in traders {
         t.clear_fields()?;
+        t.preserve_fields()?;
         t.coordinates()?;
         if t.slug.is_empty() || t.name.len() < 2 {
             return Err(format!("bad name/slug: {}", t.slug));
@@ -314,6 +356,11 @@ fn payload_hash(
         "dossier-clear-fields-v1".hash(&mut h);
         clears.join(",").hash(&mut h);
     }
+    let preserves = t.preserve_fields().expect("validated preserve_fields");
+    if !preserves.is_empty() {
+        "dossier-preserve-fields-v1".hash(&mut h);
+        preserves.join(",").hash(&mut h);
+    }
     format!("{:016x}", h.finish())
 }
 
@@ -358,6 +405,9 @@ fn keep_enrichment(field: &str, seed: &str, stored: &str, fallback: &str) -> Str
 /// nicht (E-16). **Kernfelder** (Anschrift) werden bei einem leeren
 /// Dossier-Feld weiterhin geleert - das ist der Weg, ueber den eine
 /// zurueckgenommene Anschrift aus der Datenbank verschwindet.
+/// Per `preserve_fields` markierte Kernfelder durchlaufen stattdessen
+/// [`keep_enrichment`]: der Seed beansprucht sie nicht und ein leeres
+/// Dossier-Feld laesst den angereicherten Wert stehen.
 fn keep_core(field: &str, seed: &str, stored: &str, fallback: &str) -> String {
     if seed.is_empty() {
         fallback.to_owned()
@@ -409,6 +459,7 @@ fn apply_seed_traders(
             })?
             .unwrap_or_default();
         let clears = t.clear_fields().expect("validated clear_fields");
+        let preserves = t.preserve_fields().expect("validated preserve_fields");
         let mut clear_drift = false;
         let mut effective = |field: &str, seed: &str, stored: &str, fallback: &str| {
             if clears.contains(&field) {
@@ -424,9 +475,17 @@ fn apply_seed_traders(
         // Die Adresse und die Telefonnummer folgen der Schreibweisen-Regel
         // (E-16): eine andere Schreibweise derselben Adresse ersetzt den
         // gespeicherten Wert nicht, ein **leeres** Dossier-Feld entfernt ihn
-        // weiterhin (Beleg zurueckgenommen).
-        let street = keep_core("street", &t.street, &kept.street, "");
-        let postcode = keep_core("postcode", &t.postcode, &kept.postcode, "");
+        // weiterhin (Beleg zurueckgenommen) - ausser ein Feld ist per
+        // `preserve_fields` ausdruecklich als nicht-seed-eigen markiert.
+        let core = |field: &str, seed: &str, stored: &str| -> String {
+            if preserves.contains(&field) {
+                keep_enrichment(field, seed, stored, "")
+            } else {
+                keep_core(field, seed, stored, "")
+            }
+        };
+        let street = core("street", &t.street, &kept.street);
+        let postcode = core("postcode", &t.postcode, &kept.postcode);
         let city = keep_core("city", &t.city, &kept.city, "");
         let description = effective("description", &t.description, &kept.description, "");
         let dropoff_json = effective("dropoff_json", &t.dropoff_json, &kept.dropoff_json, "{}");
@@ -650,6 +709,158 @@ mod tests {
             Some(""),
             "eine zurueckgenommene Adresse muss verschwinden"
         );
+    }
+
+    #[test]
+    fn seed_preserve_fields_keep_stored_core_address_until_directive_removed() {
+        let dir = TempDbDir::new("seed-preserve-fields");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let stored_row = |street: &str, postcode: &str, extra: &str, now: &str| {
+            db.upsert_trader(&schrott_mcp_store::NewTrader {
+                slug: "bb-coordinate-test",
+                name: "Coordinate test",
+                trader_type: "schrotthaendler",
+                description: "",
+                street,
+                postcode,
+                city: "Teststadt",
+                state: "BB",
+                country: "DE",
+                lat: Some(52.5),
+                lon: Some(13.4),
+                phone: "",
+                email: "",
+                website: "",
+                website_status: "unbekannt",
+                website_checked_at: "",
+                opening_hours: "",
+                dropoff_json: "{}",
+                pickup_json: "{}",
+                min_quantity_kg: None,
+                max_quantity_kg: None,
+                certifications: Some("[]"),
+                status: "aktiv",
+                notes: "",
+                extra_json: extra,
+                now,
+            })
+            .unwrap();
+        };
+        let address = |db: &PublicDb| {
+            let rows = db
+                .query_sql("SELECT street, postcode FROM traders WHERE slug = 'bb-coordinate-test'")
+                .unwrap()
+                .rows;
+            (
+                rows[0][0].as_str().unwrap().to_owned(),
+                rows[0][1].as_str().unwrap().to_owned(),
+            )
+        };
+        stored_row("Breslauer Str. 13", "28870", "{}", "t0");
+
+        let seed = coordinate_fixture(serde_json::json!({
+            "preserve_fields": "street,postcode", "notes": "Dossier geaendert"
+        }));
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t1").unwrap(), 1);
+        assert_eq!(
+            address(&db),
+            ("Breslauer Str. 13".to_owned(), "28870".to_owned()),
+            "preserve_fields muss den Bestand bei einem Seed-Schreiblauf erhalten"
+        );
+        let hash = db
+            .existing_seed_state(&seed.slug)
+            .unwrap()
+            .unwrap()
+            .seed_hash
+            .unwrap();
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t2").unwrap(), 0);
+        let mut reordered = seed.clone();
+        reordered.preserve_fields = "postcode,street".to_owned();
+        assert_eq!(
+            apply_seed_traders(&db, &[reordered], "t2b").unwrap(),
+            0,
+            "die Token-Reihenfolge darf den Hash nicht aendern"
+        );
+
+        // Handler-Anreicherung nach dem Seed bleibt stehen (Hash-Skip), und
+        // ein weiterer Dossier-Schreiblauf leert sie nicht.
+        let extra = serde_json::json!({"seed_hash": hash}).to_string();
+        stored_row("Handlerstr. 2", "28871", &extra, "t3");
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t4").unwrap(), 0);
+        let mut changed = seed.clone();
+        changed.notes = "Dossier erneut geaendert".to_owned();
+        assert_eq!(apply_seed_traders(&db, &[changed], "t5").unwrap(), 1);
+        assert_eq!(
+            address(&db),
+            ("Handlerstr. 2".to_owned(), "28871".to_owned()),
+            "preserve_fields muss auch angereicherte Kernadressen erhalten"
+        );
+
+        // Direktive entfernt: das historische Leeren greift wieder.
+        let mut removed = seed.clone();
+        removed.preserve_fields = String::new();
+        assert_eq!(apply_seed_traders(&db, &[removed], "t6").unwrap(), 1);
+        assert_eq!(
+            address(&db),
+            (String::new(), String::new()),
+            "ohne Direktive muss ein leeres Dossier-Feld die Adresse zuruecknehmen"
+        );
+    }
+
+    #[test]
+    fn seed_preserve_validation_rejects_whole_batch_before_any_write() {
+        let dir = TempDbDir::new("seed-preserve-invalid");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let valid = coordinate_fixture(serde_json::json!({}));
+        let rejects = |fields: serde_json::Value| {
+            let mut invalid = coordinate_fixture(fields);
+            // Distinct slug: a duplicate slug must not mask the preserve_fields
+            // validation as the reason this batch is rejected.
+            invalid.slug = "bb-coordinate-test-invalid".to_owned();
+            assert!(apply_seed_traders(&db, &[valid.clone(), invalid], "invalid").is_err());
+            assert_eq!(db.counts().unwrap().traders, 0);
+        };
+        for directive in [
+            "city",
+            "phone",
+            "email",
+            "geo",
+            "lat",
+            "lon",
+            "description",
+            "Street",
+            "street,street",
+            "street, street",
+            ",street",
+            "street,",
+            "street,,postcode",
+            ",",
+        ] {
+            rejects(serde_json::json!({"preserve_fields": directive}));
+        }
+        for fields in [
+            serde_json::json!({"preserve_fields": "street", "street": "Main St 1"}),
+            serde_json::json!({"preserve_fields": "street", "street": " "}),
+            serde_json::json!({"preserve_fields": "postcode", "postcode": "28870"}),
+            serde_json::json!({"preserve_fields": "street,postcode", "postcode": "28870"}),
+        ] {
+            rejects(fields);
+        }
+        let row = serde_json::json!({"slug": "test", "name": "Test", "trader_type": "mobil",
+            "city": "Test", "state": "BB", "status": "aktiv", "preserve_fields": ["street"]});
+        assert!(serde_json::from_value::<SeedTrader>(row).is_err());
+
+        // Clear- und Preserve-Direktiven sind disjunkt und duerfen koexistieren;
+        // ein Insert mit preserve_fields startet ohne erfundene Adresse.
+        let both = coordinate_fixture(
+            serde_json::json!({"clear_fields": "phone", "preserve_fields": "street"}),
+        );
+        assert_eq!(apply_seed_traders(&db, &[both], "insert").unwrap(), 1);
+        let rows = db
+            .query_sql("SELECT street, postcode FROM traders WHERE slug = 'bb-coordinate-test'")
+            .unwrap();
+        assert_eq!(rows.rows[0][0].as_str(), Some(""));
+        assert_eq!(rows.rows[0][1].as_str(), Some(""));
     }
 
     #[test]
@@ -1029,6 +1240,9 @@ mod tests {
         assert_eq!(falk.city, "Stuttgart");
         assert!(falk.website.starts_with("https://"));
         assert_eq!(falk.status, "aktiv");
+        let fairkat = by_slug("ni-ottersberg-28870-fair-kat-kenan-ozdin");
+        assert_eq!(fairkat.preserve_fields, "postcode,street");
+        assert!(fairkat.street.is_empty() && fairkat.postcode.is_empty());
         let drh = by_slug("ni-springe-31832-drh-deutsche-rohstoff-handelsgesellschaf");
         assert_eq!(
             drh.certifications,

@@ -26,6 +26,7 @@ TRADER_TYPES = {"schrotthaendler", "wertstoffhaendler", "metallhaendler", "autov
 WEBSITE_STATUSES = {"aktiv", "tot", "unbekannt", "inaktiv", "blockiert", ""}
 CLEAR_TOKENS = {"phone", "email", "website", "opening_hours", "description", "website_status",
                 "certifications", "dropoff_json", "pickup_json", "geo"}
+PRESERVE_TOKENS = {"street", "postcode"}
 
 
 def frontmatter(text):
@@ -36,6 +37,49 @@ def frontmatter(text):
         if match:
             out[match.group(1)] = match.group(2).strip()
     return out
+
+
+def decode_scalar(raw):
+    """Mirror `crates/ingestion/build.rs::parse_scalar` for flat scalars."""
+    raw = raw.strip()
+    if not raw:
+        return ""
+    if raw.startswith("'"):
+        if len(raw) < 2 or not raw.endswith("'"):
+            raise ValueError(f"unbalanced single quotes: {raw!r}")
+        return raw[1:-1].replace("''", "'")
+    if raw.startswith('"'):
+        if len(raw) < 2 or not raw.endswith('"'):
+            raise ValueError(f"unbalanced double quotes: {raw!r}")
+        body = raw[1:-1]
+        escapes = {'n': '\n', 't': '\t', 'r': '\r', '\\': '\\', '"': '"', '0': '\0'}
+        out = []
+        i = 0
+        while i < len(body):
+            char = body[i]
+            if char != '\\':
+                out.append(char)
+                i += 1
+                continue
+            if i + 1 >= len(body):
+                raise ValueError(f"trailing backslash in {raw!r}")
+            nxt = body[i + 1]
+            if nxt not in escapes:
+                raise ValueError(f"unknown escape \\{nxt} in {raw!r}")
+            out.append(escapes[nxt])
+            i += 2
+        return ''.join(out)
+    if raw[0] in "|>*&![{@`":
+        raise ValueError(f"nur flache Skalare erlaubt: {raw!r}")
+    if raw.startswith("#"):
+        return ""
+    if " #" in raw or "\t#" in raw:
+        raise ValueError(f"Wert mit Kommentar braucht Quotes: {raw!r}")
+    if ": " in raw:
+        raise ValueError(f"unquotierter Wert mit ': ': {raw!r}")
+    if raw in ("null", "Null", "NULL", "~"):
+        return ""
+    return raw
 
 
 def timeline_bullets(text):
@@ -88,7 +132,8 @@ def main() -> int:
                 ["git", "-C", str(ROOT), "show", f"{BASELINE}:{rel}"], text=True, stderr=subprocess.DEVNULL)
         except subprocess.CalledProcessError:
             old = ""
-        fm_new = {k: v.strip("'\"") for k, v in frontmatter(new).items()}
+        raw_new = frontmatter(new)
+        fm_new = {k: v.strip("'\"") for k, v in raw_new.items()}
         fm_old = {k: v.strip("'\"") for k, v in frontmatter(old).items()} if old else {}
 
         # enum validation
@@ -111,6 +156,26 @@ def main() -> int:
         for field in ("dropoff_json", "pickup_json", "certifications"):
             if clear and field in tokens and fm_new.get(field, "").strip("'\"") not in ("", "{} ", "[]"):
                 problems.append(f"{rel}: clear_token {field} mit belegtem Wert")
+        try:
+            preserve = decode_scalar(raw_new.get("preserve_fields", ""))
+        except ValueError as exc:
+            problems.append(f"{rel}: preserve_fields-Skalar ungültig: {exc}")
+            preserve = ""
+        if preserve.strip():
+            ptokens = preserve.split(",")
+            if ptokens != sorted(set(ptokens)):
+                problems.append(f"{rel}: preserve_fields nicht kanonisch: {ptokens}")
+            for token in ptokens:
+                if token not in PRESERVE_TOKENS:
+                    problems.append(f"{rel}: unzulässiges preserve_token '{token}'")
+                else:
+                    try:
+                        field_value = decode_scalar(raw_new.get(token, ""))
+                    except ValueError as exc:
+                        problems.append(f"{rel}: {token}-Skalar ungültig: {exc}")
+                        field_value = ""
+                    if field_value != "":
+                        problems.append(f"{rel}: preserve_token {token} mit belegtem Wert")
 
         # overwrite scan: every old bullet must survive unchanged
         old_bullets = timeline_bullets(old) if old else []
@@ -171,7 +236,7 @@ def main() -> int:
             for url in re.findall(r"(?<![\w/=&])www\.[^\s\)\]]+", prose):
                 problems.append(f"{rel}: URL ohne Protokoll: {url[:50]}")
         print(f"  {rel}: neu {len(added)} Bullet(s), Status '{fm_new.get('status')}', "
-              f"clear '{clear or '-'}'")
+              f"clear '{clear or '-'}', preserve '{preserve or '-'}'")
     print(f"Hinweis: {dashes} neue Zeile(n) mit Gedankenstrich (im Altbestand etabliert, kein Gate-Fehler)")
     print()
     if problems:

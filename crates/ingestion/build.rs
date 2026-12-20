@@ -54,6 +54,7 @@ const KNOWN_KEYS: &[&str] = &[
     "dropoff_json",
     "pickup_json",
     "clear_fields",
+    "preserve_fields",
     "provenance_section",
     "provenance_ankauf_raw",
     "provenance_origin",
@@ -304,6 +305,26 @@ fn parse_dossier(path: &Path, text: &str, dir_state: &str) -> Vec<(String, Strin
         }
         clears.sort_unstable();
     }
+    let directive = get("preserve_fields");
+    let mut preserves = Vec::new();
+    if !directive.trim().is_empty() {
+        for field in directive.split(',').map(str::trim) {
+            if !["street", "postcode"].contains(&field) {
+                fail(&name, &format!("invalid preserve_fields token {field:?}"));
+            }
+            if preserves.contains(&field) {
+                fail(&name, &format!("duplicate preserve_fields token {field:?}"));
+            }
+            if !get(field).is_empty() {
+                fail(
+                    &name,
+                    &format!("preserve_fields conflicts with populated {field}"),
+                );
+            }
+            preserves.push(field);
+        }
+        preserves.sort_unstable();
+    }
     let lat = get("lat");
     let lon = get("lon");
     if lat.is_empty() != lon.is_empty() {
@@ -367,6 +388,9 @@ fn parse_dossier(path: &Path, text: &str, dir_state: &str) -> Vec<(String, Strin
     // Absent/empty directives must not change historical generated rows.
     if !clears.is_empty() {
         row.push(("clear_fields".to_string(), clears.join(",")));
+    }
+    if !preserves.is_empty() {
+        row.push(("preserve_fields".to_string(), preserves.join(",")));
     }
     row.push((
         "provenance".to_string(),
@@ -514,6 +538,62 @@ mod tests {
         let row = coordinates("clear_fields: 'website, phone'\n");
         assert!(row.contains(&("clear_fields".to_owned(), "phone,website".to_owned())));
         assert_eq!(row, coordinates("clear_fields: 'phone,website'\n"));
+    }
+
+    #[test]
+    fn preserve_fields_are_opt_in_and_canonical() {
+        let old = coordinates("");
+        assert_eq!(old, coordinates("preserve_fields: ''\n"));
+        assert_eq!(old, coordinates("preserve_fields: '   '\n"));
+        let row = coordinates("preserve_fields: 'street, postcode'\n");
+        assert!(row.contains(&("preserve_fields".to_owned(), "postcode,street".to_owned())));
+        assert_eq!(row, coordinates("preserve_fields: 'postcode,street'\n"));
+    }
+
+    #[test]
+    fn preserve_fields_allow_only_street_and_postcode_and_require_empty_values() {
+        for directive in [
+            "city",
+            "phone",
+            "email",
+            "geo",
+            "lat",
+            "lon",
+            "description",
+            "Street",
+            "street,street",
+            "street, street",
+            ",street",
+            "street,",
+            "street,,postcode",
+            ",",
+            "postcode, ,street",
+        ] {
+            assert!(
+                std::panic::catch_unwind(|| {
+                    coordinates(&format!("preserve_fields: '{directive}'\n"))
+                })
+                .is_err(),
+                "accepted {directive:?}"
+            );
+        }
+        for (field, value) in [
+            ("street", "Main St 1"),
+            ("street", " "),
+            ("postcode", "28870"),
+        ] {
+            assert!(
+                std::panic::catch_unwind(|| coordinates(&format!(
+                    "preserve_fields: '{field}'\n{field}: '{value}'\n"
+                )))
+                .is_err(),
+                "accepted conflict {field}"
+            );
+        }
+        // The directives are disjoint: clear and preserve may coexist.
+        let row = coordinates("clear_fields: 'phone'\npreserve_fields: 'street'\n");
+        assert!(row.contains(&("clear_fields".to_owned(), "phone".to_owned())));
+        assert!(row.contains(&("preserve_fields".to_owned(), "street".to_owned())));
     }
 
     #[test]

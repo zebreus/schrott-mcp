@@ -72,6 +72,37 @@ unchanged. Repeated seeds with already-empty defaults do not write or move
 changes its hash ownership; removal resumes ordinary keep behavior and does
 not restore old values. Rebuild before applying a changed directive.
 
+## Explicit core-address preservation (opt-in)
+
+`street` and `postcode` are core fields, not enrichment fields: on a changed
+seed an empty dossier value replaces the stored address (see the GEO contract
+below). Where the seed must not own the address at all — the stored value is
+handler enrichment whose assignment is still undecided — list the field in
+the opt-in scalar instead of curating a value:
+
+```yaml
+street: ''
+postcode: ''
+preserve_fields: 'postcode,street'
+```
+
+- Only `street` and `postcode` are allowed tokens. Unknown names, duplicates
+  and empty tokens in a nonempty list fail closed, and a token conflicts with
+  any populated seed value for that field (including whitespace). Build
+  codegen and runtime validation reject the whole batch before any DB write;
+  the owner gate checks the token form as well.
+- A preserved field keeps the stored value through every seed write. On
+  insert it starts empty until a handler enriches it. Listing a field is not
+  evidence for its assignment, for dropoff, or for GEO; document the open
+  question in Timeline and preserve historical notes.
+- Missing/empty/whitespace-only `preserve_fields` retains the historical hash
+  contract for every other dossier. A nonempty directive joins the payload
+  hash; adding/changing it causes one write (with the value preserved), and
+  removing it resumes the core-field behavior above, so the next changed seed
+  blanks the field again. Rebuild before applying a changed directive.
+- The directive is disjoint from `clear_fields`: `street`/`postcode` remain
+  non-clearable, and both directives may appear in one dossier.
+
 ## GEO contract
 
 ### Legacy service flags and retained claims
@@ -94,6 +125,8 @@ passed directly to the normal trader upsert. On a changed seed, an empty dossier
 address therefore **replaces the stored address with an empty string**. They are
 not supported `clear_fields` tokens, but that does not imply blank-address
 preservation. Review address withdrawals independently from enrichment clears.
+If the seed must not own the field at all, use `preserve_fields` instead (see
+above); that keeps enrichment without curating it.
 Existing GEO is still retained when no dossier coordinate pair is supplied;
 withdrawing or changing an address does not validate or invalidate that pair.
 
