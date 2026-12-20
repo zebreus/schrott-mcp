@@ -7,13 +7,11 @@ Rules honoured here:
   * no production write, no service restart, no deployment;
   * every candidate write happens in a private copy under target/;
   * the post-seed digest binds the main database file *and* its WAL sidecar;
-  * selected changed trader fields are cross-checked against the seed JSON
-    that the exported tree's own codegen produced; this remains a partial
-    projected check, never a full audit (notes/extra_json/updated_at and all
-    other tables are outside it).
+  * all v19 trader and material columns are compared across both boots;
+  * selected trader values are separately cross-checked against generated
+    seed JSON. Neither check is a full audit or release authorization.
 """
 
-import glob
 import hashlib
 import http.client
 import json
@@ -25,6 +23,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections import Counter
 from contextlib import ExitStack, closing, contextmanager
 from datetime import datetime, timezone
 from itertools import zip_longest
@@ -39,7 +38,6 @@ DATA = PROBE / "data"
 PROD = Path("/var/lib/schrott-mcp")
 SERVER = BUILD / "release/schrott-mcp-server"
 WORKER = BUILD / "release/schrott-mcp-query-worker"
-SEED_GLOB = str(BUILD / "release/build/schrott-mcp-ingestion/*/out/seed_traders/*.json")
 
 TRADER_COLUMNS = [
     "slug", "name", "trader_type", "state", "city", "street", "postcode",
@@ -60,9 +58,8 @@ CLEAR_DEFAULTS = {
     "pickup_json": "{}",
 }
 
-# Fields that this probe deliberately does not audit.  They still count as
-# changed trader rows (so a notes-only seed change remains visible), but the
-# projected seed check below must never explain them away.
+# The partial projection counts these fields but cannot explain their contents.
+# The separate raw comparison checks timestamp and second-boot invariants.
 DELTA_IGNORED_FIELDS = {"notes", "extra_json", "updated_at"}
 DELTA_CLEAR_TOKENS = set(CLEAR_DEFAULTS) | {"geo"}
 DELTA_PRESERVE_TOKENS = {"street", "postcode"}
@@ -232,14 +229,13 @@ PRICE_COLUMNS = ("id", "trader_id", "material_id", "variant", "price", "currency
                  "extra_json", "ingested_at")
 
 
+def _same_sqlite_value(a, b):
+    # Python equality alone equates 1 with 1.0 and both signs of floating zero.
+    return type(a) is type(b) and a == b and not (type(a) is float and a == 0 and a.hex() != b.hex())
+
+
 def same_price_row(before, after):
-    if before != after:
-        return False
-    for a, b in zip(before, after):
-        # Tuple equality alone equates 1 with 1.0 and both signs of floating zero.
-        if type(a) is not type(b) or (type(a) is float and a == 0 and a.hex() != b.hex()):
-            return False
-    return True
+    return before == after and all(_same_sqlite_value(a, b) for a, b in zip(before, after))
 
 
 def verify_price_history(source: Path, first_boot: Path, second_boot: Path) -> int:
@@ -351,6 +347,167 @@ def verify_price_references(source: Path, first_boot: Path, second_boot: Path) -
                 count += 1
             verified[table] = count
     return verified
+
+
+# Populated v19, no intentional catalog or identity change. Legacy trader
+# flags are not seed-owned; when present they are compared like other columns.
+SEED_TRADER_COLUMNS = (
+    "id", "slug", "name", "trader_type", "description", "street", "postcode",
+    "city", "state", "country", "lat", "lon", "phone", "email", "website",
+    "website_status", "website_checked_at", "opening_hours", "dropoff_json",
+    "pickup_json", "min_quantity_kg", "max_quantity_kg", "certifications",
+    "status", "notes", "extra_json", "first_seen_at", "updated_at",
+)
+LEGACY_TRADER_COLUMNS = ("accepts_dropoff", "accepts_pickup")
+SEED_MATERIAL_COLUMNS = ("id", "slug", "name_de", "category", "unit", "description",
+                         "extra_json", "updated_at")
+
+
+def _seed_column_shape(name):
+    # Declared type, NOT NULL, primary-key position (as in table_xinfo).
+    if name == "id":
+        return "INTEGER", 0, 1
+    if name in ("lat", "lon", "min_quantity_kg", "max_quantity_kg"):
+        return "REAL", 0, 0
+    if name in LEGACY_TRADER_COLUMNS:
+        return "INTEGER", 1, 0
+    return "TEXT", 1, 0
+
+
+def _seed_table(phase, conn, table, columns):
+    info = conn.execute(f"PRAGMA main.table_list('{table}')").fetchone()
+    fields = conn.execute(f"PRAGMA main.table_xinfo('{table}')").fetchall()
+    actual = {row[1]: (row[2].upper(), row[3], row[5]) for row in fields}
+    if table == "traders":
+        columns += tuple(name for name in LEGACY_TRADER_COLUMNS if name in actual)
+    if (not info or info[:3] != ("main", table, "table") or info[4] or any(row[6] for row in fields)
+            or actual != {name: _seed_column_shape(name) for name in columns}):
+        raise ValueError(f"{phase}: unexpected {table} column contract")
+    # Old and freshly created databases can have different physical order and
+    # defaults. Match by name and require defaults to survive both boots.
+    defaults = {row[1]: row[4] for row in fields}
+    # table_xinfo does not distinguish an ordinary INTEGER PRIMARY KEY. Require
+    # the reviewed declaration in addition to the actual sequence observations.
+    ddl, = conn.execute("SELECT sql FROM main.sqlite_schema WHERE type='table' AND name=?", (table,)).fetchone()
+    if not re.search(r"[(,]\s*id\s+INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\s*[,)]", ddl, re.I | re.ASCII):
+        raise ValueError(f"{phase}: expected {table} AUTOINCREMENT declaration")
+
+    rows, slugs = {}, set()
+    for row in conn.execute(f"SELECT {','.join(columns)} FROM main.{table} NOT INDEXED"):
+        key, slug = row[:2]
+        if (type(key) is not int or key <= 0 or key in rows
+                or type(slug) is not str or not slug.strip() or slug in slugs):
+            raise ValueError(f"{phase}: invalid {table} identity")
+        rows[key] = dict(zip(columns, row))
+        slugs.add(slug)
+    if not rows:
+        raise ValueError(f"{phase}: empty {table}")
+    sequences = conn.execute("SELECT seq FROM main.sqlite_sequence WHERE name=?", (table,)).fetchall()
+    if len(sequences) != 1 or type(sequences[0][0]) is not int or sequences[0][0] < max(rows):
+        raise ValueError(f"{phase}: invalid {table} sequence")
+    return columns, (info[5], defaults), rows, sequences[0][0]
+
+
+def _seed_changes(columns, before, after):
+    changes = {}
+    for key, old in before.items():
+        new = after[key]
+        fields = {name for name in columns if not _same_sqlite_value(old[name], new[name])}
+        if fields:
+            changes[key] = fields
+    return changes
+
+
+def _change_totals(changes):
+    counts = Counter(name for fields in changes.values() for name in fields)
+    return {"changed_rows": len(changes), "field_row_counts": dict(sorted(counts.items()))}
+
+
+def _utc_time_key(stamp, *, seed=False):
+    # fromisoformat alone truncates Chrono's nanoseconds at Python's precision.
+    match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
+                         r"(?:\.([0-9]{1,9}))?\+00:00", stamp) if isinstance(stamp, str) else None
+    if not match or (seed and len(match[2] or "") != 9):
+        raise ValueError("expected a UTC seed or boot timestamp")
+    return datetime.fromisoformat(match[1]), int((match[2] or "").ljust(9, "0"))
+
+
+def _material_stamp(phase, rows, changes, window):
+    if len(changes) != len(rows) or any(fields != {"updated_at"} for fields in changes.values()):
+        raise ValueError(f"{phase}: materials must change only the timestamp on every row")
+    clocks = {row["updated_at"] for row in rows.values()}
+    if len(clocks) != 1:
+        raise ValueError(f"{phase}: materials must share one seed timestamp")
+    stamp = next(iter(clocks))
+    start, end = window
+    if not start <= _utc_time_key(stamp, seed=True) <= end:
+        raise ValueError(f"{phase}: materials timestamp outside boot window")
+    return stamp
+
+
+def _check_first_trader_writes(rows, changes, stamp):
+    preserved = {"first_seen_at", "website_checked_at", *LEGACY_TRADER_COLUMNS}
+    text_fields = [c for c in SEED_TRADER_COLUMNS if c not in preserved and _seed_column_shape(c)[0] == "TEXT"]
+    for key, fields in changes.items():
+        row = rows[key]
+        if fields & preserved:
+            raise ValueError("first boot: traders changed a preserved column")
+        if "updated_at" not in fields or row["updated_at"] != stamp:
+            raise ValueError("first boot: traders changed without the shared seed timestamp")
+        if (row["country"], row["min_quantity_kg"], row["max_quantity_kg"]) != ("DE", None, None):
+            raise ValueError("first boot: traders did not write the seed-owned country and quantities")
+        if (any(type(row[c]) is not str for c in text_fields)
+                or any(row[c] is not None and type(row[c]) is not float for c in ("lat", "lon"))):
+            raise ValueError("first boot: unexpected trader storage class")
+        # A hash change, GEO change or explicit clear drift must be visible.
+        # This is necessary but does not prove which condition caused the write.
+        if not fields.intersection({"extra_json", "lat", "lon", *CLEAR_DEFAULTS}):
+            raise ValueError("first boot: no possible trader seed write trigger")
+
+
+def verify_seed_table_deltas(source: Path, first_boot: Path, second_boot: Path, *, boot_windows) -> dict:
+    """Check both transitions on private v19 copies and return aggregate deltas.
+
+    This is a conservative seed-only profile for an existing catalog: material
+    contents must not change, even to another valid catalog. The first trader
+    write's content is not attributed to the seed by this comparison.
+    """
+    windows = [(_utc_time_key(start), _utc_time_key(end)) for start, end in boot_windows]
+    first_window, second_window = windows
+    if not first_window[0] <= first_window[1] <= second_window[0] <= second_window[1]:
+        raise ValueError("seed boot windows are reversed or overlap")
+
+    with private_snapshots(source, first_boot, second_boot) as snapshots:
+        for phase, conn in snapshots:
+            if conn.execute("PRAGMA main.user_version").fetchone() != (19,):
+                raise ValueError(f"{phase}: expected v19 seed snapshot")
+
+        # seed_metadata uses the same timestamp for materials and traders.
+        stamps = []
+        result = {}
+        for table, required in (("materials", SEED_MATERIAL_COLUMNS), ("traders", SEED_TRADER_COLUMNS)):
+            columns, schema, before, before_seq = _seed_table(*snapshots[0], table, required)
+            summary = {"columns": list(columns), "rows": len(before), "sequence_by_phase": [before_seq]}
+            for i, (phase, conn) in enumerate(snapshots[1:]):
+                current_columns, current_schema, after, seq = _seed_table(phase, conn, table, required)
+                if current_columns != columns or current_schema != schema:
+                    raise ValueError(f"{phase}: {table} column contract changed")
+                if after.keys() != before.keys() or any(after[k]["slug"] != before[k]["slug"] for k in before):
+                    raise ValueError(f"{phase}: {table} identity mapping changed")
+                changes = _seed_changes(columns, before, after)
+                if table == "materials":
+                    stamps.append(_material_stamp(phase, after, changes, windows[i]))
+                elif i == 0:
+                    _check_first_trader_writes(after, changes, stamps[0])
+                elif changes:
+                    raise ValueError(f"{phase}: traders changed after the first boot")
+                if seq - before_seq != len(changes):
+                    raise ValueError(f"{phase}: {table} sequence does not match the row delta")
+                summary[("first_vs_source", "second_vs_first")[i]] = _change_totals(changes)
+                summary["sequence_by_phase"].append(seq)
+                before, before_seq = after, seq
+            result[table] = summary
+        return result
 
 
 def _delta_geo_matches(seed_row, new_row, clears) -> bool:
@@ -656,6 +813,7 @@ def boot(label: str, port: int, data_dir: Path) -> dict:
     log = PROBE / f"candidate-{label}-boot.log"
     env = dict(os.environ)
     env["RUST_LOG"] = "info"
+    started_utc = now()
     with log.open("wb") as fh:
         proc = subprocess.Popen(
             [str(SERVER), "--data-dir", str(data_dir), "--bind", address],
@@ -685,6 +843,7 @@ def boot(label: str, port: int, data_dir: Path) -> dict:
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=20)
+    stopped_utc = now()
     if written is None or (label == "second" and written != 0):
         raise ValueError(f"{label} boot: absent or non-idempotent seed measurement")
     if not listening or not healthy:
@@ -696,6 +855,8 @@ def boot(label: str, port: int, data_dir: Path) -> dict:
         raise ValueError(f"{label} boot: inconsistent final boot log")
     return {
         "label": label,
+        "started_utc": started_utc,
+        "stopped_utc": stopped_utc,
         "log": str(log.relative_to(ROOT)),
         "seed_rows_written": written,
         "listener_address": address,
@@ -859,6 +1020,32 @@ def target_slug_file_block() -> dict:
     }
 
 
+def _generated_seed(build_dir):
+    # Cargo versions differ in the placement of the build hash. Never combine
+    # outputs from different builds, even across the two directory layouts.
+    directories = [path for crate in ("schrott-mcp-ingestion/*", "schrott-mcp-ingestion-*")
+                   for path in build_dir.glob(f"{crate}/out/seed_traders")]
+    if len(directories) != 1:
+        raise ValueError("expected a single generated seed output directory")
+    paths = sorted(directories[0].glob("*.json"))
+    # Mirror SEED_FILES in seed_traders.rs and the nonempty states in build.rs.
+    if [p.stem for p in paths] != "bb be bw by hb he hh mv ni nw rp sh sl sn st th".split():
+        raise ValueError("unexpected state files in generated seed output")
+    seed, files = {}, []
+    for path in paths:
+        raw = path.read_bytes()
+        files.append({"path": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(raw).hexdigest()})
+        rows = json.loads(raw)
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("expected a nonempty list in generated seed output")
+        for row in rows:
+            slug = row.get("slug") if isinstance(row, dict) else None
+            if not isinstance(slug, str) or not slug.strip() or slug in seed:
+                raise ValueError("invalid or duplicate slug in generated seed output")
+            seed[slug] = row
+    return seed, files
+
+
 def main() -> int:
     PROBE.mkdir(parents=True, exist_ok=True)
     release = os.environ.get("RELEASE_COMMIT", "HEAD")
@@ -880,7 +1067,7 @@ def main() -> int:
 
     # --- build / binary binding -------------------------------------------------
     build_log = PROBE / "build.log"
-    seed_files = sorted(glob.glob(SEED_GLOB))
+    seed, seed_files = _generated_seed(BUILD / "release/build")
     fmt_check = run_format_check()
     manifest["target_rows_scope"] = target_slug_file_block()
     manifest["target_rows_scope"]["note"] = (
@@ -926,10 +1113,7 @@ def main() -> int:
             "combined_db_wal_sha256 = sha256(b'public.db' + sha256(public.db) + "
             "b'public.db-wal' + sha256(public.db-wal)); die -shm-Datei ist bewusst "
             "nicht Teil des Digests, weil sie der flüchtige WAL-Index ist."),
-        "seed_codegen_files": [
-            {"path": str(Path(f).relative_to(ROOT)), "sha256": sha256(Path(f))}
-            for f in seed_files
-        ],
+        "seed_codegen_files": seed_files,
         "note": "Release binaries embed debug info with the absolute build path, so the "
                 "hash differs from the installed 6b3da663 build even where the machine code "
                 "is unchanged. The binding evidence is the exported tree hash plus the "
@@ -970,19 +1154,23 @@ def main() -> int:
     manifest["verified_trader_identities"] = verify_trader_identities(*snapshots)
     manifest["verified_price_history_rows"] = verify_price_history(*snapshots)
     manifest["verified_price_reference_rows"] = verify_price_references(*snapshots)
+    boot_windows = [(manifest[key]["started_utc"], manifest[key]["stopped_utc"])
+                    for key in ("first_boot", "second_boot")]
+    seed_tables = verify_seed_table_deltas(*snapshots, boot_windows=boot_windows)
+    if seed_tables["traders"]["first_vs_source"]["changed_rows"] != manifest["first_boot"]["seed_rows_written"]:
+        raise ValueError("first boot: trader row delta differs from the seed write count")
+    manifest["seed_table_deltas"] = seed_tables
 
     # --- effective delta --------------------------------------------------------
     before = rows_of(PRISTINE / "public.db")
     after = rows_of(DATA / "public.db")
-    seed = {}
-    for f in seed_files:
-        for row in json.loads(Path(f).read_bytes()):
-            if row["slug"] in seed:
-                raise ValueError("duplicate slug in generated seed files")
-            seed[row["slug"]] = row
-
     effective_delta = evaluate_effective_delta(before, after, seed)
     changed = effective_delta["changed_rows"]
+    # Every first-boot change must include updated_at, which the projection counts.
+    if len(changed) != manifest["first_boot"]["seed_rows_written"]:
+        raise ValueError("projected trader count differs from the seed write count")
+    if any(row["slug"] not in seed for row in changed):
+        raise ValueError("changed trader missing from generated seed")
     unexplained = effective_delta["unexplained_changes"]
     manifest["effective_delta"] = effective_delta
 

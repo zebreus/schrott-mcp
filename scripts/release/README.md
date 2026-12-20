@@ -58,6 +58,56 @@ Der Zyklus erzeugt keine Freigabedatei für den Rollout.
 
 ### Kandidatenbindung und Ergebnis
 
+#### Private Seed-Probe: zwei Übergänge, keine Freigabe
+
+[`probe_release.py`](../probe_release.py) vergleicht bei einem bereits befüllten
+v19-Katalog die private Ausgangskopie mit dem archivierten Erstzustand und diesen
+mit dem Zweitzustand. Beide Starts verwenden dasselbe Arbeitsverzeichnis. Eine
+Änderung beim ersten Start bleibt damit sichtbar, auch wenn sie beim zweiten
+rückgängig gemacht wird. `seed_table_deltas` im privaten Manifest enthält je
+Tabelle die geprüften Spalten, die Zeilenzahl, die Zähler pro Übergang und Feld
+sowie die drei Werte aus `sqlite_sequence`. Der Vergleich liest SQLite-Werte
+mit Typ, ohne JSON neu zu formatieren. IDs, Slugs und ihre Zuordnung müssen
+stabil bleiben; ein neuer Katalog oder eine Migration braucht eine eigene Prüfung.
+
+- **Materialien:** Das Profil setzt einen Bestand ohne zusätzliche Altzeilen
+  außerhalb des Katalogs voraus. Von acht Spalten muss sich in jeder Zeile genau
+  der SQL-Text von `updated_at` ändern. Der neue gemeinsame UTC-Zeitstempel mit
+  neun Nachkommastellen muss im jeweiligen Fenster `started_utc` bis `stopped_utc`
+  liegen. Dieses umfasst den Prozessstart bis zum Ende, nicht nur den Seed-Aufruf.
+  Der alte Text wird nicht als Zeitpunkt interpretiert.
+- **Händler:** Alle 28 regulären Spalten sowie vorhandene `accepts_dropoff` und
+  `accepts_pickup` werden verglichen. Beim ersten Start bleiben `first_seen_at`,
+  `website_checked_at` und die Altspalten erhalten. Geänderte Zeilen müssen den
+  neuen Material-Zeitstempel, `country='DE'` und zwei NULL-Mengengrenzen tragen.
+  Ein Wechsel nur des Zeitstempels reicht nicht: `extra_json`, GEO oder ein
+  explizit löschbares Feld muss sich ändern. Das beweist noch keinen konkreten
+  Schreibgrund. Für unveränderte Zeilen wird keine Umschreibung verlangt. Beim
+  zweiten Start müssen alle Werte gleich bleiben. Zusätzlich muss das Seed-Log
+  zuerst die Zahl geänderter Händler und dann **0** geschriebene Händler melden.
+- **Sequenzen:** Das Profil verlangt die heutige AUTOINCREMENT-Deklaration und
+  je Tabelle genau einen ganzzahligen Sequenzstand mindestens auf Höhe der
+  größten ID. Der Anstieg je Übergang muss zur Zahl geänderter Zeilen passen.
+  0 Händlerwrites bedeuten nicht 0 Datenbankschreibvorgänge.
+
+Die separate Projektion liest die 16 nichtleeren Bundesland-JSON-Dateien aus
+**einem** Cargo-Ausgabeordner unter `release/build/` (je nach Version
+`schrott-mcp-ingestion/<hash>/out/seed_traders` oder
+`schrott-mcp-ingestion-<hash>/out/seed_traders`). Jeder geänderte Händler muss im
+Seed vorkommen. Eine einzelne Ausgabe ist kein Beweis, dass genau diese Dateien
+in der Binary stecken. Der Vergleich ersetzt weder die Bindung an den
+kompilierten Materialkatalog noch die vollständige
+Erklärung der ersten Händleränderungen einschließlich `seed_hash` und
+[`extra_json`](../../docs/trader-seed.md). `full_audit_implemented` und
+`all_changes_explained_by_seed` bleiben `false`. Strukturelle Fehler im
+Rohvergleich, widersprüchliche Händler-Schreibzähler und fehlende Seed-Slugs
+brechen die Probe vor der Worker-Abfrage und vor einem neuen Manifest ab.
+Unerklärte Projektionsänderungen und Clear-Verstöße werden dagegen als Befunde
+im Manifest festgehalten; sie verhindern nicht dessen Ausgabe oder die
+Worker-Abfrage und sind kein erfolgreicher Freigabenachweis.
+Ein früheres Manifest im selben Verzeichnis ist kein Beleg für den neuen Lauf;
+einzelne Manifest-Verbraucher prüfen `seed_table_deltas` nicht selbst.
+
 #### Rollout (durch f7-Block unausführbar)
 
 Die vorliegende `rollout.py` ist auf Commit

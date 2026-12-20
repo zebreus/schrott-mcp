@@ -535,6 +535,11 @@ class ProbeBootTests(unittest.TestCase):
             sink.flush()
             return proc
 
+        def utc_now():
+            # The private boot window must cover Popen through the final wait.
+            second = 0 if sink is None else (2 if proc.wait.called else 1)
+            return f"2026-12-20T17:00:0{second}+00:00"
+
         def monotonic():
             clock[0] += 0.01
             return clock[0]
@@ -572,6 +577,7 @@ class ProbeBootTests(unittest.TestCase):
                                                          side_effect=start))
             stack.enter_context(mock.patch.object(self.probe.http.client, "HTTPConnection",
                                                   side_effect=connect))
+            stack.enter_context(mock.patch.object(self.probe, "now", side_effect=utc_now))
             stack.enter_context(mock.patch.object(self.probe.time, "monotonic", side_effect=monotonic))
             stack.enter_context(mock.patch.object(self.probe.time, "sleep", side_effect=sleep))
             stack.enter_context(mock.patch.object(socket, "socket",
@@ -615,6 +621,8 @@ class ProbeBootTests(unittest.TestCase):
                         initial, label=label, later=(delayed,))
                     self.assertIsInstance(result, dict, result)
                     self.assertEqual(result["seed_rows_written"], count)
+                    self.assertEqual(result["started_utc"], "2026-12-20T17:00:00+00:00")
+                    self.assertEqual(result["stopped_utc"], "2026-12-20T17:00:02+00:00")
                     self.assertIs(result["health_ok"], True)
                     self.assertEqual(result["listener_address"], f"127.0.0.1:{self.port}")
                     self.assertEqual(result["health_http_status"], 200)
