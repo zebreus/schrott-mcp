@@ -10,8 +10,10 @@
 //! (`span.home-rate-alloy`: "750 Gold", "585 Gold", "333 Gold", "999
 //! Silber") and the condition categories (`div.home-rates-percent-item`:
 //! "Goldmünzen & Barren", "Tragbarer Goldschmuck", "Altgold, Zahngold &
-//! Bruchgold"). Chips map to fineness variants, the mixed category fans
-//! out to gold + zahngold with the raw label as conditions.
+//! Bruchgold"). Chips supply fineness conditions; the mixed category fans
+//! out to gold + zahngold. All mapped alternatives and their source labels
+//! are retained in one acceptance per material (the store's key). Later
+//! unqualified category names stay loud skips, not inferred metal evidence.
 
 use scraper::{ElementRef, Html, Node, Selector};
 
@@ -40,23 +42,7 @@ pub fn handler() -> Handler {
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
     let (labels, mut skipped_labels) = parse(&html)?;
-    let mut acceptances = Vec::with_capacity(labels.len());
-    for label in labels {
-        match grade_for(&label) {
-            Some(materials) => {
-                for (material, conditions) in materials {
-                    acceptances.push(ScrapedAcceptance {
-                        material,
-                        conditions: conditions.to_owned(),
-                        label: label.clone(),
-                    });
-                }
-            }
-            // No catalog material for precious metal: loud skip, kept
-            // for traceability.
-            None => skipped_labels.push(format!("{label} (kein Katalogmaterial: Edelmetall)")),
-        }
-    }
+    let acceptances = map_acceptances(&labels, &mut skipped_labels);
     // Impressum failure fails the whole step on purpose: a moved contact
     // page means the site changed and needs eyeballs before we trust
     // anything from it again.
@@ -78,7 +64,41 @@ async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError>
     })
 }
 
-/// Explicit label → acceptances. Alloy chips map to fineness variants
+/// The store has one acceptance per trader/material, not per fineness or
+/// category. Preserve the mapped alternatives together instead of letting
+/// the recorder overwrite the same key repeatedly. Canonical ordering also
+/// prevents timestamp churn when the source reorders otherwise equal labels.
+fn map_acceptances(labels: &[String], skipped_labels: &mut Vec<String>) -> Vec<ScrapedAcceptance> {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    let mut grouped: BTreeMap<_, (BTreeSet<_>, BTreeSet<_>)> = BTreeMap::new();
+    for label in labels {
+        match grade_for(label) {
+            Some(materials) => {
+                for (material, condition) in materials {
+                    let (conditions, source_labels) = grouped.entry(material).or_default();
+                    if !condition.is_empty() {
+                        conditions.insert(condition);
+                    }
+                    source_labels.insert(label.as_str());
+                }
+            }
+            // No catalog material for precious metal: loud skip, kept
+            // for traceability.
+            None => skipped_labels.push(format!("{label} (kein Katalogmaterial: Edelmetall)")),
+        }
+    }
+    grouped
+        .into_iter()
+        .map(|(material, (conditions, labels))| ScrapedAcceptance {
+            material,
+            conditions: conditions.into_iter().collect::<Vec<_>>().join("; "),
+            label: labels.into_iter().collect::<Vec<_>>().join("; "),
+        })
+        .collect()
+}
+
+/// Explicit label → acceptances. Alloy chips map to fineness conditions
 /// ("750 Gold" → `gold`/`750`, "999 Silber" → `silber`/`999`); the mixed
 /// "Altgold, Zahngold & Bruchgold" category fans out to gold + zahngold
 /// with the raw label as conditions. Anything else skips loudly.
@@ -612,6 +632,173 @@ mod tests {
             ])
         );
         assert_eq!(grade_for("Ankaufsbedingungen"), None);
+    }
+
+    #[test]
+    fn acceptance_alternatives_are_unique_and_order_independent() {
+        let (mut labels, mut skipped) = parse(LIVE).unwrap();
+        let expected = vec![
+            (
+                "gold",
+                "333; 585; 750; Altgold & Bruchgold; Münzen & Barren; Schmuck".to_owned(),
+                "333 Gold; 585 Gold; 750 Gold; Altgold, Zahngold & Bruchgold; Goldmünzen & Barren; Tragbarer Goldschmuck".to_owned(),
+            ),
+            ("zahngold", "Dentalgold".to_owned(), "Altgold, Zahngold & Bruchgold".to_owned()),
+        ];
+        labels.extend(["750 Gold".into(), "Platin".into()]);
+        let mapped = super::map_acceptances(&labels, &mut skipped);
+        assert_eq!(
+            mapped
+                .iter()
+                .map(|a| (a.material, a.conditions.clone(), a.label.clone()))
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert!(skipped
+            .iter()
+            .any(|label| label == "Platin (kein Katalogmaterial: Edelmetall)"));
+        labels.reverse();
+        let reordered = super::map_acceptances(&labels, &mut Vec::new());
+        assert_eq!(
+            reordered
+                .iter()
+                .map(|a| (a.material, a.conditions.clone(), a.label.clone()))
+                .collect::<Vec<_>>(),
+            expected
+        );
+    }
+
+    #[test]
+    fn current_unqualified_categories_stay_loud_skips() {
+        // Labels in the independently captured 20.12.2026 rates block.
+        // Its category names alone do not prove Schmuck or Zahngold.
+        let labels = [
+            "750 Gold",
+            "585 Gold",
+            "333 Gold",
+            "Barren & Münzen",
+            "Tragbar / nutzbar",
+            "Defekt / nicht nutzbar",
+        ]
+        .map(str::to_owned);
+        let mut skipped = Vec::new();
+        let mapped = super::map_acceptances(&labels, &mut skipped);
+        assert_eq!(mapped.len(), 1);
+        assert_eq!(mapped[0].material, "gold");
+        assert_eq!(mapped[0].conditions, "333; 585; 750; Münzen & Barren");
+        assert_eq!(
+            skipped,
+            [
+                "Tragbar / nutzbar (kein Katalogmaterial: Edelmetall)",
+                "Defekt / nicht nutzbar (kein Katalogmaterial: Edelmetall)",
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn recording_keeps_all_conditions_and_repeat_timestamps() {
+        use crate::{seed_metadata, test_support::TempDbDir, traders::record};
+        use schrott_mcp_store::{InternalDb, PublicDb};
+
+        let dir = TempDbDir::new("gold-richtig-acceptances");
+        let public = PublicDb::open(dir.path()).unwrap();
+        let internal = InternalDb::open(dir.path()).unwrap();
+        seed_metadata(&public).unwrap();
+        let trader = public.find_trader_id(super::SLUG).unwrap().unwrap();
+        let material = |slug| public.find_material_id(slug).unwrap().unwrap();
+        let previous = "2026-12-19T00:00:00+00:00";
+        // Synthetic baseline with the three condition values observed in
+        // production. No production database is a test input.
+        for (slug, conditions) in [
+            ("gold", "Münzen & Barren"),
+            ("silber", "999"),
+            ("zahngold", "Dentalgold"),
+        ] {
+            public
+                .set_acceptance(
+                    trader,
+                    material(slug),
+                    true,
+                    conditions,
+                    None,
+                    None,
+                    previous,
+                    previous,
+                )
+                .unwrap();
+        }
+        let before = public.existing_seed_state(super::SLUG).unwrap().unwrap();
+        let (labels, mut skipped_labels) = parse(FIXTURE).unwrap();
+        let outcome = super::HandlerOutcome {
+            acceptances: super::map_acceptances(&labels, &mut skipped_labels),
+            skipped_labels,
+            fetch_url: super::URL.into(),
+            ..Default::default()
+        };
+        let now = "2026-12-20T00:00:00Z".parse().unwrap();
+        let first = record(&public, &internal, super::SLUG, &outcome, &now)
+            .await
+            .unwrap();
+        assert_eq!(
+            public
+                .existing_acceptance(trader, material("gold"))
+                .unwrap(),
+            Some((true, "750; Altgold & Bruchgold; Münzen & Barren".into()))
+        );
+        assert_eq!(first.accepted, 3);
+        assert_eq!(first.recorded, 0);
+        assert_eq!(first.skipped, outcome.skipped_labels);
+        assert!(first.canaries.is_empty());
+        assert_eq!(
+            public
+                .existing_acceptance(trader, material("silber"))
+                .unwrap(),
+            Some((true, "999".into()))
+        );
+        assert_eq!(
+            public
+                .existing_acceptance(trader, material("zahngold"))
+                .unwrap(),
+            Some((true, "Dentalgold".into()))
+        );
+        let rows = || {
+            public
+                .query_sql(&format!(
+                    "SELECT material_id,accepts,conditions,observed_at,updated_at \
+                     FROM trader_materials WHERE trader_id={trader} ORDER BY material_id"
+                ))
+                .unwrap()
+                .rows
+        };
+        let recorded = rows();
+        let later = now + chrono::Duration::hours(6);
+        let second = record(&public, &internal, super::SLUG, &outcome, &later)
+            .await
+            .unwrap();
+        assert_eq!(second.accepted, 3);
+        assert_eq!(second.recorded, 0);
+        assert!(second.canaries.is_empty());
+        assert_eq!(
+            rows(),
+            recorded,
+            "unchanged scope must not churn timestamps"
+        );
+        let after = public.existing_seed_state(super::SLUG).unwrap().unwrap();
+        assert_eq!(after.street, before.street);
+        assert_eq!(after.postcode, before.postcode);
+        assert_eq!(after.email, before.email);
+        assert_eq!(after.phone, before.phone);
+        assert_eq!(after.website, before.website);
+        assert_eq!(after.website_checked_at, before.website_checked_at);
+        assert_eq!(
+            public
+                .query_sql(
+                    "SELECT (SELECT count(*) FROM prices),(SELECT count(*) FROM current_prices)"
+                )
+                .unwrap()
+                .rows[0],
+            vec![serde_json::json!(0), serde_json::json!(0)]
+        );
     }
 
     // 18.12.2026: only the verified provider card, with invented street

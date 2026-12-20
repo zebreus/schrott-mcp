@@ -466,6 +466,95 @@ mod tests {
         assert_eq!(out.fetch_url, super::URL);
     }
 
+    #[tokio::test]
+    async fn recording_cards_preserves_unlisted_acceptances_and_contacts() {
+        use crate::{seed_metadata, test_support::TempDbDir, traders::record};
+        use schrott_mcp_store::{InternalDb, PublicDb};
+
+        let dir = TempDbDir::new("dsh-card-acceptances");
+        let public = PublicDb::open(dir.path()).unwrap();
+        let internal = InternalDb::open(dir.path()).unwrap();
+        seed_metadata(&public).unwrap();
+        let trader = public.find_trader_id(super::SLUG).unwrap().unwrap();
+        let previous = "2026-12-19T00:00:00+00:00";
+        // Missing from the cards is not proof of withdrawal. Recreate the
+        // four observed keys in a synthetic baseline, including aluminium.
+        for slug in [
+            "aluminium-gemischt",
+            "blei",
+            "kupfer-gemischt",
+            "mischschrott",
+        ] {
+            let material = public.find_material_id(slug).unwrap().unwrap();
+            public
+                .set_acceptance(trader, material, true, "", None, None, previous, previous)
+                .unwrap();
+        }
+        let rows = |where_clause: &str| {
+            public
+                .query_sql(&format!(
+                    "SELECT m.slug,a.accepts,a.conditions,a.observed_at,a.updated_at \
+                     FROM trader_materials a JOIN materials m ON m.id=a.material_id \
+                     WHERE a.trader_id={trader} {where_clause} ORDER BY m.slug"
+                ))
+                .unwrap()
+                .rows
+        };
+        let original_keys =
+            "AND m.slug IN ('aluminium-gemischt','blei','kupfer-gemischt','mischschrott')";
+        let original = rows(original_keys);
+        let before = public.existing_seed_state(super::SLUG).unwrap().unwrap();
+        let offer = super::prepare_offer(200, MATERIAL_CARDS).unwrap();
+        let outcome = super::finish_offer(offer, PROVIDER_CARD).unwrap();
+        assert_eq!(outcome.acceptances.len(), 5);
+        assert!(outcome.trader_info.is_empty());
+        assert!(outcome.prices.is_empty());
+        let now = "2026-12-20T00:00:00Z".parse().unwrap();
+        let first = record(&public, &internal, super::SLUG, &outcome, &now)
+            .await
+            .unwrap();
+        assert_eq!(first.accepted, 5);
+        assert_eq!(first.recorded, 0);
+        assert!(first.skipped.is_empty());
+        assert!(first.canaries.is_empty());
+        assert_eq!(rows(original_keys), original);
+        let recorded = rows("");
+        assert_eq!(recorded.len(), 6);
+        for slug in ["messing", "hartmetall"] {
+            let material = public.find_material_id(slug).unwrap().unwrap();
+            assert_eq!(
+                public.existing_acceptance(trader, material).unwrap(),
+                Some((true, "".into()))
+            );
+        }
+        let later = now + chrono::Duration::hours(6);
+        let second = record(&public, &internal, super::SLUG, &outcome, &later)
+            .await
+            .unwrap();
+        assert_eq!(second.accepted, 5);
+        assert_eq!(second.recorded, 0);
+        assert!(second.skipped.is_empty());
+        assert!(second.canaries.is_empty());
+        assert_eq!(rows(""), recorded);
+        let after = public.existing_seed_state(super::SLUG).unwrap().unwrap();
+        assert_eq!(after.street, before.street);
+        assert_eq!(after.postcode, before.postcode);
+        assert_eq!(after.city, before.city);
+        assert_eq!(after.phone, before.phone);
+        assert_eq!(after.email, before.email);
+        assert_eq!(after.website, before.website);
+        assert_eq!(after.website_checked_at, before.website_checked_at);
+        assert_eq!(
+            public
+                .query_sql(
+                    "SELECT (SELECT count(*) FROM prices),(SELECT count(*) FROM current_prices)"
+                )
+                .unwrap()
+                .rows[0],
+            vec![serde_json::json!(0), serde_json::json!(0)]
+        );
+    }
+
     #[test]
     fn current_pages_require_matching_provider_and_address() {
         let check = |impressum: &str| {
