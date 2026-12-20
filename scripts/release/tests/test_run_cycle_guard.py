@@ -1,10 +1,9 @@
 """Offline synthetic tests for release-cycle input and format guards.
 
-Only extracted startup, format-gate and delta-reader slices execute. Bash runs
-restricted with a nonexistent executable path and builtin-only fixtures; the
-probe path assignment is instrumented, not used for I/O. The Python slices
-receive in-memory manifests through synthetic open functions. No release
-cycle, filesystem export, service, network, or Cargo is invoked.
+Only extracted script sections execute. Startup and branch fixtures run
+restricted with a nonexistent executable path. The Python gates receive
+in-memory manifests or temporary files in an isolated shell fixture. No
+release cycle, filesystem export, service, network, or Cargo is invoked.
 """
 
 import json
@@ -17,12 +16,15 @@ from pathlib import Path
 CYCLE = Path(__file__).resolve().parents[1] / "run_cycle.sh"
 START = "ROOT=/root/Documents/schrott-mcp\n"
 STOP = "# Cycle lock:"
-PATH_EXPORT = "export PATH=/root/.cargo/bin:$PATH\n"
+PATH_EXPORT = "export PATH=/root/.cargo/bin:/usr/bin:/bin\n"
 PROBE_ASSIGNMENT = 'PROBE_DIR="$ROOT/target/predeploy-$SHORT"\n'
-FORMAT_START = 'python3 - "$PROBE_DIR/predeploy-probe-manifest.json" <<\'PY\'\n'
+FORMAT_START = '/usr/bin/python3 -I - "$PROBE_DIR/predeploy-probe-manifest.json" <<\'PY\'\n'
 FORMAT_END = "\nPY\n"
 DELTA_START = "DELTA_ROWS=$("
 DELTA_END = '\nif [ "$DELTA_ROWS" = "0" ]; then'
+DELTA_GATE_ECHO = 'echo "== effective delta assurance gate =="\n'
+DELTA_GATE_START = '/usr/bin/python3 -I - "$PROBE_DIR/predeploy-probe-manifest.json" <<\'PYDELTA\'\n'
+DELTA_GATE_END = "\nPYDELTA\n"
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 ACCEPTED = "SYNTHETIC_STARTUP_ACCEPTED"
 PROBE_USED = "SYNTHETIC_PROBE_PATH_USED"
@@ -107,13 +109,30 @@ sys.argv = ["synthetic-delta-reader", manifest_path]
 exec(compile(source, "<extracted-delta-reader>", "exec"))
 '''
 
+DELTA_GATE_FIXTURE = r'''
+import builtins
+import io
+import sys
+
+source = sys.argv[1]
+manifest_data = sys.stdin.read()
+def synthetic_open(path, *args, **kwargs):
+    if path != "/synthetic/predeploy-probe-manifest.json" or args or kwargs:
+        raise AssertionError("unexpected open in delta gate")
+    return io.StringIO(manifest_data)
+builtins.open = synthetic_open
+sys.argv = ["synthetic-delta-gate", "/synthetic/predeploy-probe-manifest.json"]
+exec(compile(source, "<extracted-delta-gate>", "exec"))
+'''
+
 
 class RunCycleGuardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         source = CYCLE.read_text(encoding="utf-8")
         for boundary in (START, STOP, PATH_EXPORT, PROBE_ASSIGNMENT, FORMAT_START,
-                         DELTA_START, DELTA_END):
+                         DELTA_START, DELTA_END, DELTA_GATE_ECHO, DELTA_GATE_START,
+                         DELTA_GATE_END):
             if source.count(boundary) != 1:
                 raise AssertionError(f"fixture boundary must be unique: {boundary!r}")
         start = source.index(START)
@@ -136,6 +155,25 @@ class RunCycleGuardTests(unittest.TestCase):
         delta_start = source.index(DELTA_START)
         delta_end = source.index(DELTA_END, delta_start)
         cls.delta_reader = source[delta_start:delta_end]
+        gate_echo = source.index(DELTA_GATE_ECHO)
+        gate_start = source.index(DELTA_GATE_START, gate_echo) + len(DELTA_GATE_START)
+        gate_end = source.index(DELTA_GATE_END, gate_start)
+        cls.delta_gate = source[gate_start:gate_end]
+        probe = source.index('/usr/bin/python3 -I "$PROBE_DIR/probe_release.py"')
+        if not (probe < format_start < format_end < gate_echo < gate_start < gate_end < delta_start):
+            raise AssertionError("delta gate must run after the probe/format gate and before delta reader")
+        for marker in ('echo "== release-pinned wave E expectations =="',
+                       "scripts/release/make_wave_e_expectations.py",
+                       "scripts/release/install_wave_e_verifier.py",
+                       "scripts/release/pin_digests.py",
+                       "scripts/make_release_delta_expectations.py",
+                       "scripts/install_release_delta_verifier.py",
+                       "scripts/release/pin_pending_corrections.py"):
+            if not gate_end < source.index(marker):
+                raise AssertionError(f"delta gate must run before {marker}")
+        gate_shell_end = source.index(DELTA_GATE_END, gate_echo) + len(DELTA_GATE_END)
+        cls.delta_gate_shell = source[gate_echo:gate_shell_end]
+        cls.launcher = source[:start]
 
     def run_startup(self, short, *, git_output=COMMIT + "\n", git_status=0,
                     ref="HEAD"):
@@ -314,6 +352,227 @@ class RunCycleGuardTests(unittest.TestCase):
                 expected = ("SYNTHETIC_SKIP_BRANCH\n" if count == 0
                             else "SYNTHETIC_GENERATE_BRANCH\n")
                 self.assertEqual(branch.stdout, expected)
+
+    def run_delta_gate_json(self, manifest_json):
+        return subprocess.run(
+            [sys.executable, "-I", "-c", DELTA_GATE_FIXTURE, self.delta_gate],
+            input=manifest_json, env={"PATH": "/nonexistent-synthetic-guard-path", "LC_ALL": "C"},
+            capture_output=True, text=True, timeout=5,
+        )
+
+    @staticmethod
+    def delta_gate_manifest(**overrides):
+        delta = {
+            "seed_rows_total": 1,
+            "seed_rows_with_clear_fields": 0,
+            "changed_trader_count": 1,
+            "changed_rows": [{"slug": "ni-test-example", "fields": ["street"]}],
+            "changed_field_row_counts": {"street": 1},
+            "unexplained_changes": [],
+            "partial_projected_seed_check_ok": True,
+            "partial_projected_seed_check_scope": (
+                "partial projected check; notes, extra_json, updated_at and tables excluded"),
+            "full_audit_implemented": True,
+            "all_changes_explained_by_seed": True,
+        }
+        delta.update(overrides)
+        return {
+            "effective_delta": delta,
+            "clear_directive_check": {
+                "cleared_rows_checked": 0, "violations": [], "all_clears_applied": True,
+            },
+        }
+
+    def run_delta_gate(self, manifest):
+        return self.run_delta_gate_json(json.dumps(manifest))
+
+    def assert_delta_gate_rejected(self, manifest):
+        result = self.run_delta_gate(manifest)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("DELTA-GATE FEHLGESCHLAGEN", result.stdout + result.stderr)
+        self.assertNotIn("DELTA-GATE OK", result.stdout + result.stderr)
+
+    def test_delta_gate_accepts_only_consistent_full_audit_evidence(self):
+        result = self.run_delta_gate(self.delta_gate_manifest())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("DELTA-GATE OK (changed_trader_count 1)", result.stdout)
+        empty = self.delta_gate_manifest(changed_trader_count=0, changed_rows=[],
+                                         changed_field_row_counts={})
+        result = self.run_delta_gate(empty)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_delta_gate_rejects_missing_mistyped_false_and_contradictory_evidence(self):
+        cases = [
+            {},
+            {"effective_delta": None},
+            {"effective_delta": []},
+            {"effective_delta": {}},
+            self.delta_gate_manifest(changed_trader_count="1"),
+            self.delta_gate_manifest(changed_trader_count=True),
+            self.delta_gate_manifest(changed_trader_count=1.0),
+            self.delta_gate_manifest(changed_trader_count=-1),
+            self.delta_gate_manifest(changed_rows=[]),
+            self.delta_gate_manifest(changed_rows=[{"slug": "ni-test-example"}]),
+            self.delta_gate_manifest(changed_rows=[{"slug": " ", "fields": ["street"]}]),
+            self.delta_gate_manifest(changed_rows=[{"slug": "ni-test-example", "fields": ["slug"]}],
+                                     changed_field_row_counts={"slug": 1}),
+            self.delta_gate_manifest(changed_rows=[{"slug": "ni-test-example", "fields": "street"}]),
+            self.delta_gate_manifest(changed_rows=[{"slug": "ni-test-example", "fields": []}],
+                                     changed_field_row_counts={}),
+            self.delta_gate_manifest(
+                changed_rows=[{"slug": "ni-test-example", "fields": ["__new_row__"]}],
+                changed_field_row_counts={"__new_row__": 1}),
+            self.delta_gate_manifest(changed_field_row_counts={"city": 1}),
+            self.delta_gate_manifest(changed_field_row_counts={"street": "1"}),
+            self.delta_gate_manifest(
+                changed_rows=[{"slug": "ni-test-example",
+                               "fields": ["street", "street"]}],
+                changed_field_row_counts={"street": 2}),
+            self.delta_gate_manifest(
+                changed_rows=[{"slug": "ni-test-example", "fields": [""]}],
+                changed_field_row_counts={"": 1}),
+            self.delta_gate_manifest(
+                changed_rows=[{"slug": "ni-test-example", "fields": ["invented"]}],
+                changed_field_row_counts={"invented": 1}),
+            self.delta_gate_manifest(partial_projected_seed_check_scope=""),
+            self.delta_gate_manifest(unexplained_changes=[
+                {"slug": "ni-other", "field": "street"}]),
+            self.delta_gate_manifest(changed_rows=[
+                {"slug": "ni-test-example", "fields": ["street"]},
+                {"slug": "ni-test-example", "fields": ["city"]},
+            ], changed_trader_count=2, seed_rows_total=2,
+                changed_field_row_counts={"street": 1, "city": 1}),
+            self.delta_gate_manifest(unexplained_changes=[
+                {"slug": "ni-test-example", "field": "street"}]),
+            self.delta_gate_manifest(unexplained_changes="none"),
+            self.delta_gate_manifest(partial_projected_seed_check_ok=False),
+            self.delta_gate_manifest(partial_projected_seed_check_ok="true"),
+            self.delta_gate_manifest(all_changes_explained_by_seed=False),
+            self.delta_gate_manifest(all_changes_explained_by_seed=None),
+            self.delta_gate_manifest(full_audit_implemented=False),
+            self.delta_gate_manifest(full_audit_implemented="false"),
+        ]
+        missing = self.delta_gate_manifest()
+        del missing["effective_delta"]["full_audit_implemented"]
+        cases.append(missing)
+        missing = self.delta_gate_manifest()
+        del missing["effective_delta"]["partial_projected_seed_check_ok"]
+        cases.append(missing)
+        missing = self.delta_gate_manifest()
+        del missing["effective_delta"]["all_changes_explained_by_seed"]
+        cases.append(missing)
+        missing = self.delta_gate_manifest()
+        del missing["effective_delta"]["changed_field_row_counts"]
+        cases.append(missing)
+        missing = self.delta_gate_manifest()
+        del missing["effective_delta"]["partial_projected_seed_check_scope"]
+        cases.append(missing)
+        for manifest in cases:
+            with self.subTest(manifest=json.dumps(manifest)):
+                self.assert_delta_gate_rejected(manifest)
+        for manifest_json in ("", "{", "null", "[]"):
+            with self.subTest(manifest_json=manifest_json):
+                result = self.run_delta_gate_json(manifest_json)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("DELTA-GATE FEHLGESCHLAGEN", result.stdout + result.stderr)
+        valid = json.dumps(self.delta_gate_manifest())
+        duplicate = valid.replace('"full_audit_implemented": true',
+                                  '"full_audit_implemented": false, "full_audit_implemented": true')
+        with self.subTest(manifest_json="duplicate keys"):
+            result = self.run_delta_gate_json(duplicate)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("DELTA-GATE FEHLGESCHLAGEN", result.stdout + result.stderr)
+        nan_manifest = '{"extra":NaN,' + valid[1:]
+        with self.subTest(manifest_json="NaN constant"):
+            result = self.run_delta_gate_json(nan_manifest)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("DELTA-GATE FEHLGESCHLAGEN", result.stdout + result.stderr)
+
+    def test_delta_gate_requires_consistent_seed_and_clear_counts(self):
+        for overrides in ({"seed_rows_total": False}, {"seed_rows_total": 0},
+                          {"seed_rows_total": 1.0}, {"seed_rows_with_clear_fields": -1},
+                          {"seed_rows_with_clear_fields": 1}, {"seed_rows_with_clear_fields": 2},
+                          {"seed_rows_with_clear_fields": False}):
+            with self.subTest(overrides=overrides):
+                self.assert_delta_gate_rejected(self.delta_gate_manifest(**overrides))
+        for key in ("seed_rows_total", "seed_rows_with_clear_fields"):
+            missing = self.delta_gate_manifest()
+            del missing["effective_delta"][key]
+            self.assert_delta_gate_rejected(missing)
+        missing = self.delta_gate_manifest()
+        del missing["clear_directive_check"]
+        self.assert_delta_gate_rejected(missing)
+        for overrides in ({"all_clears_applied": False}, {"all_clears_applied": 1},
+                          {"violations": [{}]}, {"cleared_rows_checked": False}):
+            with self.subTest(overrides=overrides):
+                bad = self.delta_gate_manifest()
+                bad["clear_directive_check"].update(overrides)
+                self.assert_delta_gate_rejected(bad)
+        good = self.delta_gate_manifest(seed_rows_with_clear_fields=1)
+        good["clear_directive_check"]["cleared_rows_checked"] = 1
+        self.assertEqual(self.run_delta_gate(good).returncode, 0)
+
+    def test_delta_gate_shell_ignores_imported_python3_function(self):
+        import tempfile
+
+        fake = '() { printf "DELTA-GATE OK fake\\n"; }'
+        env = {"PATH": "/nonexistent-synthetic-guard-path", "LC_ALL": "C",
+               "BASH_FUNC_python3%%": fake}
+        with tempfile.TemporaryDirectory() as name:
+            probe_dir = Path(name)
+            env["PROBE_DIR"] = str(probe_dir)
+            command = "set -euo pipefail\n" + self.delta_gate_shell
+            missing = subprocess.run(
+                ["/bin/bash", "--noprofile", "--norc", "-c", command],
+                env=env, capture_output=True, text=True, timeout=5)
+            self.assertNotEqual(missing.returncode, 0, missing.stdout + missing.stderr)
+            self.assertIn("DELTA-GATE FEHLGESCHLAGEN", missing.stdout + missing.stderr)
+            self.assertNotIn("DELTA-GATE OK fake", missing.stdout + missing.stderr)
+            (probe_dir / "predeploy-probe-manifest.json").write_text(
+                json.dumps(self.delta_gate_manifest()), encoding="utf-8")
+            valid = subprocess.run(
+                ["/bin/bash", "--noprofile", "--norc", "-c", command],
+                env=env, capture_output=True, text=True, timeout=5)
+            self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
+            self.assertIn("DELTA-GATE OK (changed_trader_count 1)", valid.stdout)
+            self.assertNotIn("DELTA-GATE OK fake", valid.stdout + valid.stderr)
+
+    def test_clean_launcher_and_gate_with_inherited_environment(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            script = root / "cycle.sh"
+            script.write_text(
+                self.launcher
+                + '[[ $- == *p* && ! -v SYNTHETIC_CALLER && ! -v SCHROTT_CYCLE_CLEAN_ENV ]]\n'
+                + '[[ $PATH == /usr/bin:/bin && $1 == "test arg" ]]\n'
+                + 'if declare -F python3; then exit 90; fi\n'
+                + 'PROBE_DIR=$2\n' + self.delta_gate_shell
+                + 'echo SYNTHETIC_AFTER_GATE\n', encoding="utf-8")
+            script.chmod(0o700)
+            env = {
+                "PATH": "/nonexistent-synthetic-guard-path",
+                "SYNTHETIC_CALLER": "1", "SCHROTT_CYCLE_CLEAN_ENV": "1",
+                "BASH_FUNC_python3%%": "() { return 97; }",
+            }
+            manifest = root / "predeploy-probe-manifest.json"
+            for prefix in ([], ["/bin/bash"]):
+                with self.subTest(prefix=prefix):
+                    command = [*prefix, str(script), "test arg", str(root)]
+                    manifest.unlink(missing_ok=True)
+                    for data in (None, self.delta_gate_manifest(full_audit_implemented=False)):
+                        if data is not None:
+                            manifest.write_text(json.dumps(data), encoding="utf-8")
+                        bad = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
+                        self.assertNotEqual(bad.returncode, 0, bad.stdout + bad.stderr)
+                        self.assertIn("DELTA-GATE FEHLGESCHLAGEN", bad.stdout + bad.stderr)
+                        self.assertNotIn("SYNTHETIC_AFTER_GATE", bad.stdout)
+                    manifest.write_text(json.dumps(self.delta_gate_manifest()), encoding="utf-8")
+                    good = subprocess.run(command, env=env, capture_output=True, text=True, timeout=10)
+                    self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+                    self.assertIn("DELTA-GATE OK (changed_trader_count 1)", good.stdout)
+                    self.assertIn("SYNTHETIC_AFTER_GATE", good.stdout)
 
     def run_format_json(self, manifest_json):
         return subprocess.run(

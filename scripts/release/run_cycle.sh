@@ -1,7 +1,16 @@
-#!/usr/bin/env bash
+#!/usr/bin/env -S -i PATH=/usr/bin:/bin LC_ALL=C /bin/bash -p
 # Release cycle for a candidate commit: export -> build -> test -> probe -> pin.
-# Usage: run_cycle.sh <commit> <short-sha> <target-slugs.json>
+# Usage: ./scripts/release/run_cycle.sh <commit> <short-sha> <target-slugs.json>
+# Execute directly: env -i clears the environment *before* Bash starts, and
+# Bash -p ignores imported functions and startup files. A caller running
+# `bash run_cycle.sh` controls the initial shell; re-enter in clean mode then
+# as well. Never use a caller-supplied environment marker as proof of startup.
+if [[ $- != *p* ]]; then
+  exec /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C /bin/bash -p -- "$0" "$@"
+  exit 1
+fi
 set -euo pipefail
+umask 077
 
 ROOT=/root/Documents/schrott-mcp
 COMMIT=${1:?commit required}
@@ -14,7 +23,7 @@ if [[ ! $SHORT =~ ^[0123456789abcdef]{7,40}$ ]]; then
   exit 1
 fi
 
-export PATH=/root/.cargo/bin:$PATH
+export PATH=/root/.cargo/bin:/usr/bin:/bin
 export HOME=/root CARGO_HOME=/root/.cargo RUSTUP_HOME=/root/.rustup
 
 cd "$ROOT"
@@ -142,13 +151,13 @@ TEST_CMD="cargo test --workspace --locked --offline"
 echo "== private probe =="
 cp "$ROOT/scripts/probe_release.py" "$PROBE_DIR/probe_release.py"
 PROBE_DIR="$PROBE_DIR" RELEASE_COMMIT="$COMMIT" PROBE_TARGET_SLUGS_FILE="$SLUGS" \
-  python3 "$PROBE_DIR/probe_release.py" | tail -20
+  /usr/bin/python3 -I "$PROBE_DIR/probe_release.py" | tail -20
 
 echo "== format gate =="
 # Ein fehlgeschlagenes Format-Gate darf **kein** Bundle erzeugen: der Zyklus
 # bricht hier ab, damit kein Kandidat weitergeht, der das Format-Gate nicht
 # besteht. (Befund aus der Pre-Deploy-Pruefung vom 04.11.2026.)
-python3 - "$PROBE_DIR/predeploy-probe-manifest.json" <<'PY'
+/usr/bin/python3 -I - "$PROBE_DIR/predeploy-probe-manifest.json" <<'PY'
 import json
 import sys
 from decimal import Decimal
@@ -168,6 +177,107 @@ if not (fmt.get("passed") is True
     sys.exit(1)
 print("FORMAT-GATE OK (exit_code {})".format(fmt.get("exit_code")))
 PY
+
+echo "== effective delta assurance gate =="
+# Fail closed before any expectation file is generated and before any pin is
+# written.  The probe's projected check is partial by design (it does not audit
+# notes, extra_json, updated_at or other tables), so it must never be treated
+# as a full seed audit.  Missing, mistyped, false or contradictory delta
+# evidence therefore aborts the cycle here; no opt-out flag is supported.
+/usr/bin/python3 -I - "$PROBE_DIR/predeploy-probe-manifest.json" <<'PYDELTA'
+import json
+import re
+import sys
+from collections import Counter
+from decimal import Decimal
+
+def delta_fail(message):
+    print("DELTA-GATE FEHLGESCHLAGEN - der Release-Zyklus bricht ab.")
+    print(message)
+    sys.exit(1)
+
+def _no_duplicate_keys(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("duplicate JSON key: {!r}".format(key))
+        obj[key] = value
+    return obj
+
+def _reject_constant(value):
+    raise ValueError("non-standard JSON constant: {}".format(value))
+
+try:
+    manifest = json.load(open(sys.argv[1]), parse_float=Decimal,
+                         object_pairs_hook=_no_duplicate_keys,
+                         parse_constant=_reject_constant)
+except Exception as exc:
+    delta_fail("DELTA-GATE: manifest could not be read as JSON: {}".format(exc))
+
+if not isinstance(manifest, dict):
+    delta_fail("DELTA-GATE: manifest must be a JSON object")
+delta = manifest.get("effective_delta")
+if not isinstance(delta, dict):
+    delta_fail("DELTA-GATE: effective_delta is missing or not an object")
+
+count = delta.get("changed_trader_count")
+if type(count) is not int or count < 0:
+    delta_fail("DELTA-GATE: changed_trader_count must be a nonnegative integer")
+
+seed_count = delta.get("seed_rows_total")
+clear_count = delta.get("seed_rows_with_clear_fields")
+if type(seed_count) is not int or seed_count <= 0 or count > seed_count:
+    delta_fail("DELTA-GATE: missing or inconsistent seed row count")
+if type(clear_count) is not int or not 0 <= clear_count <= seed_count:
+    delta_fail("DELTA-GATE: invalid clear row count")
+clears = manifest.get("clear_directive_check")
+if (not isinstance(clears, dict) or type(clears.get("cleared_rows_checked")) is not int
+        or clears["cleared_rows_checked"] != clear_count
+        or clears.get("all_clears_applied") is not True or clears.get("violations") != []):
+    delta_fail("DELTA-GATE: missing, failed or contradictory clear check")
+
+changed_rows = delta.get("changed_rows")
+if not isinstance(changed_rows, list) or len(changed_rows) != count:
+    delta_fail("DELTA-GATE: changed_rows must be a list with exactly changed_trader_count entries")
+# Only in-place changes can be explained. Slug is the map key; a key
+# change, insert or deletion cannot be a regular changed column.
+ALLOWED_DELTA_FIELDS = {
+    "name", "trader_type", "state", "city", "street", "postcode",
+    "phone", "email", "opening_hours", "website", "website_status", "status",
+    "description", "lat", "lon", "dropoff_json", "pickup_json",
+    "certifications", "notes", "extra_json", "updated_at",
+}
+seen_slugs = set()
+recomputed_counts = Counter()
+for row in changed_rows:
+    if not isinstance(row, dict):
+        delta_fail("DELTA-GATE: every changed_rows entry must be an object")
+    slug = row.get("slug")
+    if (type(slug) is not str or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug)
+            or slug in seen_slugs):
+        delta_fail("DELTA-GATE: changed_rows slugs must be valid and unique")
+    seen_slugs.add(slug)
+    fields = row.get("fields")
+    if (not isinstance(fields, list) or not fields
+            or any(type(field) is not str or field not in ALLOWED_DELTA_FIELDS for field in fields)
+            or len(set(fields)) != len(fields)):
+        delta_fail("DELTA-GATE: every changed row must carry nonempty unique fields from the delta schema")
+    recomputed_counts.update(fields)
+
+field_counts = delta.get("changed_field_row_counts")
+if (not isinstance(field_counts, dict) or any(type(n) is not int for n in field_counts.values())
+        or field_counts != dict(recomputed_counts)):
+    delta_fail("DELTA-GATE: changed_field_row_counts contradict changed_rows")
+if delta.get("unexplained_changes") != []:
+    delta_fail("DELTA-GATE: unexplained_changes must be an empty list")
+for key in ("partial_projected_seed_check_ok", "full_audit_implemented", "all_changes_explained_by_seed"):
+    if delta.get(key) is not True:
+        delta_fail("DELTA-GATE: {} must be true".format(key))
+scope = delta.get("partial_projected_seed_check_scope")
+if type(scope) is not str or not scope.strip():
+    delta_fail("DELTA-GATE: partial_projected_seed_check_scope must be a nonempty string")
+print("DELTA-GATE OK (changed_trader_count {})".format(count))
+PYDELTA
 
 echo "== release-pinned wave E expectations =="
 python3 "$ROOT/scripts/release/make_wave_e_expectations.py" \

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Prueft die Frontmatter-Skalare der Dossiers gegen die Seed-Parser-Regeln.
 
-Spiegelt crates/ingestion/build.rs (parse_scalar) in Python: nur flache
-Skalare, einfache oder doppelte Anfuehrungszeichen, kein Kommentar nach
+Prueft flache Skalare wie der Seed-Compiler: einfache oder doppelte
+Anfuehrungszeichen, eingerueckte Fortsetzungszeilen, kein Kommentar nach
 einem Leerzeichen, keine Block-/Fluss-Skalare.
 
 Aufruf:
@@ -32,7 +32,19 @@ def parse_scalar(ctx, raw):
     if raw.startswith('"'):
         if not raw.endswith('"') or len(raw) < 2:
             raise ValueError(f"{ctx}: unbalanced double quotes: {raw!r}")
-        return raw[1:-1]
+        body = raw[1:-1]
+        # Mirror build.rs: only the escapes n, t, r, backslash, quote and 0
+        # are defined; any other escape (also after folding) is an error.
+        escapes = {'n', 't', 'r', '\\', '"', '0'}
+        i = 0
+        while i < len(body):
+            if body[i] == '\\':
+                if i + 1 >= len(body) or body[i + 1] not in escapes:
+                    raise ValueError(f"{ctx}: unknown escape in double-quoted scalar: {raw!r}")
+                i += 2
+            else:
+                i += 1
+        return body
     if raw[0] in ">|*&![{@`":
         raise ValueError(f"{ctx}: nur flache Skalare erlaubt: {raw!r}")
     if raw.startswith("#"):
@@ -50,11 +62,22 @@ def check(path):
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
         raise ValueError(f"{path}: kein Frontmatter")
-    block = text.split("---\n", 2)[1]
-    seen = set()
-    for i, line in enumerate(block.splitlines(), start=2):
+    block, delimiter, _ = text[4:].partition("\n---\n")
+    if not delimiter:
+        raise ValueError(f"{path}: Frontmatter-Ende fehlt")
+    logical = []
+    for i, line in enumerate(block.split("\n"), start=2):
         if not line.strip():
             continue
+        if line.startswith((" ", "\t")):
+            if not logical:
+                raise ValueError(f"{path}:{i}: Fortsetzungszeile ohne Key")
+            lineno, previous = logical[-1]
+            logical[-1] = (lineno, previous + " " + line.strip())
+        else:
+            logical.append((i, line.rstrip()))
+    seen = set()
+    for i, line in logical:
         m = re.match(r"^([a-z_]+):(.*)$", line)
         if not m:
             raise ValueError(f"{path}:{i}: keine key: value-Zeile: {line!r}")

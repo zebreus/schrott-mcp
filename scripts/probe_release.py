@@ -7,8 +7,10 @@ Rules honoured here:
   * no production write, no service restart, no deployment;
   * every candidate write happens in a private copy under target/;
   * the post-seed digest binds the main database file *and* its WAL sidecar;
-  * every changed field is cross-checked against the seed JSON that the
-    exported tree's own codegen produced.
+  * selected changed trader fields are cross-checked against the seed JSON
+    that the exported tree's own codegen produced; this remains a partial
+    projected check, never a full audit (notes/extra_json/updated_at and all
+    other tables are outside it).
 """
 
 import glob
@@ -54,6 +56,18 @@ CLEAR_DEFAULTS = {
     "pickup_json": "{}",
 }
 
+# Fields that this probe deliberately does not audit.  They still count as
+# changed trader rows (so a notes-only seed change remains visible), but the
+# projected seed check below must never explain them away.
+DELTA_IGNORED_FIELDS = {"notes", "extra_json", "updated_at"}
+DELTA_CLEAR_TOKENS = set(CLEAR_DEFAULTS) | {"geo"}
+DELTA_PRESERVE_TOKENS = {"street", "postcode"}
+DELTA_PARTIAL_SCOPE = (
+    "partial projected seed check only: change counts cover selected trader "
+    "snapshot columns only; notes, extra_json and updated_at are counted but "
+    "not audited; other columns and all other tables are outside this check"
+)
+
 # The nine dossier corrections this release carries; their production values
 # must stay untouched while the probe runs.
 DEFAULT_PROBE_TARGET_SLUGS = [
@@ -78,9 +92,6 @@ def probe_target_slugs() -> list:
     if not isinstance(slugs, list) or not slugs or not all(isinstance(s, str) for s in slugs):
         raise SystemExit("invalid PROBE_TARGET_SLUGS_FILE")
     return slugs
-
-
-PROBE_TARGET_SLUGS = probe_target_slugs()
 
 
 def now() -> str:
@@ -146,21 +157,256 @@ def copy_to_data_dir(target: Path) -> None:
         shutil.copy2(PRISTINE / name, target / name)
 
 
+# Snapshot columns for the before/after comparison.  extra_json and
+# updated_at are outside TRADER_COLUMNS (the projected seed check does not
+# explain them), but a real snapshot must still carry them so that changes
+# touching only those fields are counted as changed rows.
+SNAPSHOT_COLUMNS = TRADER_COLUMNS + ["extra_json", "updated_at"]
+
+
 def rows_of(db: Path, slugs=None) -> dict:
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     conn.execute("PRAGMA query_only=ON")
     conn.row_factory = sqlite3.Row
     if slugs is None:
-        cur = conn.execute(f"SELECT {','.join(TRADER_COLUMNS)} FROM traders")
+        cur = conn.execute(f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM traders")
     else:
         marks = ",".join("?" * len(slugs))
         cur = conn.execute(
-            f"SELECT {','.join(TRADER_COLUMNS)} FROM traders WHERE slug IN ({marks})",
+            f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM traders WHERE slug IN ({marks})",
             list(slugs),
         )
-    out = {r["slug"]: {c: r[c] for c in TRADER_COLUMNS} for r in cur.fetchall()}
+    out = {r["slug"]: {c: r[c] for c in SNAPSHOT_COLUMNS} for r in cur.fetchall()}
     conn.close()
     return out
+
+
+def _delta_geo_matches(seed_row, new_row, clears) -> bool:
+    """On any coordinate change, check both components of the seed contract."""
+    if "geo" in clears:
+        # Only SQL NULL is the stored empty GEO default, never an empty string.
+        return all(key in new_row and new_row[key] is None for key in ("lat", "lon"))
+    for key, bound in (("lat", 90), ("lon", 180)):
+        raw = seed_row.get(key)
+        stored = new_row.get(key)
+        # build.rs emits strings parsed by Rust as f64. Python float() alone
+        # would also accept underscores, surrounding whitespace and non-ASCII digits.
+        if (not isinstance(raw, str) or not raw.isascii() or raw.strip() != raw
+                or "_" in raw or type(stored) not in (int, float)):
+            return False
+        try:
+            expected = float(raw)
+        except ValueError:
+            return False  # Includes absent coordinates without an explicit clear.
+        if not (-bound <= expected <= bound and -bound <= stored <= bound):
+            return False
+        # Match the seed writer's numeric equality, not the decimal spelling.
+        if stored != expected:
+            return False
+    return True
+
+
+def _delta_enrichment_matches(field, old, new, seed_value) -> bool:
+    """Check a changed enrichment field without an explicit clear directive."""
+    if not all(isinstance(value, str) for value in (old, new, seed_value)):
+        return False
+    fallback = CLEAR_DEFAULTS[field]
+    if seed_value == "":
+        # keep_strict in seed_traders.rs supplies a fallback only if the DB
+        # and seed were both empty. A populated DB value must instead survive.
+        return old == "" and new == fallback
+    if new != seed_value or not new.strip():
+        return False
+    # The release check is deliberately stricter than literal seed equality:
+    # an empty default in the seed cannot authorize withdrawing an old claim.
+    if field == "website_status":
+        return new in ("aktiv", "tot", "blockiert") or (old == "" and new == fallback)
+    if field in ("dropoff_json", "pickup_json", "certifications"):
+        try:
+            value = json.loads(new)
+            previous = json.loads(old or fallback)
+        except ValueError:
+            return False
+        if field == "certifications":
+            if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                return False
+            return bool(value) or previous == []
+        if not isinstance(value, dict) or not isinstance(previous, dict):
+            return False
+        if isinstance(previous.get("allowed"), bool) and not isinstance(value.get("allowed"), bool):
+            return False
+        return bool(value) or previous == {}
+    return True
+
+
+def _delta_parse_directive(raw, allowed_tokens):
+    """Return a directive token set, or ``None`` when it is malformed.
+
+    The seed compiler only accepts a comma-separated string with known,
+    non-duplicated tokens.  Anything else (including a JSON list) must fail
+    closed in this diagnostic instead of being silently coerced.
+    """
+    if raw is None:
+        # An explicit JSON null is not an absent directive: the seed compiler
+        # requires a string, so null must fail closed here as malformed.
+        return None
+    if not isinstance(raw, str):
+        return None
+    if not raw.strip():
+        return set()
+    tokens = [token.strip() for token in raw.split(",")]
+    if any(not token or token not in allowed_tokens for token in tokens):
+        return None
+    if len(tokens) != len(set(tokens)):
+        return None
+    return set(tokens)
+
+
+def _delta_directives(slug_row):
+    """Parse and validate clear/preserve directives for one seed row."""
+    clears = _delta_parse_directive(slug_row.get("clear_fields", ""), DELTA_CLEAR_TOKENS)
+    preserves = _delta_parse_directive(
+        slug_row.get("preserve_fields", ""), DELTA_PRESERVE_TOKENS)
+    if clears is None or preserves is None:
+        return None, None
+    # Mirror the seed compiler: a clear/preserve directive may only accompany
+    # an empty seed value.  A populated value makes the directive contradictory.
+    empty_fields = (clears - {"geo"}) | preserves
+    if "geo" in clears:
+        empty_fields.update(("lat", "lon"))
+    if any(slug_row.get(field, "") != "" for field in empty_fields):
+        return None, None
+    return clears, preserves
+
+
+def evaluate_clear_directives(seed, after):
+    """Check every explicit clear, even if the row is missing or unchanged."""
+    violations = []
+    checked = 0
+    for slug, dossier in sorted(seed.items()):
+        clears, _ = _delta_directives(dossier)
+        if clears is None:
+            violations.append({"slug": slug, "reason": "malformed seed directive"})
+            continue
+        if not clears:
+            continue
+        if slug not in after:
+            violations.append({"slug": slug, "reason": "missing clear target"})
+            continue
+        row = after[slug]
+        checked += 1
+        if "geo" in clears and not _delta_geo_matches(dossier, row, clears):
+            violations.append({"slug": slug, "clear": "geo"})
+        for field in sorted(clears - {"geo"}):
+            if row.get(field) != CLEAR_DEFAULTS[field]:
+                violations.append({"slug": slug, "clear": field})
+    return {"cleared_rows_checked": checked, "violations": violations,
+            "all_clears_applied": not violations}
+
+
+def evaluate_effective_delta(before, after, seed):
+    """Evaluate the *partial* projected seed delta between two trader maps.
+
+    This is intentionally not a full audit: ``notes``, ``extra_json`` and
+    ``updated_at`` are counted as changed fields when present in the compared
+    trader rows, but are never explained by the projection, and no other
+    table is inspected.  Therefore ``full_audit_implemented`` and
+    ``all_changes_explained_by_seed`` are always ``False`` here.  Downstream
+    gates must fail closed on that result until a real full audit exists.
+
+    ``partial_projected_seed_check_ok`` is only a statement about the selected
+    projected columns: inserts/deletions, preserved-field changes, blanking
+    of enrichment/geo values without an explicit clear directive, malformed
+    directives and values differing from the seed projection are unexplained.
+    """
+    if not all(isinstance(rows, dict) for rows in (before, after, seed)):
+        raise ValueError("expected before, after and seed maps")
+    changed = []
+    field_counts = {}
+    unexplained = []
+
+    def note_change(slug, fields):
+        changed.append({"slug": slug, "fields": list(fields)})
+        for field in fields:
+            field_counts[field] = field_counts.get(field, 0) + 1
+
+    def explain_failure(slug, field, reason):
+        unexplained.append({"slug": slug, "field": field, "reason": reason})
+
+    for slug in sorted(set(before) | set(after)):
+        if slug not in before:
+            note_change(slug, ["__new_row__"])
+            explain_failure(slug, "__new_row__",
+                            "inserted row is outside the projected seed check")
+            continue
+        if slug not in after:
+            note_change(slug, ["__deleted_row__"])
+            explain_failure(slug, "__deleted_row__",
+                            "deleted row is outside the projected seed check")
+            continue
+
+        old_row = before[slug] or {}
+        new_row = after[slug] or {}
+        # Compare stored values as-is, including SQL NULL vs empty text. The
+        # coordinate tolerance belongs only to seed matching, never counting.
+        fields = [c for c in SNAPSHOT_COLUMNS
+                  if type(old_row.get(c)) is not type(new_row.get(c))
+                  or old_row.get(c) != new_row.get(c)]
+        if not fields:
+            continue
+        note_change(slug, fields)
+
+        seed_row = seed.get(slug)
+        if not isinstance(seed_row, dict):
+            for field in fields:
+                if field in DELTA_IGNORED_FIELDS:
+                    continue
+                explain_failure(slug, field, "no seed row for changed trader")
+            continue
+
+        clears, preserves = _delta_directives(seed_row)
+        if clears is None or preserves is None:
+            for field in fields:
+                if field in DELTA_IGNORED_FIELDS:
+                    continue
+                explain_failure(slug, field, "malformed seed directive")
+            continue
+
+        for field in fields:
+            if field in DELTA_IGNORED_FIELDS:
+                continue
+            new_value = new_row.get(field)
+            seed_value = seed_row.get(field)
+            if field in preserves:
+                explain_failure(slug, field, "preserved field changed")
+            elif field in ("lat", "lon"):
+                if not _delta_geo_matches(seed_row, new_row, clears):
+                    explain_failure(slug, field, "coordinate pair differs from seed or clear")
+            elif field in clears:
+                if new_value != CLEAR_DEFAULTS[field]:
+                    explain_failure(slug, field, "clear default not applied")
+            elif field in CLEAR_DEFAULTS:
+                if not _delta_enrichment_matches(field, old_row.get(field), new_value, seed_value):
+                    explain_failure(slug, field, "unproven enrichment change or implicit withdrawal")
+            elif not isinstance(seed_value, str) or new_value != seed_value:
+                # A blank core field (including an unpreserved address) is a
+                # real replacement. A missing or malformed value is not.
+                explain_failure(slug, field, "value differs from seed projection")
+
+    return {
+        "changed_trader_count": len(changed),
+        "changed_field_row_counts": field_counts,
+        "changed_rows": changed,
+        "seed_rows_total": len(seed),
+        "seed_rows_with_clear_fields": sum(
+            1 for r in seed.values() if isinstance(r, dict)
+            and isinstance(r.get("clear_fields"), str) and r["clear_fields"].strip()),
+        "unexplained_changes": unexplained,
+        "partial_projected_seed_check_ok": not unexplained,
+        "partial_projected_seed_check_scope": DELTA_PARTIAL_SCOPE,
+        "full_audit_implemented": False,
+        "all_changes_explained_by_seed": False,
+    }
 
 
 def counts(db: Path) -> dict:
@@ -324,7 +570,7 @@ def production_fingerprint() -> dict:
     }
 
 
-def production_state() -> dict:
+def production_state(target_slugs) -> dict:
     """Measured proof that production is untouched by the probe."""
     installed = {}
     for name in ("schrott-mcp-server", "schrott-mcp-query-worker"):
@@ -333,7 +579,7 @@ def production_state() -> dict:
     start = subprocess.run(
         ["systemctl", "show", "schrott-mcp.service", "-p", "ExecMainStartTimestamp",
          "--value"], capture_output=True, text=True).stdout.strip()
-    rows = rows_of(PROD / "public.db", PROBE_TARGET_SLUGS)
+    rows = rows_of(PROD / "public.db", target_slugs)
     rollout_backups = sorted(
         p.name for p in Path("/root/Documents/schrott-mcp-rollout-backups").glob("rollout-*")
     )
@@ -341,7 +587,7 @@ def production_state() -> dict:
         "installed_binary_sha256": installed,
         "service_start_timestamp": start,
         "target_rows": {s: {k: rows[s][k] for k in ("name", "lat", "lon", "status", "dropoff_json")}
-                        for s in PROBE_TARGET_SLUGS if s in rows},
+                        for s in target_slugs if s in rows},
         "rollout_backup_dirs": rollout_backups,
     }
 
@@ -393,7 +639,8 @@ def main() -> int:
     release = os.environ.get("RELEASE_COMMIT", "HEAD")
     head = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", release], text=True).strip()
     tree = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", release + "^{tree}"], text=True).strip()
-    production_before = production_state()
+    target_slugs = probe_target_slugs()
+    production_before = production_state(target_slugs)
     production_fingerprint_before = production_fingerprint()
     manifest = {
         "private_only": True,
@@ -498,83 +745,19 @@ def main() -> int:
     after = rows_of(DATA / "public.db")
     seed = {}
     for f in seed_files:
-        for row in json.load(open(f)):
+        for row in json.loads(Path(f).read_bytes()):
+            if row["slug"] in seed:
+                raise ValueError("duplicate slug in generated seed files")
             seed[row["slug"]] = row
 
-    changed = []
-    field_counts = {}
-    unexplained = []
-    for slug, new_row in sorted(after.items()):
-        old_row = before.get(slug)
-        if old_row is None:
-            changed.append({"slug": slug, "fields": ["__new_row__"]})
-            continue
-        fields = [c for c in TRADER_COLUMNS if old_row[c] != new_row[c]]
-        if not fields:
-            continue
-        changed.append({"slug": slug, "fields": fields})
-        for f in fields:
-            field_counts[f] = field_counts.get(f, 0) + 1
-        dossier = seed.get(slug, {})
-        clears = set(filter(None, str(dossier.get("clear_fields", "")).split(",")))
-        for f in fields:
-            if f in ("notes", "extra_json", "updated_at"):
-                continue
-            if f == "lat" or f == "lon":
-                if "geo" in clears:
-                    if new_row[f] is not None:
-                        unexplained.append({"slug": slug, "field": f, "reason": "geo clear but value kept"})
-                    continue
-                # numerisch vergleichen: SQLite speichert 51.0008670 als 51.000867
-                try:
-                    same = abs(float(new_row[f]) - float(dossier.get(f, "nan"))) < 1e-9
-                except (TypeError, ValueError):
-                    same = str(new_row[f]) == str(dossier.get(f, ""))
-                if not same:
-                    unexplained.append({"slug": slug, "field": f, "reason": "value differs from dossier",
-                                        "db": new_row[f], "dossier": dossier.get(f, "")})
-                continue
-            if f in CLEAR_DEFAULTS:
-                if f in clears:
-                    if str(new_row[f]) != CLEAR_DEFAULTS[f]:
-                        unexplained.append({"slug": slug, "field": f, "reason": "clear default not applied",
-                                            "db": new_row[f], "expected": CLEAR_DEFAULTS[f]})
-                    continue
-                if str(new_row[f]) != str(dossier.get(f, "")):
-                    unexplained.append({"slug": slug, "field": f, "reason": "value differs from dossier",
-                                        "db": new_row[f], "dossier": dossier.get(f, "")})
-                continue
-            if str(new_row[f]) != str(dossier.get(f, "")):
-                unexplained.append({"slug": slug, "field": f, "reason": "value differs from dossier",
-                                    "db": new_row[f], "dossier": dossier.get(f, "")})
-    manifest["effective_delta"] = {
-        "changed_trader_count": len(changed),
-        "changed_field_row_counts": field_counts,
-        "changed_rows": changed,
-        "seed_rows_total": len(seed),
-        "seed_rows_with_clear_fields": sum(1 for r in seed.values() if r.get("clear_fields")),
-        "unexplained_changes": unexplained,
-        "all_changes_explained_by_seed": not unexplained,
-    }
+    effective_delta = evaluate_effective_delta(before, after, seed)
+    changed = effective_delta["changed_rows"]
+    unexplained = effective_delta["unexplained_changes"]
+    manifest["effective_delta"] = effective_delta
 
     # --- clear-directive cross-check over the whole seed corpus -----------------
-    clear_violations = []
-    for slug, dossier in sorted(seed.items()):
-        clears = set(filter(None, str(dossier.get("clear_fields", "")).split(",")))
-        if not clears or slug not in after:
-            continue
-        row = after[slug]
-        if "geo" in clears and (row["lat"] is not None or row["lon"] is not None):
-            clear_violations.append({"slug": slug, "clear": "geo", "lat": row["lat"], "lon": row["lon"]})
-        for field, default in CLEAR_DEFAULTS.items():
-            if field in clears and str(row[field]) != default:
-                clear_violations.append({"slug": slug, "clear": field, "value": row[field],
-                                         "expected": default})
-    manifest["clear_directive_check"] = {
-        "cleared_rows_checked": sum(1 for r in seed.values() if r.get("clear_fields")),
-        "violations": clear_violations,
-        "all_clears_applied": not clear_violations,
-    }
+    manifest["clear_directive_check"] = evaluate_clear_directives(seed, after)
+    clear_violations = manifest["clear_directive_check"]["violations"]
 
     # --- query worker must read every target row -------------------------------
     slugs = [c["slug"] for c in changed]
@@ -604,7 +787,7 @@ def main() -> int:
         manifest["query_worker"] = worker
 
     out = PROBE / "predeploy-probe-manifest.json"
-    production_after = production_state()
+    production_after = production_state(target_slugs)
     production_fingerprint_after = production_fingerprint()
     manifest["production_integrity"] = {
         "claim": "the probe performed no production write, no deployment and no service restart",
@@ -648,6 +831,8 @@ def main() -> int:
         "changed_rows": manifest["effective_delta"]["changed_trader_count"],
         "field_counts": manifest["effective_delta"]["changed_field_row_counts"],
         "all_changes_explained": manifest["effective_delta"]["all_changes_explained_by_seed"],
+        "partial_projected_seed_check_ok": manifest["effective_delta"]["partial_projected_seed_check_ok"],
+        "full_audit_implemented": manifest["effective_delta"]["full_audit_implemented"],
         "unexplained": unexplained[:10],
         "all_clears_applied": manifest["clear_directive_check"]["all_clears_applied"],
         "clear_violations": clear_violations[:10],
