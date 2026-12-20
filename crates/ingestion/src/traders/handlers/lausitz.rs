@@ -2,8 +2,9 @@
 //! nested card tables, with the whole block repeated under "Gültig ab"
 //! (partly different spellings: "Cu – schwer" vs "Cu –Berry",
 //! "Cu-Kabel o. Stecker" vs "Cu – Kabel ohne Stecker").
-//! No page date. Strategy: walk all text nodes, pair each price text
-//! with the pending label, then dedupe identical pairs. "KEIN ANKAUF …"
+//! No page date. Pair each price text with the pending label; do not
+//! treat document order as precedence when blocks disagree on a key.
+//! Skip the entire conflicting key, not unrelated prices. "KEIN ANKAUF …"
 //! and paper ("Altpapier" — no paper in the catalog) have no mappable
 //! material and are skipped loudly. Exact 0.00 prices mean "no buy
 //! price" and are skipped loudly too.
@@ -33,48 +34,80 @@ pub fn handler() -> Handler {
 
 async fn scrape(client: &reqwest::Client) -> Result<HandlerOutcome, IngestError> {
     let (status, html) = fetch_text(client, URL).await?;
-    let (rows, mut skipped_labels) = parse(&html)?;
-    let mut prices = Vec::with_capacity(rows.len());
-    // The "Gültig ab" repeat uses slightly different spellings for the
-    // same grades: collapse identical (material, price) pairs.
-    let mut seen = std::collections::HashSet::new();
-    for (label, price, unit) in rows {
-        match grade_for(&label) {
-            Some((material, variant)) => {
-                if seen.insert((material, variant, price.to_bits())) {
-                    prices.push(ScrapedPrice {
-                        material,
-                        variant: variant.into(),
-                        price,
-                        currency: "EUR",
-                        unit,
-                        price_kind: "exact",
-                        price_min: None,
-                        price_max: None,
-                        confidence: Some(1.0),
-                        label,
-                    });
-                }
-            }
-            None => skipped_labels.push(label),
-        }
-    }
+    let mut outcome = parse_outcome(status, &html)?;
     // Impressum failure fails the whole step on purpose: a moved contact
     // page means the site changed and needs eyeballs before we trust
     // anything from it again.
     let (_, imp_html) = fetch_text(client, IMPRESSUM_URL).await?;
-    let trader_info = extract_info(&imp_html)?;
+    outcome.trader_info = extract_info(&imp_html)?;
+    Ok(outcome)
+}
+
+fn parse_outcome(status: u16, html: &str) -> Result<HandlerOutcome, IngestError> {
+    use std::collections::{HashMap, HashSet};
+
+    let (rows, mut skipped_labels) = parse(html)?;
+    // Collect all quotes before emitting even the first one. Otherwise two
+    // amounts can flip Current twice and manufacture a new publication date
+    // on every unchanged scrape. Keep the original order of unrelated rows.
+    let mut mapped = Vec::new();
+    let mut quotes = HashMap::new();
+    for (label, price, unit) in rows {
+        let Some(key) = grade_for(&label) else {
+            skipped_labels.push(label);
+            continue;
+        };
+        quotes
+            .entry(key)
+            .or_insert_with(HashSet::new)
+            .insert((price.to_bits(), unit));
+        mapped.push((key, label, price, unit));
+    }
+
+    let mut prices = Vec::new();
+    let mut emitted = HashSet::new();
+    for (key @ (material, variant), label, price, unit) in mapped {
+        if quotes[&key].len() != 1 {
+            skipped_labels.push(format!(
+                "{label} (widersprüchliche Preise oder Einheiten für {material}/{variant})"
+            ));
+            continue;
+        }
+        // Berry belongs in the collision check, but its label alone does
+        // not substantiate a quote for schwer, even if the amounts agree.
+        if variant == "schwer" && !label.to_lowercase().contains("schwer") {
+            skipped_labels.push(format!("{label} (Zuordnung zu schwer ungeklärt)"));
+            continue;
+        }
+        if emitted.insert(key) {
+            prices.push(ScrapedPrice {
+                material,
+                variant: variant.into(),
+                price,
+                currency: "EUR",
+                unit,
+                price_kind: "exact",
+                price_min: None,
+                price_max: None,
+                confidence: Some(1.0),
+                label,
+            });
+        }
+    }
+    if prices.is_empty() {
+        return Err(IngestError::Parse {
+            url: URL.to_owned(),
+            detail: "keine eindeutig zugeordneten Preise".to_owned(),
+        });
+    }
     Ok(HandlerOutcome {
-        skip_price_acceptances: false,
         prices,
-        acceptances: vec![],
-        trader_info,
         website_alive: true,
         skipped_labels,
         fetch_url: URL.to_owned(),
         status_code: status,
         byte_len: html.len(),
-        published_at: None,
+        ..HandlerOutcome::default()
     })
 }
 
@@ -91,8 +124,8 @@ fn grade_for(label: &str) -> Option<(&'static str, &'static str)> {
         // BEFORE schwer/berry: "Schwermessing" starts with "schwer".
         Some(("messing", ""))
     } else if norm.contains("schwer") || norm.contains("berry") {
-        // Same grade, two spellings across page sections ("Cu – schwer"
-        // vs "Cu –Berry", same price): one variant keeps them together.
+        // Historical shared key for conflict detection, not a claim that
+        // Berry and schwer are interchangeable (see parse_outcome).
         Some(("kupfer-gemischt", "schwer"))
     } else if norm.contains("raff") {
         Some(("kupfer-gemischt", "Raff"))
@@ -247,7 +280,7 @@ fn parse(html: &str) -> Result<(Vec<(String, f64, &'static str)>, Vec<String>), 
                     continue;
                 }
                 // The page repeats the block under "Gültig ab": dedupe.
-                if seen.insert((label.clone(), price.to_bits())) {
+                if seen.insert((label.clone(), price.to_bits(), unit)) {
                     rows.push((label, price, unit));
                 }
             }
@@ -307,7 +340,96 @@ fn is_junk(t: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{grade_for, is_junk, parse};
+    use super::{grade_for, is_junk, parse, parse_outcome, SLUG};
+
+    const SCHWER: &str = "<p>Cu – schwer</p><p>€ 7,93</p><p>x pro kg</p>";
+    const BERRY: &str = "<p>Cu –Berry</p><p>€ 8,09 X € pro kg</p>";
+    const RAFF: &str = "<p>Cu-Raff.</p><p>€ 7,00 x pro kg</p>";
+
+    #[test]
+    fn conflicting_blocks_quarantine_the_whole_key_in_either_order() {
+        for (first, second) in [(SCHWER, BERRY), (BERRY, SCHWER)] {
+            let html = format!(
+                "Unsere Preise{first}{RAFF}<h2>Gültig ab</h2>{second}{first}\
+                 <p>Cu - Millberry</p><p>€ 9,19 x pro kg</p>"
+            );
+            let out = parse_outcome(200, &html).unwrap();
+            assert_eq!(out.prices.len(), 2);
+            let raff = &out.prices[0];
+            assert_eq!(
+                (raff.material, raff.variant.as_ref(), raff.price),
+                ("kupfer-gemischt", "Raff", 7.0)
+            );
+            assert_eq!(out.prices[1].material, "kupfer-millberry");
+            assert_eq!(out.skipped_labels.len(), 2);
+            assert!(out.skipped_labels.iter().all(|note| {
+                note.contains("widersprüchliche") && note.contains("kupfer-gemischt/schwer")
+            }));
+            assert!(out.published_at.is_none());
+        }
+        assert!(parse_outcome(200, &format!("Unsere Preise{SCHWER}{BERRY}")).is_err());
+    }
+
+    #[test]
+    fn only_explicit_schwer_can_supply_an_uncontested_schwer_quote() {
+        let same = BERRY.replace("8,09", "7,93");
+        let out = parse_outcome(200, &format!("Unsere Preise{same}{SCHWER}{SCHWER}")).unwrap();
+        assert_eq!(out.prices.len(), 1);
+        assert_eq!(out.prices[0].label, "Cu – schwer");
+        assert_eq!(out.prices[0].variant, "schwer");
+        assert_eq!(out.prices[0].price, 7.93);
+        assert!(parse_outcome(200, &format!("Unsere Preise{BERRY}")).is_err());
+        let out = parse_outcome(200, FIXTURE).unwrap();
+        assert_eq!(out.prices.len(), 5); // Cable aliases agree, paper has no mapping.
+        assert_eq!(out.skipped_labels, ["Altpapier"]);
+    }
+
+    #[test]
+    fn same_label_and_amount_with_different_units_is_not_a_duplicate() {
+        let other = SCHWER.replace("pro kg", "pro to");
+        let out = parse_outcome(200, &format!("Unsere Preise{SCHWER}{other}{RAFF}")).unwrap();
+        assert_eq!(out.prices.len(), 1);
+        assert_eq!(out.prices[0].variant, "Raff");
+        assert_eq!(out.skipped_labels.len(), 2);
+    }
+
+    #[tokio::test]
+    async fn repeated_conflict_neither_appends_history_nor_refreshes_old_current() {
+        use crate::test_support::TempDbDir;
+        use crate::traders::record;
+        use schrott_mcp_store::{InternalDb, PublicDb};
+
+        let dir = TempDbDir::new("lausitz-conflict");
+        let public = PublicDb::open(dir.path()).unwrap();
+        let internal = InternalDb::open(dir.path()).unwrap();
+        crate::seed_metadata(&public).unwrap();
+        // Recreate the legacy Current: Berry recorded under schwer.
+        let old_html = format!("Unsere Preise{}", SCHWER.replace("7,93", "8,09"));
+        let mut old = parse_outcome(200, &old_html).unwrap();
+        old.prices[0].label = "Cu –Berry".to_owned();
+        let at = "2026-12-19T10:00:00Z".parse().unwrap();
+        record(&public, &internal, SLUG, &old, &at).await.unwrap();
+        let rows = |sql: &str| public.query_sql(sql).unwrap().rows;
+        let history = || rows("SELECT * FROM prices WHERE variant='schwer'");
+        let current = || rows("SELECT * FROM current_prices WHERE variant='schwer'");
+        let before = (history(), current());
+        assert_eq!((before.0.len(), before.1.len()), (1, 1));
+        let html = format!("Unsere Preise{SCHWER}{RAFF}<h2>Gültig ab</h2>{BERRY}");
+        let out = parse_outcome(200, &html).unwrap();
+        for time in ["2026-12-20T10:00:00Z", "2026-12-20T16:00:00Z"] {
+            let result = record(&public, &internal, SLUG, &out, &time.parse().unwrap())
+                .await
+                .unwrap();
+            assert_eq!(result.recorded, 1);
+            assert_eq!(result.skipped.len(), 2);
+            assert_eq!(public.counts().unwrap().prices, 2);
+            assert_eq!(
+                rows("SELECT * FROM current_prices WHERE variant='Raff'").len(),
+                1
+            );
+            assert_eq!((history(), current()), before);
+        }
+    }
 
     // Real shape, trimmed: nested ed-text cards, unit glued into split
     // <strong> nodes, zero-width chars, "Gültig ab" repeat with

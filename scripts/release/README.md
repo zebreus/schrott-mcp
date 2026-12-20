@@ -256,6 +256,50 @@ Wiederherstellbarkeit. Fehlendes Original/Archiv, Drift oder ein unbekanntes Sch
 bleiben harte Abbrüche. Keine Integration in den Produktions- oder Releasepfad,
 kein Writer-Ausschluss und keine Lockerung von `receipt/v1` oder Relationsprüfung.
 
+##### Dateiprobe mit Prozessabbruch vor dem Beleg
+
+[`execute_orphan_acceptances.py`](execute_orphan_acceptances.py) erprobt denselben
+Schritt auf einer echten SQLite-Arbeitsdatei unter Linux. Kein Produktionspfad,
+kein Aufruf durch die Release-Werkzeuge, keine CLI. Nur vertrauenswürdige,
+abgeschlossene Rollbackformat-Kopien wie oben. Original-Pin und SHA-256 des mit
+`prepare_private_archive` vorab erzeugten Archivs unabhängig aufbewahren.
+
+1. `prepare_private_store(root)` verlangt ein eigenes Verzeichnis mit Modus 0700
+   direkt unter `/tmp/opencode` und erzeugt darin einen frischen Versuch mit drei
+   privaten Unterverzeichnissen. Das trennt Namen und Rollen, **nicht** Geräte,
+   Berechtigungsdomänen oder Ausfallrisiken. Die aufrufende Stelle verantwortet
+   Aufbewahrung und Bereinigung auch nach Abbruch.
+2. `run_private_file_migration(store, before=..., before_sha256=..., checkpoint=...)`
+   verlangt den leeren Versuch. Es sichert das geprüfte Original und die 24
+   vollständigen Zeilen in `backup/` und liest beide Dateien zurück. Nur die neu
+   angelegte `work/public.db` wird mit SQLite schreibend geöffnet (`mode=rw`,
+   DELETE-Journal, `synchronous=FULL`, FK an). **Eine** Transaktion mit
+   `BEGIN IMMEDIATE`, erneutem Byte- und Archivvergleich und derselben begrenzten
+   Löschung wie in der Speicherprobe. Keine zusätzliche Rollbackprobe im Erstlauf.
+   Nach Commit, Schließen und `fsync` auf Datei und Verzeichnis wird der vollständige
+   Übergang geprüft. Erst danach bekommt `receipts/receipt.json` den strengen
+   Bytebeleg. Neue Dateien werden exklusiv erzeugt, synchronisiert und zurückgelesen;
+   Modus 0400 für Sicherung und Belege, 0600 für die Arbeitsdatei.
+3. Der optionale vertrauenswürdige Testcallback darf nur beobachten oder den
+   Prozess beenden: `after_backup` vor Anlage der Arbeitsdatei, `after_commit`
+   vor der Übergangsprüfung, `before_receipt` vor der Belegablage. Ein Prozessende
+   nach Commit ohne Beleg erlaubt **keinen** zweiten Erstlauf. Nur explizit
+   `resume_private_file_migration(store, before_sha256=..., archive_sha256=...)`
+   mit den beiden unabhängig gesicherten Pins aufrufen. Es prüft die gespeicherten
+   Dateien erneut über `resume_private_migration` und schreibt ausschließlich
+   `receipts/recovery.json`. Kein SQLite-Open der Arbeitsdatei, kein DML,
+   `removed_this_run=0`, kein Ersatz für `receipt/v1`.
+
+Fehlende oder zusätzliche Dateien, Journal-/WAL-/SHM-Reste, Links, andere Modi,
+abweichende Pins, Teilentfernungen und bereits vorhandene Belege oder Fragmente
+sperren die Wiederaufnahme. Fehler bei I/O und `fsync` bleiben Fehler, kein
+automatischer Retry. Der Versuch setzt feste vertrauenswürdige Pfade und Mounts
+sowie ungestörten Einzelzugriff voraus. Die Prüfungen sind Momentaufnahmen;
+SQLite öffnet nach Namen. Kein Nachweis für Writer-Ausschluss, eine manipulationssichere
+Versiegelung, Stromausfallfestigkeit, Wiederherstellung der Produktionsdatenbank
+oder Herkunft der Dateien. `writer_exclusion_proved`, `durability_proved` und
+`release_authorized` bleiben `false`.
+
 **Anforderungen an eine spätere tatsächliche Migration (nicht implementiert):**
 Vor dem einmaligen Eingriff den unveränderten Bestand unter nachgewiesenem
 Writer-Ausschluss frisch sichern. Die Wiederherstellung aus Backup und Zeilenarchiv

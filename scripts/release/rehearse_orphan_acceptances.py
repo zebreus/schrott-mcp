@@ -50,6 +50,26 @@ def prepare_private_archive(before, *, before_sha256):
         return _archive(cursor.fetchall(), before_sha256)
 
 
+def _remove_archived_rows(db, before, before_sha256, archive):
+    # Both private rehearsals hold BEGIN IMMEDIATE on their own working copy.
+    rows = db.execute(_SELECT).fetchall()
+    if (db.serialize() != before or len(rows) != 24
+            or _archive(rows, before_sha256) != archive):
+        raise ValueError("private_source_changed")
+    start = db.total_changes
+    removed = db.executemany(_DELETE, rows).rowcount
+    if (removed != 24 or db.total_changes - start != 24
+            or db.execute("PRAGMA main.foreign_key_check").fetchone() is not None):
+        raise ValueError("unexpected_removal")
+    return removed
+
+
+def _completed_receipt(before_sha256, archive_sha256, after_sha256):
+    return _encode({"format": "schrott-mcp/orphan-acceptances/receipt/v1",
+                    "before_sha256": before_sha256, "archive_sha256": archive_sha256,
+                    "after_sha256": after_sha256})
+
+
 def _simulate(before, before_sha256, archive):
     # Only called with the already verified, immutable source and archive.
     try:
@@ -66,15 +86,7 @@ def _simulate(before, before_sha256, archive):
             for rollback in (True, False):
                 with db:
                     db.execute("BEGIN IMMEDIATE")
-                    rows = db.execute(_SELECT).fetchall()
-                    if (db.serialize() != before or len(rows) != 24
-                            or _archive(rows, before_sha256) != archive):
-                        raise ValueError("private_source_changed")
-                    start = db.total_changes
-                    removed = db.executemany(_DELETE, rows).rowcount
-                    if (removed != 24 or db.total_changes - start != 24
-                            or db.execute("PRAGMA main.foreign_key_check").fetchone() is not None):
-                        raise ValueError("unexpected_removal")
+                    _remove_archived_rows(db, before, before_sha256, archive)
                     if rollback:
                         db.rollback()
                 if db.in_transaction or (rollback and db.serialize() != before):
@@ -109,9 +121,7 @@ def rehearse_private_migration(before, current, *, before_sha256, archive, archi
         after = _simulate(before, before_sha256, archive)
 
     after_sha256 = _sha(after)
-    receipt = _sha(_encode({"format": "schrott-mcp/orphan-acceptances/receipt/v1",
-                            "before_sha256": before_sha256, "archive_sha256": archive_sha256,
-                            "after_sha256": after_sha256}))
+    receipt = _sha(_completed_receipt(before_sha256, archive_sha256, after_sha256))
     if repeat and (type(completed_receipt_sha256) is not str or completed_receipt_sha256 != receipt):
         raise ValueError("completed_receipt_mismatch")
     # Even a matching receipt never replaces the full check of both images.
