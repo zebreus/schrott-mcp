@@ -384,9 +384,10 @@ class RunCycleGuardTests(unittest.TestCase):
                 "listener_address": f"127.0.0.1:{port}",
             } for phase, port in (("first", 46971), ("second", 46972))},
             "verified_trader_identities": 2,
-            "source_counts": {"traders": 2},
-            "after_first_boot_counts": {"traders": 2},
-            "after_second_boot_counts": {"traders": 2},
+            "verified_price_history_rows": 3,
+            "source_counts": {"traders": 2, "prices": 3},
+            "after_first_boot_counts": {"traders": 2, "prices": 3},
+            "after_second_boot_counts": {"traders": 2, "prices": 3},
             "effective_delta": delta,
             "clear_directive_check": {
                 "cleared_rows_checked": 0, "violations": [], "all_clears_applied": True,
@@ -506,8 +507,25 @@ class RunCycleGuardTests(unittest.TestCase):
             self.assert_delta_gate_rejected(bad)
             for value in (0, 1, True, 2.0, None):
                 with self.subTest(key=key, value=value):
-                    bad[key] = value if key == "verified_trader_identities" else {"traders": value}
+                    bad = self.delta_gate_manifest()
+                    if key == "verified_trader_identities":
+                        bad[key] = value
+                    else:
+                        bad[key]["traders"] = value
                     self.assert_delta_gate_rejected(bad)
+
+    def test_price_history_comparison_must_cover_all_three_counts(self):
+        for phase in (None, "source_counts", "after_first_boot_counts", "after_second_boot_counts"):
+            for value in (None, 0, 2, True, 3.0, "3"):
+                with self.subTest(phase=phase, value=value):
+                    manifest = self.delta_gate_manifest()
+                    record = manifest[phase] if phase else manifest
+                    key = "prices" if phase else "verified_price_history_rows"
+                    if value is None:
+                        del record[key]
+                    else:
+                        record[key] = value
+                    self.assert_delta_gate_rejected(manifest)
 
     def test_identity_count_does_not_substitute_for_successful_boots(self):
         for phase in ("first", "second"):

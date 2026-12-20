@@ -254,10 +254,16 @@ for phase, port in (("first", 46971), ("second", 46972)):
 verified = manifest.get("verified_trader_identities")
 if type(verified) is not int or verified <= 0 or count > verified:
     delta_fail("DELTA-GATE: missing or inconsistent trader identity coverage")
+# The price evidence is from a full row-by-row comparison, not a row count query.
+price_rows = manifest.get("verified_price_history_rows")
+if type(price_rows) is not int or price_rows <= 0:
+    delta_fail("DELTA-GATE: missing price history coverage")
 for phase in ("source_counts", "after_first_boot_counts", "after_second_boot_counts"):
     counts = manifest.get(phase)
     if not isinstance(counts, dict) or type(counts.get("traders")) is not int or counts["traders"] != verified:
         delta_fail("DELTA-GATE: trader identity count differs from " + phase)
+    if type(counts.get("prices")) is not int or counts["prices"] != price_rows:
+        delta_fail("DELTA-GATE: price history coverage differs from " + phase)
 
 seed_count = delta.get("seed_rows_total")
 clear_count = delta.get("seed_rows_with_clear_fields")

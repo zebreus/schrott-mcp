@@ -25,8 +25,9 @@ import sqlite3
 import subprocess
 import sys
 import time
-from contextlib import closing
+from contextlib import ExitStack, closing, contextmanager
 from datetime import datetime, timezone
+from itertools import zip_longest
 from pathlib import Path
 
 ROOT = Path("/root/Documents/schrott-mcp")
@@ -184,22 +185,29 @@ def rows_of(db: Path, slugs=None) -> dict:
     return out
 
 
-def verify_trader_identities(source: Path, first_boot: Path, second_boot: Path) -> int:
-    """Require the entire slug → integer ID map to survive each private boot.
-
-    This is an in-place upgrade check, not a check of the referencing tables.
-    Counts alone would miss two traders exchanging IDs.
-    """
+@contextmanager
+def private_snapshots(source: Path, first_boot: Path, second_boot: Path):
     seen_files = set()
-    baseline = {}
-    for phase, db in (("source", source), ("first boot", first_boot), ("second boot", second_boot)):
-        stat = db.stat()
-        file_key = (stat.st_dev, stat.st_ino)
-        if file_key in seen_files:
-            raise ValueError(f"{phase}: expected a separate trader snapshot")
-        seen_files.add(file_key)
-        with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+    snapshots = []
+    with ExitStack() as stack:
+        for phase, db in (("source", source), ("first boot", first_boot), ("second boot", second_boot)):
+            stat = db.stat()
+            file_key = (stat.st_dev, stat.st_ino)
+            if file_key in seen_files:
+                raise ValueError(f"{phase}: expected a separate private snapshot")
+            seen_files.add(file_key)
+            conn = stack.enter_context(closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)))
             conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            snapshots.append((phase, conn))
+        yield snapshots
+
+
+def verify_trader_identities(source: Path, first_boot: Path, second_boot: Path) -> int:
+    """Require the entire slug → integer ID map to survive each private boot."""
+    baseline = {}
+    with private_snapshots(source, first_boot, second_boot) as snapshots:
+        for phase, conn in snapshots:
             identities = {}
             ids = set()
             for slug, trader_id in conn.execute("SELECT slug, id FROM main.traders"):
@@ -208,13 +216,70 @@ def verify_trader_identities(source: Path, first_boot: Path, second_boot: Path) 
                     raise ValueError(f"{phase}: invalid or duplicate trader identity")
                 identities[slug] = trader_id
                 ids.add(trader_id)
-        if not identities:
-            raise ValueError(f"{phase}: no trader identities found")
-        if phase == "source":
-            baseline = identities
-        elif identities != baseline:
-            raise ValueError(f"{phase}: trader slug/ID mapping changed")
+            if not identities:
+                raise ValueError(f"{phase}: no trader identities found")
+            if phase == "source":
+                baseline = identities
+            elif identities != baseline:
+                raise ValueError(f"{phase}: trader slug/ID mapping changed")
     return len(baseline)
+
+
+# The reviewed v19 price history. Do not silently drop fields added by a migration.
+PRICE_COLUMNS = ("id", "trader_id", "material_id", "variant", "price", "currency", "unit",
+                 "price_kind", "price_min", "price_max", "confidence", "source_type", "published",
+                 "source_url", "observed_at", "published_at", "valid_from", "valid_to", "notes",
+                 "extra_json", "ingested_at")
+
+
+def same_price_row(before, after):
+    if before != after:
+        return False
+    for a, b in zip(before, after):
+        # Tuple equality alone equates 1 with 1.0 and both signs of floating zero.
+        if type(a) is not type(b) or (type(a) is float and a == 0 and a.hex() != b.hex()):
+            return False
+    return True
+
+
+def verify_price_history(source: Path, first_boot: Path, second_boot: Path) -> int:
+    """For a populated v19 seed-only boot, compare every stored price by ID.
+
+    This checks logical SQLite values and their storage classes, not database
+    file bytes, current-price pointers, acceptance rows or scheduler output.
+    Stream the three histories in lockstep; only counts leave the private probe.
+    """
+    with private_snapshots(source, first_boot, second_boot) as snapshots:
+        cursors = []
+        for phase, conn in snapshots:
+            version = conn.execute("PRAGMA main.user_version").fetchone()[0]
+            table = conn.execute("PRAGMA main.table_list('prices')").fetchone()
+            columns = conn.execute("PRAGMA main.table_xinfo('prices')").fetchall()
+            primary = [(row[1], row[2].upper()) for row in columns if row[5]]
+            if (version != 19 or not table or table[:3] != ("main", "prices", "table")
+                    or {row[1] for row in columns} != set(PRICE_COLUMNS) or any(row[6] for row in columns)
+                    or primary != [("id", "INTEGER")]):
+                raise ValueError(f"{phase}: unreviewed price history schema")
+            cursors.append(conn.execute(f"SELECT {','.join(PRICE_COLUMNS)} FROM main.prices ORDER BY id"))
+
+        count = 0
+        previous_id = None
+        for before, first, second in zip_longest(*cursors):
+            if before is None:
+                phase = "first boot" if first is not None else "second boot"
+                raise ValueError(f"{phase}: additional price history")
+            if type(before[0]) is not int or (previous_id is not None and before[0] <= previous_id):
+                raise ValueError("source: invalid or duplicate price ID")
+            previous_id = before[0]
+            for phase, after in (("first boot", first), ("second boot", second)):
+                if after is None:
+                    raise ValueError(f"{phase}: missing price history")
+                if not same_price_row(before, after):
+                    raise ValueError(f"{phase}: price history changed at source ID {before[0]}")
+            count += 1
+    if count == 0:
+        raise ValueError("source: no price history to verify")
+    return count
 
 
 def _delta_geo_matches(seed_row, new_row, clears) -> bool:
@@ -830,8 +895,9 @@ def main() -> int:
     manifest["phase_timestamps"]["after_second_boot_utc"] = now()
 
     # Verify both boots: a later boot could undo an earlier ID swap.
-    manifest["verified_trader_identities"] = verify_trader_identities(
-        PRISTINE / "public.db", first_snapshot / "public.db", DATA / "public.db")
+    snapshots = (PRISTINE / "public.db", first_snapshot / "public.db", DATA / "public.db")
+    manifest["verified_trader_identities"] = verify_trader_identities(*snapshots)
+    manifest["verified_price_history_rows"] = verify_price_history(*snapshots)
 
     # --- effective delta --------------------------------------------------------
     before = rows_of(PRISTINE / "public.db")
