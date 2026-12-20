@@ -148,6 +148,46 @@ that a point belongs to the trader or identifies an entrance rather than
 an address/building centroid. Existing dossier pairs will become authoritative
 on the first run of the rebuilt binary and may replace old DB GEO.
 
+## Columns the seed owns
+
+On an actual insert or update the seed explicitly writes `country = 'DE'`
+and `NULL` into both typed quantity columns (`min_quantity_kg`,
+`max_quantity_kg`); it does not preserve different stored values there.
+Service conditions live in `dropoff_json` / `pickup_json`. No production writer
+in this repository currently sets other values in those three columns. A
+future writer needs a preservation contract before claiming them. Other
+columns follow their own rules above, including `preserve_fields` and
+`clear_fields`; this is not whole-row ownership.
+
+On an update, `id`, `slug`, `first_seen_at` and the retired
+`accepts_dropoff` / `accepts_pickup` columns of an old database retain their
+stored values. `website_checked_at` is passed through unchanged as well.
+
+## `extra_json` ownership
+
+The seed importer owns three keys inside `extra_json`: `seed_section`,
+`ankauf_raw` and `seed_hash`. On an actual write, it replaces these keys and
+preserves other top-level keys, including enrichment such as `review`,
+`aliases` and `other_urls`, with one historical exception:
+
+- The merge runs only on the **top level**. `seed_file` was retired in
+  `d9d551f0` and its removal was accepted by the owner; the top-level key is
+  removed on a seed write, but a nested `seed_file` is preserved.
+- Raw JSON values retain their value text, even when deeply nested. Outer
+  key order, spelling and whitespace can change; duplicate top-level keys
+  collapse to the last occurrence, while nested duplicates remain in their
+  raw value. This follows the `serde_json` raw-value parser, whose validation
+  is not identical to parsing every value into `serde_json::Value`.
+- Input that the raw-value parser cannot read as a JSON object (for example
+  invalid text, `[]`, `null` or a number) receives the seed-only payload.
+- When the stored hash is readable and the unchanged-row skip applies,
+  `extra_json` stays byte-for-byte identical and `updated_at` does not move.
+  Hash extraction also uses raw values so unrelated deep nesting does not
+  force repeated writes.
+- Reading existing state and the upsert are separate operations; preserving a
+  simultaneous writer's intervening change is not guaranteed. A rollout
+  still requires the separate writer-exclusion and audit gates.
+
 ## Idempotency
 
 Supplied coordinates participate numerically in `extra_json.seed_hash`.
@@ -161,6 +201,7 @@ Regression checks use temporary local databases only:
 
 ```sh
 CARGO_BUILD_JOBS=1 cargo test -p schrott-mcp-ingestion seed_traders::tests --lib
+cargo test -p schrott-mcp-store seed_hash_reads_last_string_and_ignores_deep_enrichment --lib
 rustc --edition=2021 --test crates/ingestion/build.rs -o /tmp/opencode/seed-build-tests
 /tmp/opencode/seed-build-tests
 ```

@@ -19,7 +19,7 @@
 //! have drifted, so `updated_at` keeps meaning "last real change" and repeat
 //! runs are cheap. `first_seen_at` is only set on insert (see upsert).
 
-use std::collections::hash_map::DefaultHasher;
+use std::collections::{hash_map::DefaultHasher, BTreeMap};
 use std::hash::{Hash, Hasher};
 
 use serde::Deserialize;
@@ -416,6 +416,30 @@ fn keep_core(field: &str, seed: &str, stored: &str, fallback: &str) -> String {
     }
 }
 
+/// Build the `extra_json` of an actually written seed row.
+///
+/// Only the top level is merged. A map keeps the last occurrence of a
+/// duplicate top-level key. Raw values retain their original text and are
+/// validated iteratively by serde_json, including deeply nested values.
+/// Invalid or non-object input has no object keys to preserve.
+fn merged_extra_json(stored: &str, provenance: &SeedProvenance, hash: &str) -> String {
+    let mut entries: BTreeMap<String, Box<serde_json::value::RawValue>> =
+        serde_json::from_str(stored).unwrap_or_default();
+    // Retired in d9d551f0, with its removal accepted by the owner.
+    entries.remove("seed_file");
+    for (key, value) in [
+        ("seed_section", provenance.section.as_str()),
+        ("ankauf_raw", provenance.ankauf_raw.as_str()),
+        ("seed_hash", hash),
+    ] {
+        entries.insert(
+            key.to_owned(),
+            serde_json::value::to_raw_value(value).expect("serializing a string cannot fail"),
+        );
+    }
+    serde_json::to_string(&entries).expect("serializing raw JSON values cannot fail")
+}
+
 /// Ordinary blanks never clobber scraper/human enrichment; explicit clears
 /// bypass this helper and use the field's empty default.
 fn keep(seed: &str, stored: &str, fallback: &str) -> String {
@@ -536,12 +560,7 @@ fn apply_seed_traders(
         {
             continue; // unchanged — keep updated_at meaningful
         }
-        let extra = serde_json::json!({
-            "seed_section": t.provenance.section,
-            "ankauf_raw": t.provenance.ankauf_raw,
-            "seed_hash": hash,
-        })
-        .to_string();
+        let extra = merged_extra_json(&kept.extra_json, &t.provenance, &hash);
         public
             .upsert_trader(&NewTrader {
                 slug: &t.slug,
@@ -709,6 +728,203 @@ mod tests {
             Some(""),
             "eine zurueckgenommene Adresse muss verschwinden"
         );
+    }
+
+    #[test]
+    fn seed_upsert_keeps_enrichment_keys_but_drops_the_retired_seed_file() {
+        let dir = TempDbDir::new("seed-extra-merge");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let stored = serde_json::json!({
+            "seed_file": "dossiers/nw/legacy.md",
+            "seed_section": "Alter Abschnitt",
+            "ankauf_raw": "Alte Angaben",
+            "seed_hash": "stale",
+            "review": "Telefonat am 12.12. bestaetigt",
+            "aliases": ["Altname GmbH"],
+            "nested": {"seed_file": "keep me", "list": [1, null]}
+        })
+        .to_string();
+        enrich_clear_fixture(&db, &stored, "t0");
+
+        // The stale hash forces a write; the provenance values must be replaced.
+        let seed = coordinate_fixture(serde_json::json!({
+            "notes": "Dossier geaendert",
+            "provenance": {"section": "Neuer Abschnitt", "ankauf_raw": "Neue Angaben"}
+        }));
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t1").unwrap(), 1);
+
+        let row = db
+            .query_sql("SELECT extra_json FROM traders WHERE slug = 'bb-coordinate-test'")
+            .unwrap();
+        let extra: serde_json::Value =
+            serde_json::from_str(row.rows[0][0].as_str().unwrap()).unwrap();
+        assert!(
+            extra.get("seed_file").is_none(),
+            "seed_file bleibt entfernt"
+        );
+        assert_eq!(extra["review"], "Telefonat am 12.12. bestaetigt");
+        assert_eq!(extra["aliases"], serde_json::json!(["Altname GmbH"]));
+        assert_eq!(
+            extra["nested"],
+            serde_json::json!({"seed_file": "keep me", "list": [1, null]})
+        );
+        assert_eq!(extra["seed_section"], "Neuer Abschnitt");
+        assert_eq!(extra["ankauf_raw"], "Neue Angaben");
+        assert!(extra["seed_hash"]
+            .as_str()
+            .is_some_and(|h| !h.is_empty() && h != "stale"));
+        assert_eq!(apply_seed_traders(&db, &[seed], "t2").unwrap(), 0);
+    }
+
+    #[test]
+    fn seed_upsert_keeps_deep_extra_and_then_skips() {
+        let dir = TempDbDir::new("seed-extra-deep");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let deep = format!(
+            "{}{{ \"seed_file\": \"inner\" }}{}",
+            "[".repeat(160),
+            "]".repeat(160)
+        );
+        let stored = format!(r#"{{"seed_hash":"stale","review":"keep","deep":{deep}}}"#);
+        enrich_clear_fixture(&db, &stored, "t0");
+        let seed = coordinate_fixture(serde_json::json!({"notes": "Dossier geaendert"}));
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t1").unwrap(), 1);
+        let row = db
+            .query_sql(
+                "SELECT extra_json, updated_at FROM traders WHERE slug = 'bb-coordinate-test'",
+            )
+            .unwrap();
+        let text = row.rows[0][0].as_str().unwrap().to_owned();
+        let extra: std::collections::BTreeMap<String, Box<serde_json::value::RawValue>> =
+            serde_json::from_str(&text).unwrap();
+        assert_eq!(extra["deep"].get(), deep);
+        assert_eq!(extra["review"].get(), r#""keep""#);
+        assert_eq!(row.rows[0][1].as_str(), Some("t1"));
+        assert_eq!(apply_seed_traders(&db, &[seed], "t2").unwrap(), 0);
+        let after = db
+            .query_sql(
+                "SELECT extra_json, updated_at FROM traders WHERE slug = 'bb-coordinate-test'",
+            )
+            .unwrap();
+        assert_eq!(after.rows[0][0].as_str(), Some(text.as_str()));
+        assert_eq!(after.rows[0][1].as_str(), Some("t1"));
+    }
+
+    #[test]
+    fn seed_upsert_handles_duplicate_and_escaped_top_level_keys() {
+        let dir = TempDbDir::new("seed-extra-duplicates");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let stored = r#"{"seed_\u0066ile":"remove","review":{"old":true},"review":{"v":2,"v":3},"seed_hash":"first","seed_hash":"last"}"#;
+        enrich_clear_fixture(&db, stored, "t0");
+        let seed = coordinate_fixture(serde_json::json!({"notes": "Dossier geaendert"}));
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t1").unwrap(), 1);
+        let row = db
+            .query_sql("SELECT extra_json FROM traders WHERE slug = 'bb-coordinate-test'")
+            .unwrap();
+        let text = row.rows[0][0].as_str().unwrap();
+        // This fixture has no nested `review` key or matching string literal.
+        assert_eq!(text.matches(r#""review":"#).count(), 1);
+        let extra: std::collections::BTreeMap<String, Box<serde_json::value::RawValue>> =
+            serde_json::from_str(text).unwrap();
+        assert!(!extra.contains_key("seed_file"));
+        assert_eq!(extra["review"].get(), r#"{"v":2,"v":3}"#);
+        assert_eq!(apply_seed_traders(&db, &[seed], "t2").unwrap(), 0);
+    }
+
+    #[test]
+    fn seed_skip_leaves_the_stored_extra_json_byte_for_byte() {
+        let dir = TempDbDir::new("seed-extra-skip");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let seed = coordinate_fixture(serde_json::json!({}));
+        assert_eq!(apply_seed_traders(&db, &[seed.clone()], "t1").unwrap(), 1);
+        let hash = db
+            .existing_seed_state(&seed.slug)
+            .unwrap()
+            .unwrap()
+            .seed_hash
+            .unwrap();
+        // Same values the seed just wrote, only `extra_json` differs: the
+        // stored hash matches, so the seed must skip the row entirely.
+        db.upsert_trader(&schrott_mcp_store::NewTrader {
+            slug: "bb-coordinate-test",
+            name: "Coordinate test",
+            trader_type: "schrotthaendler",
+            description: "",
+            street: "",
+            postcode: "",
+            city: "Teststadt",
+            state: "BB",
+            country: "DE",
+            lat: None,
+            lon: None,
+            phone: "",
+            email: "",
+            website: "",
+            website_status: "unbekannt",
+            website_checked_at: "",
+            opening_hours: "",
+            dropoff_json: "{}",
+            pickup_json: "{}",
+            min_quantity_kg: None,
+            max_quantity_kg: None,
+            certifications: Some("[]"),
+            status: "aktiv",
+            notes: "",
+            extra_json: &format!(
+                "{{\"seed_hash\":\"{hash}\",\"seed_file\":\"dossiers/nw/legacy.md\",\"review\":\"bleibt\"}}"
+            ),
+            now: "t2",
+        })
+        .unwrap();
+        assert_eq!(apply_seed_traders(&db, &[seed], "t3").unwrap(), 0);
+        let row = db
+            .query_sql(
+                "SELECT extra_json, updated_at FROM traders WHERE slug = 'bb-coordinate-test'",
+            )
+            .unwrap();
+        assert_eq!(
+            row.rows[0][0].as_str(),
+            Some(
+                format!(
+                    "{{\"seed_hash\":\"{hash}\",\"seed_file\":\"dossiers/nw/legacy.md\",\"review\":\"bleibt\"}}"
+                )
+                .as_str()
+            )
+        );
+        assert_eq!(row.rows[0][1].as_str(), Some("t2"));
+    }
+
+    #[test]
+    fn seed_upsert_of_unusable_extra_json_writes_the_seed_keys_only() {
+        for unusable in ["kein json", "[]", "null", "42"] {
+            let dir = TempDbDir::new("seed-extra-unusable");
+            let db = PublicDb::open(dir.path()).unwrap();
+            enrich_clear_fixture(&db, unusable, "t0");
+            let seed = coordinate_fixture(serde_json::json!({"notes": "Dossier geaendert"}));
+            assert_eq!(
+                apply_seed_traders(&db, &[seed.clone()], "t1").unwrap(),
+                1,
+                "ungueltiges JSON: {unusable}"
+            );
+            let row = db
+                .query_sql("SELECT extra_json FROM traders WHERE slug = 'bb-coordinate-test'")
+                .unwrap();
+            let extra: serde_json::Value =
+                serde_json::from_str(row.rows[0][0].as_str().unwrap()).unwrap();
+            let mut keys: Vec<&str> = extra
+                .as_object()
+                .unwrap()
+                .keys()
+                .map(|k| k.as_str())
+                .collect();
+            keys.sort_unstable();
+            assert_eq!(keys, vec!["ankauf_raw", "seed_hash", "seed_section"]);
+            assert_eq!(
+                apply_seed_traders(&db, &[seed], "t2").unwrap(),
+                0,
+                "unveraenderter Bestand wird uebersprungen"
+            );
+        }
     }
 
     #[test]

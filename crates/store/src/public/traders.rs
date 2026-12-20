@@ -24,6 +24,8 @@
 //! `seed_section`, `ankauf_raw`, `seed_hash` (seed importer),
 //! `review` (human review notes), `aliases` (array of former names),
 //! `other_urls` (array of further web presences: Facebook, Kleinanzeigen…).
+//! A seed write replaces only its own three keys and keeps every other
+//! stored key; `seed_file` was retired and is still removed.
 //! `notes` remains free prose (specialties from research); `description`
 //! is the curated German description (filled by scrapers/enrichment).
 
@@ -293,11 +295,23 @@ pub struct NewTrader<'a> {
     pub now: &'a str,
 }
 
+/// Extract the last top-level hash occurrence if it is a string, without
+/// recursively parsing unrelated enrichment. A malformed or non-object payload
+/// still has no usable hash.
+fn stored_seed_hash(extra: &str) -> Option<String> {
+    let entries: std::collections::BTreeMap<String, &serde_json::value::RawValue> =
+        serde_json::from_str(extra).ok()?;
+    serde_json::from_str(entries.get("seed_hash")?.get()).ok()
+}
+
 /// Stored values the seed importer preserves when the dossier leaves them
 /// empty, including scraper/human enrichment and curated certifications.
 #[derive(Debug, Clone, Default)]
 pub struct SeedKept {
     pub seed_hash: Option<String>,
+    /// Raw stored `extra_json` text. The seed importer merges the
+    /// enrichment-owned keys out of it instead of dropping them.
+    pub extra_json: String,
     pub description: String,
     pub dropoff_json: String,
     pub pickup_json: String,
@@ -492,11 +506,10 @@ impl PublicDb {
             params![slug],
             |r| {
                 let extra: String = r.get(0)?;
-                let seed_hash = serde_json::from_str::<serde_json::Value>(&extra)
-                    .ok()
-                    .and_then(|v| v.get("seed_hash")?.as_str().map(str::to_owned));
+                let seed_hash = stored_seed_hash(&extra);
                 Ok(SeedKept {
                     seed_hash,
+                    extra_json: extra,
                     description: r.get(1)?,
                     dropoff_json: r.get(2)?,
                     pickup_json: r.get(3)?,
@@ -576,7 +589,7 @@ fn row_to_trader(r: &rusqlite::Row<'_>) -> rusqlite::Result<TraderRow> {
 
 #[cfg(test)]
 mod tests {
-    use super::{migrate, same_value, NewTrader, PublicDb, SCHEMA};
+    use super::{migrate, same_value, stored_seed_hash, NewTrader, PublicDb, SCHEMA};
     use crate::test_support::TempDbDir;
 
     fn trader<'a>(slug: &'a str, name: &'a str, city: &'a str, now: &'a str) -> NewTrader<'a> {
@@ -607,6 +620,28 @@ mod tests {
             notes: "",
             extra_json: "{}",
             now,
+        }
+    }
+
+    #[test]
+    fn seed_hash_reads_last_string_and_ignores_deep_enrichment() {
+        let deep = format!("{}null{}", "[".repeat(160), "]".repeat(160));
+        let valid = format!(r#"{{"deep":{deep},"seed_hash":"old","seed_\u0068ash":"new"}}"#);
+        assert_eq!(stored_seed_hash(&valid).as_deref(), Some("new"));
+        for (text, expected) in [
+            (r#"{"seed_hash":"one"}"#, Some("one")),
+            (r#"{"seed_hash":""}"#, Some("")),
+            (r#"{"seed_hash":false,"seed_hash":"last"}"#, Some("last")),
+            (r#"{"seed_hash":"first","seed_hash":null}"#, None),
+            (r#"{"seed_hash":123}"#, None),
+            (r#"{"other":1}"#, None),
+            (r#"{"seed_hash":"one",}"#, None),
+            (r#"{"seed_hash":"one"} trailing"#, None),
+            ("[]", None),
+            ("null", None),
+            ("not json", None),
+        ] {
+            assert_eq!(stored_seed_hash(text).as_deref(), expected, "{text}");
         }
     }
 
