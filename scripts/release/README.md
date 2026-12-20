@@ -176,6 +176,54 @@ Zustände belegt weder die konkrete Transaktion noch einen Writer-Ausschluss. Ei
 spätere tatsächliche Migration braucht einen eigenen geprüften Ausführungspfad,
 eine gesicherte und frisch gebundene Ausgangslage sowie die reguläre Freigabe.
 
+#### Private Migrationsprobe vor dem Seed: Sicherung und Wiederholung
+
+[`rehearse_orphan_acceptances.py`](rehearse_orphan_acceptances.py) verwendet denselben
+Prüfer und dieselben Eingabegrenzen. Nur eine neu angelegte `:memory:`-Kopie wird
+verändert. Kein Pfad, keine übergebene Verbindung, keine CLI, kein Rollout-Aufruf.
+Die aufrufende Stelle muss Original, Zeilenarchiv, Nachbild und Beleg getrennt und
+privat aufbewahren. Keines dieser Artefakte gehört ins Git-Repository.
+
+1. `prepare_private_archive(before, before_sha256=...)` prüft das vollständige
+   Ausgangsbild und liest in derselben schreibgeschützten Transaktion `rowid,*` der
+   24 Altzeilen in Rowid-Reihenfolge. Das Ergebnis sind UTF-8-JSON-Bytes mit
+   Formatkennung, Bild-Pin, Spaltennamen und sämtlichen Werten einschließlich
+   NULL und Leertext. **Vor** der Simulation separat sichern, SHA-256 festhalten
+   und wieder einlesen. Nur die Zeilen oder nur ihr Hash genügen nicht.
+2. `rehearse_private_migration(before, current, before_sha256=..., archive=...,
+   archive_sha256=...)` prüft Archiv-Pin und bytegleiche Neuberechnung aus dem
+   Original. Beim Erstlauf muss `current` genau `before` sein. Jede der beiden
+   Transaktionen prüft Bild und Vollzeilen erneut und entfernt über alle neun
+   Werte nur bei weiterhin fehlendem Elternhändler genau 24 Zeilen. Der erste
+   Durchgang muss sich bytegleich zurückrollen lassen. Nach dem zweiten prüft
+   `verify_private_transition` beide Bilder vollständig. Rückgabe: privates
+   Nachbild und Befund mit `removed_this_run=24` sowie `receipt_sha256`.
+3. **Nur unmittelbar vor dem ersten Store-Open**: erneut dasselbe Original samt
+   Archiv übergeben, diesmal mit dem Nachbild als `current` und dem separat
+   aufbewahrten `receipt_sha256` als `completed_receipt_sha256`. Dieser Beleg
+   bindet Format, Original-, Archiv- und Nachbild-Pin. Der Prüfer vergleicht
+   wieder beide Bilder. Es wird keine schreibbare Verbindung benötigt; das Bild
+   bleibt bytegleich, `removed_this_run=0`. `transition.removed_acceptances=24`
+   beschreibt weiterhin die Differenz zum Original, nicht einen zweiten Eingriff.
+
+Ein fehlender Beleg bei bereits entfernten Zeilen, ein falscher Beleg, eine
+Teillöschung oder ein inzwischen verändertes Bild führen zum Abbruch, nicht zu
+einem neuen Versuch mit anderen Pins. Der Digest ist keine Signatur. Die Probe
+beweist weder persistente Sicherung noch Ausschluss fremder Writer, Zuordnung
+zu einem Release oder Wiederanlauf nach einem Store-Open. `release_authorized`
+bleibt `false`.
+
+**Anforderungen an eine spätere tatsächliche Migration (nicht implementiert):**
+Vor dem einmaligen Eingriff den unveränderten Bestand unter nachgewiesenem
+Writer-Ausschluss frisch sichern. Die Wiederherstellung aus Backup und Zeilenarchiv
+prüfen und die Daten mit dem Kandidaten und dem freigegebenen Vorzustand abgleichen.
+Nur den geprüften separaten Übergang zulassen. Bei unklarer Commit-/Beleglage
+gesperrt bleiben, niemals aus bloßer Abwesenheit auf Erfolg schließen. Vor dem
+Erststart den gesicherten Übergang und seinen Wiederholungsfall prüfen. Für die
+anschließenden Open-/Seed-Zustände gelten unverändert die eigenen Prüfungen;
+ein bereinigtes Bild allein ist kein Nachweis für das Original. Kein Übertragen
+alter Pins oder Freigaben.
+
 #### Rollout (durch f7-Block unausführbar)
 
 Die vorliegende `rollout.py` ist auf Commit
