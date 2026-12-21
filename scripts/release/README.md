@@ -354,6 +354,24 @@ anschließenden Open-/Seed-Zustände gelten unverändert die eigenen Prüfungen;
 ein bereinigtes Bild allein ist kein Nachweis für das Original. Kein Übertragen
 alter Pins oder Freigaben.
 
+##### Grenze zwischen Altannahmenübergang und Seed-Probe
+
+Das unveränderte Original bleibt Referenz für den **separaten** 24-Zeilen-Übergang.
+Für den anschließenden reinen Open-/Seed-Vergleich ist dagegen das geprüfte
+Nachbild **vor** dem ersten Store-Open die Referenz. Mit dem Original würde die
+Entfernung der 24 Annahmen als unerlaubte Seed-Änderung erscheinen. Das Original
+in einer der drei Rollen verletzt außerdem die Relationsprüfung dieser Rolle.
+
+Die [synthetischen Übergabetests](tests/test_orphan_handoff.py) prüfen den
+Dateiübergang und die beleggebundene Wiederholung. Eine Gegenprobe enthält schon
+vorher einen Current-Zeiger auf eine existierende Preis-ID mit anderer Variante.
+Der Übergang bewahrt diesen Fehler: Der Beleg passt, `foreign_key_check` ist
+anschließend leer und drei Kopien des Nachbilds stimmen im Rohvergleich überein.
+Erst `verify_price_relations` weist den Schlüsselfehler zurück. Deshalb weder die
+Originalprüfung noch die Relationsprüfung durch den Beleg ersetzen. Die Kopien
+stehen nur für die drei Prüfeingaben; es laufen weder Server noch Seed. Keine
+Einbindung in den Releasepfad und keine Freigabe.
+
 ##### Abnahmekriterien für das Schreibfenster (Entwurf, kein Betriebsbefehl)
 
 Ein gültiger `receipt/v1` beantwortet: *Ist die geprüfte Arbeitskopie das erlaubte
