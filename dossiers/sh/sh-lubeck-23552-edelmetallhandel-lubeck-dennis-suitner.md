@@ -24,7 +24,7 @@ provenance_origin: table
 
 ## Überblick
 
-_Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
+Edelmetallankauf an der Mühlenbrücke 1 in Lübeck. Suitners Produktseite bezeichnet „Ankauf Zahngold (ohne Zähne)“ als durchschnittlichen Gramm-Ankaufspreis: Vergütet wird nach geprüftem Gehalt, nicht pauschal das eingesandte Gewicht. Dieser Wert ist weder ein exakter Auszahlungspreis noch eine belegte Ober- oder Untergrenze. Stückangebote für Münzen und Barren sind keine Grammnotierungen.
 
 ## Timeline
 
@@ -43,3 +43,8 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Lübeck 23552** ✓✓ stand dort **mit** der Postleitzahl **23552** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **Edelmetallhandel Lübeck Dennis Suitner e.K.** ✓✓, Straße **Mühlenbrücke 1** ✓✓ ✓✓]
+
+### Prüfung 21.12.2026: Durchschnittspreis für Zahngold
+
+- [Recherche 21.12.2026: Preisart. Die Liste führt „Ankauf Zahngold (ohne Zähne)“. Die verlinkte Detailseite nennt EUR pro Gramm, Materialprüfung per Röntgenanalyse und einen durchschnittlichen Ankaufspreis. Zement, Zahnreste und Titanschrauben zählen nicht als Gold. Die 585-Gold-Detailseite nennt zum Vergleich einen Gramm-Ankaufspreis ohne diesen Durchschnittsvorbehalt. Liste und Detailseiten gehören zum selben Shop. Quellen: https://www.goldankauf-luebeck.de/ankaufspreise/ ; https://www.goldankauf-luebeck.de/ankauf-gold/9/ankauf-zahngold-ohne-zaehne?c=14 ; https://www.goldankauf-luebeck.de/ankauf-gold/4/ankauf-585-gold?c=14 (Abruf 04:18 UTC).]
+- [Recherche 21.12.2026: Produktionsabgleich. Der eigene Current-Zeiger für Zahngold (leere Variante) verwies auf Preis-ID 257962 als `exact`. Für die belegte Sorte ist `approx` ohne Preisgrenzen richtig, nicht ein anderer Materialschlüssel oder ein errechneter Auszahlungsbetrag. Das Anbieterimpressum nennt Dennis Suitner, TraveAntik Travemünde e.K., Mühlenbrücke 1, 23552 Lübeck; die Preisliste ist auf demselben Auftritt verlinkt. Keine Umfirmierung oder Nachfolge aus den verschiedenen Bezeichnungen ableiten. Die späteren Abrufe sind nicht die Antwort des Schedulerlaufs. Keine produktive Korrektur bestätigt. Quelle: https://www.goldankauf-luebeck.de/impressum (21.12.2026).]

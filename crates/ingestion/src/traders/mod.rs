@@ -41,6 +41,10 @@ use schrott_mcp_store::{InternalDb, PublicDb};
 /// Mapping version stamped into every price row (`extra_json.map_v`).
 /// Bump when handler mappings change so a future central re-map can tell
 /// stale rows from current logic without SQL archaeology.
+/// Exception: Suitner's dental correction retains its material/variant key;
+/// old `exact` and new `approx` rows remain distinguishable by price kind.
+/// Unverified dental labels are rejected, not remapped. The source-bound
+/// date guard handles this transition without resetting other traders' versions.
 // Audit 5 corrects material/grade mappings. Do not infer a publication date
 // from a price difference against observations made with the old mappings.
 pub const MAP_VERSION: u32 = 2;
@@ -805,6 +809,12 @@ async fn record_dated_observation(
                 .get(&(material_id, p.variant.as_ref().to_owned()))
                 .is_some_and(|previous| {
                     same_mapping_version(previous)
+                        && !suitner_dental_reclassification(
+                            handler_slug,
+                            &outcome.fetch_url,
+                            previous,
+                            p,
+                        )
                         && comparable_price_changed(
                             previous,
                             price,
@@ -1218,6 +1228,27 @@ fn same_mapping_version(previous: &schrott_mcp_store::PriceRow) -> bool {
         .ok()
         .and_then(|extra| extra.get("map_v").and_then(serde_json::Value::as_u64))
         == Some(u64::from(MAP_VERSION))
+}
+
+// Both observations share the Current key. Correcting our own grading of
+// Suitner's average is not evidence that the trader published a new price.
+fn suitner_dental_reclassification(
+    handler_slug: &str,
+    fetch_url: &str,
+    previous: &schrott_mcp_store::PriceRow,
+    quote: &ScrapedPrice,
+) -> bool {
+    use handlers::suitner;
+    handler_slug == suitner::SLUG
+        && fetch_url == suitner::URL
+        && previous.source_url == suitner::URL
+        && previous.source_type == "haendler_angabe"
+        && previous.published
+        && previous.price_kind == "exact"
+        && quote.material == "zahngold"
+        && quote.variant.is_empty()
+        && quote.label == suitner::DENTAL_LABEL
+        && quote.price_kind == "approx"
 }
 
 fn comparable_price_changed(
