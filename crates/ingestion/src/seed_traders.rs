@@ -605,7 +605,10 @@ fn apply_seed_traders(
 mod tests {
     use super::{apply_seed_traders, load_seeds, seed_traders, validate_seeds, SeedTrader};
     use crate::test_support::TempDbDir;
+    use rusqlite::{params, types::Value as SqlValue, Connection};
     use schrott_mcp_store::PublicDb;
+    use serde_json::{json, Value};
+    use std::collections::BTreeMap;
 
     fn coordinate_fixture(fields: serde_json::Value) -> SeedTrader {
         let mut row = serde_json::json!({
@@ -617,6 +620,54 @@ mod tests {
             .unwrap()
             .extend(fields.as_object().unwrap().clone());
         serde_json::from_value(row).expect("fixture parses")
+    }
+
+    type TraderRow = BTreeMap<String, SqlValue>;
+
+    fn trader_snapshot(conn: &Connection, slug: &str) -> TraderRow {
+        // Compare every stored column by name, including columns added by migrations.
+        conn.query_row("SELECT * FROM traders WHERE slug = ?1", [slug], |row| {
+            row.as_ref()
+                .column_names()
+                .into_iter()
+                .map(|name| Ok((name.to_owned(), row.get(name)?)))
+                .collect()
+        })
+        .unwrap()
+    }
+
+    fn assert_seed_trigger(
+        seed: &SeedTrader,
+        update: &str,
+        args: impl rusqlite::Params,
+        changed_columns: &[&str],
+        check_drift: impl FnOnce(&TraderRow, &TraderRow),
+    ) {
+        let dir = TempDbDir::new("seed-trigger");
+        let db = PublicDb::open(dir.path()).unwrap();
+        let seeds = std::slice::from_ref(seed);
+        assert_eq!(apply_seed_traders(&db, seeds, "first").unwrap(), 1);
+        assert_eq!(apply_seed_traders(&db, seeds, "baseline").unwrap(), 0);
+        let conn = Connection::open(dir.path().join("public.db")).unwrap();
+        let mut initial = trader_snapshot(&conn, &seed.slug);
+        assert_eq!(initial["first_seen_at"], SqlValue::Text("first".into()));
+        assert_eq!(initial["updated_at"], SqlValue::Text("first".into()));
+
+        assert_eq!(conn.execute(update, args).unwrap(), 1);
+        let drifted = trader_snapshot(&conn, &seed.slug);
+        let changes: Vec<_> = initial
+            .iter()
+            .filter_map(|(name, value)| (&drifted[name] != value).then_some(name.as_str()))
+            .collect();
+        assert_eq!(changes.as_slice(), changed_columns);
+        check_drift(&initial, &drifted);
+
+        assert_eq!(apply_seed_traders(&db, seeds, "repair").unwrap(), 1);
+        initial.insert("updated_at".into(), SqlValue::Text("repair".into()));
+        let repaired = trader_snapshot(&conn, &seed.slug);
+        assert_eq!(repaired, initial, "repair must restore the baseline values");
+        assert_eq!(apply_seed_traders(&db, seeds, "noop").unwrap(), 0);
+        assert_eq!(trader_snapshot(&conn, &seed.slug), repaired);
     }
 
     #[test]
@@ -942,6 +993,64 @@ mod tests {
             )
         );
         assert_eq!(row.rows[0][1].as_str(), Some("t2"));
+    }
+
+    #[test]
+    fn seed_trigger_stale_hash_only_writes_once_then_skips() {
+        let seed = coordinate_fixture(json!({"lat": "52.5", "lon": "13.4"}));
+        assert_seed_trigger(
+            &seed,
+            "UPDATE traders SET extra_json = json_set(extra_json, '$.seed_hash', ?1) WHERE slug = ?2",
+            params!["stale", seed.slug],
+            &["extra_json"],
+            |initial, drifted| {
+                assert_eq!(drifted["lat"], SqlValue::Real(52.5));
+                assert_eq!(drifted["lon"], SqlValue::Real(13.4));
+                let extra = |row: &TraderRow| match &row["extra_json"] {
+                    SqlValue::Text(raw) => serde_json::from_str::<Value>(raw).unwrap(),
+                    _ => panic!("expected extra_json text"),
+                };
+                let mut expected = extra(initial);
+                assert!(expected["seed_hash"].as_str().is_some_and(|h| h != "stale"));
+                expected["seed_hash"] = json!("stale");
+                assert_eq!(extra(drifted), expected);
+            },
+        );
+    }
+
+    fn assert_geo_seed_trigger(seed: SeedTrader, lat: SqlValue, lon: SqlValue) {
+        assert_seed_trigger(
+            &seed,
+            "UPDATE traders SET lat = ?1, lon = ?2 WHERE slug = ?3",
+            params![52.6, 13.5, seed.slug],
+            &["lat", "lon"],
+            |initial, drifted| {
+                assert_eq!(initial["lat"], lat);
+                assert_eq!(initial["lon"], lon);
+                assert_eq!(drifted["lat"], SqlValue::Real(52.6));
+                assert_eq!(drifted["lon"], SqlValue::Real(13.5));
+            },
+        );
+    }
+
+    #[test]
+    fn seed_trigger_geo_drift_with_matching_hash_writes_once_then_skips() {
+        assert_geo_seed_trigger(
+            coordinate_fixture(json!({"lat": "52.5", "lon": "13.4"})),
+            SqlValue::Real(52.5),
+            SqlValue::Real(13.4),
+        );
+    }
+
+    #[test]
+    fn seed_trigger_geo_clear_drift_writes_once_then_skips() {
+        // `geo` is enforced by coordinate comparison, not the separate
+        // `clear_drift` term for other fields.
+        assert_geo_seed_trigger(
+            coordinate_fixture(json!({"clear_fields": "geo"})),
+            SqlValue::Null,
+            SqlValue::Null,
+        );
     }
 
     #[test]

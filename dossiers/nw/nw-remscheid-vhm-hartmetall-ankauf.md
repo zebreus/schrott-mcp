@@ -25,7 +25,7 @@ provenance_origin: table
 
 ## Überblick
 
-Hartmetall-Ankauf mit vier veröffentlichten EUR/kg-Mengenstaffeln und Hartmetallschlamm nach Analyse (Quellstand 16.12.2026, Abruf 18.12.2026). Zahlen und Quell-Datum kommen aus der vom Website-Script geladenen JSON-API; kein fünfter Schlamm-Preis aus HTML oder Historie. Fünf numerische Staffeln sind für den 04.12. dokumentiert. Die Testdaten mit fünf Festpreisen sind kein Beleg für einen Schlamm-Festpreis im Oktober. Die Produktion zeigt noch den alten Schlamm-Current-Zeiger; dessen sichere Ablösung und die bedingte Annahme benötigen einen freigegebenen Rollout.
+Hartmetall-Ankauf mit vier veröffentlichten EUR/kg-Mengenstaffeln und Hartmetallschlamm nach Analyse (Quellstand 19.12.2026, zuletzt am 21.12. um 03:19 UTC abgerufen). Zahlen und Quell-Datum kommen aus der vom Website-Script geladenen JSON-API; kein fünfter Schlamm-Preis aus HTML oder Historie. Fünf numerische Staffeln sind für den 04.12. dokumentiert. Die Testdaten mit fünf Festpreisen sind kein Beleg für einen Schlamm-Festpreis im Oktober. Die Produktion zeigt noch den alten Schlamm-Current-Zeiger; dessen sichere Ablösung und die bedingte Annahme benötigen einen freigegebenen Rollout.
 
 ## Timeline
 
@@ -94,3 +94,8 @@ Hartmetall-Ankauf mit vier veröffentlichten EUR/kg-Mengenstaffeln und Hartmetal
 ### Prüfung 19.12.2026, 21:17 UTC: Schlamm weiterhin nur nach Analyse
 
 - [Prüfung 19.12.2026: Schritt 46787/8044 scheiterte um 20:35 UTC an der Schlamm-Staffel mit 0 Upserts. Fetch 46782 mit 0/0 belegt weder HTTP-Status noch Antwortinhalt. Bis Lauf 8046 kein weiterer VHM-Schritt. Um 21:17 waren produktiv noch Widia 186370 mit 50–58 und Schlamm 186371 mit 32–40 EUR/kg vom 04.12. verknüpft, Annahme ohne Analysebedingung. Die separate Betreiberprobe um 21:20 UTC bestätigt den Quellstand 19.12., 13:50:32 UTC: Wendeschneidplatten, gemischtes Hartmetall, VHM-Fräser/Bohrer und Widia je 52/55/57/60 EUR/kg für 1 bis unter 30, 30 bis unter 60, 60 bis unter 100 bzw. 100–200 kg. Hartmetallschlamm nur „Nach Analyse“, kein Fest- oder Nullpreis. Die API-Antwort ist bytegleich mit den Stichproben um 17:24 und 17:28, kein Nachweis der früheren Fehlerantwort. Die Produktionskorrektur bleibt offen. Quellen desselben Betreibers: https://www.vhm-hartmetall.de/vhm-preise-aktuell.php ; https://www.vhm-hartmetall.de/aktueller-hartmetall-preis ; https://www.vhm-hartmetall.de/hartmetallschlamm-ankauf (19.12.2026); separate lesende Produktionsabgleiche.]
+
+### Prüfung 21.12.2026, 03:17 UTC: Schlamm-Zeiger und Standortabgleich
+
+- [Prüfung 21.12.2026: Schritt 47586/8164 scheiterte um 02:53 UTC mit 0 Upserts und derselben Schlamm-Staffel-Meldung wie seine sieben Vorgänger. Um 03:18 war der alte Schlamm-Zeiger 186371 noch sichtbar, die Hartmetallannahme ohne Analysebedingung. Die spätere Betreiberprobe um 03:19 bestätigt den Quellstand 19.12., 13:50 UTC: vier Sorten mit Mengenstaffeln, Schlamm nur „Nach Analyse“. Das belegt weder die damalige Fehlerantwort noch den ausgeführten Build. Quellen: https://www.vhm-hartmetall.de/vhm-preise-aktuell.php ; https://www.vhm-hartmetall.de/hartmetallschlamm-ankauf (21.12.2026).]
+- [Identitätsprüfung 21.12.2026: VHM und SRH nennen dieselbe Remscheider Anschrift und denselben Nachnamen, aber unterschiedliche Vornamen. Die Angaben belegen keine Identität, Nachfolge oder Dublette. Keine Preis- oder Stammdatenübertragung. Betreiberangaben: https://www.vhm-hartmetall.de/impressum ; https://srh-schrotthandel.de/impressum/ (21.12.2026).]

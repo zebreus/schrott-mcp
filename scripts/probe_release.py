@@ -128,20 +128,28 @@ def digest_sidecars(db: Path) -> dict:
     return out
 
 
+@contextmanager
+def checked_reader(db: Path):
+    """Open a SQLite source read-only and verify query_only before use."""
+    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        conn.execute("PRAGMA query_only=ON")
+        query_only = conn.execute("PRAGMA query_only").fetchone()
+        if type(query_only) is not tuple or query_only != (1,) or type(query_only[0]) is not int:
+            raise RuntimeError("SQLite query_only is not enabled")
+        yield conn
+
+
 def snapshot_production() -> dict:
     """Copy production DBs into private pristine copies (read-only source)."""
     PRISTINE.mkdir(parents=True, exist_ok=True)
     manifest = {"private_only": True, "production_write": False, "files": {}}
     for name in ("public.db", "internal.db"):
-        src = sqlite3.connect(f"file:{PROD/name}?mode=ro", uri=True)
-        src.execute("PRAGMA query_only=ON")
-        dst_path = PRISTINE / name
-        if dst_path.exists():
-            dst_path.unlink()
-        dst = sqlite3.connect(dst_path)
-        src.backup(dst)
-        dst.close()
-        src.close()
+        with checked_reader(PROD / name) as src:
+            dst_path = PRISTINE / name
+            if dst_path.exists():
+                dst_path.unlink()
+            with closing(sqlite3.connect(dst_path)) as dst:
+                src.backup(dst)
         manifest["files"][name] = {
             "source_mode": "SQLite URI mode=ro; PRAGMA query_only=ON; backup API",
             "source_opened_utc": now(),
@@ -168,20 +176,17 @@ SNAPSHOT_COLUMNS = TRADER_COLUMNS + ["extra_json", "updated_at"]
 
 
 def rows_of(db: Path, slugs=None) -> dict:
-    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    conn.execute("PRAGMA query_only=ON")
-    conn.row_factory = sqlite3.Row
-    if slugs is None:
-        cur = conn.execute(f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM traders")
-    else:
-        marks = ",".join("?" * len(slugs))
-        cur = conn.execute(
-            f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM traders WHERE slug IN ({marks})",
-            list(slugs),
-        )
-    out = {r["slug"]: {c: r[c] for c in SNAPSHOT_COLUMNS} for r in cur.fetchall()}
-    conn.close()
-    return out
+    with checked_reader(db) as conn:
+        conn.row_factory = sqlite3.Row
+        if slugs is None:
+            cur = conn.execute(f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM traders")
+        else:
+            marks = ",".join("?" * len(slugs))
+            cur = conn.execute(
+                f"SELECT {','.join(SNAPSHOT_COLUMNS)} FROM traders WHERE slug IN ({marks})",
+                list(slugs),
+            )
+        return {r["slug"]: {c: r[c] for c in SNAPSHOT_COLUMNS} for r in cur.fetchall()}
 
 
 @contextmanager
