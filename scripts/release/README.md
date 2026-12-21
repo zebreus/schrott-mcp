@@ -311,6 +311,35 @@ anschließenden Open-/Seed-Zustände gelten unverändert die eigenen Prüfungen;
 ein bereinigtes Bild allein ist kein Nachweis für das Original. Kein Übertragen
 alter Pins oder Freigaben.
 
+##### Abnahmekriterien für das Schreibfenster (Entwurf, kein Betriebsbefehl)
+
+Ein gültiger `receipt/v1` beantwortet: *Ist die geprüfte Arbeitskopie das erlaubte
+Nachbild ihres gesicherten Originals?* Er beantwortet nicht: *Ist dieses Original
+noch der Zustand, den die Anwendung ersetzen dürfte?* Die
+[synthetische Gegenprobe](tests/test_orphan_writer_window.py) trennt diese Fragen:
+Ein zweiter Prozess erhält in WAL und DELETE bei gehaltenem `BEGIN IMMEDIATE` auf
+derselben Datenbank `SQLITE_BUSY`. Nach dem Commit schreibt er erfolgreich, obwohl
+die erste Verbindung noch offen ist. In einer zweiten Probe ändert er **nach**
+dem SQLite-Backup einer WAL-Quelle einen Preis. Die Dateiprobe liefert für die
+ältere Kopie einen gültigen Bytebeleg. Mit einem frischen Ausgangsbackup und den
+jeweils korrekten Pins lehnt der unveränderte vollständige Übergangsvergleich
+dasselbe Nachbild mit `unexpected_delta:prices` ab. Weder ein neuer Hash noch
+eine weitere Löschung ist die Antwort auf zwischenzeitliche Schreibvorgänge.
+
+Für einen künftigen, separat zu prüfenden Ausführungspfad gelten folgende Grenzen:
+
+| Grenze | Erforderlicher Nachweis; bei fehlendem Nachweis kein Übergang |
+| --- | --- |
+| Vor der ersten Sicherung | Verantwortliche Stelle und **alle** Schreib- und Aktivierungspfade benennen, einschließlich Dienststart/-neustart, Scheduler, manueller und paralleler Wartung. Ihr Ausschluss muss bis zur kontrollierten Übergabe wirksam bleiben, auch nach Abbruch des Migrationsprozesses. Eine Prozessliste, ein inaktiver Dienst, eine Verkehrssperre oder der kooperative Checkout-Lock aus `run_cycle.sh` ist für sich genommen kein solcher Nachweis. |
+| Vor dem ersten Eingriff | Unter demselben Ausschluss einen frischen, WAL-konsistenten Vorzustand sichern, nie nur die Hauptdatei einer offenen WAL-DB kopieren. Commit/Tree, Seed, Server, Worker und **den tatsächlichen Migrationsmechanismus** an diese Prüfung binden. Öffentlichen Bestand und Vollzeilenarchiv separat von der Arbeitskopie schützen; die für den Rollback erforderliche Kombination aus öffentlicher und interner DB sowie Schlüsselzustand auf unabhängigem Speicher privat wiederherstellen und prüfen. Zwei sequenzielle Datenbanksicherungen allein beweisen keinen gemeinsamen Zeitpunkt. |
+| Nach Commit, vor Store-Open | Der allein zugelassene Migrationswriter muss genau den geprüften 24-Zeilen-Übergang liefern. Nachbild gegen den noch gültigen gesicherten Vorzustand prüfen. Hat ein anderer Writer Zugriff erhalten, ist das Fenster verloren: auch ein formal gültiger früherer Beleg gibt es nicht wieder frei. Bei unklarer Commitlage nur separat geprüfte Zustandsdiagnose; weder automatisch erneut löschen noch automatisch zurückspielen. |
+| Übergabe an den ersten zulässigen Writer | Den Ausschluss anderer Writer bis zur nachgewiesenen Übergabe an den exakt geprüften Server beibehalten. Bereits `PublicDb::open` und `seed_metadata` können schreiben, **vor** dem Listener; der Scheduler läuft im Serverprozess. Ein HTTP-Wartungsfenster allein verhindert diese Writes nicht. Vorab beide Open-/Seed-Übergänge und die Worker-Abfragen mit den exakten Binaries isoliert prüfen. Danach bleiben normaler Schedulerlauf, Produktionsabgleich und separate Verkehrsfreigabe eigene Schritte. |
+
+Die Gegenprobe benutzt ausschließlich frische temporäre Testdaten. Sie testet
+weder einen Produktions-Lockmanager noch Dienststeuerung, dauerhafte Sicherung,
+Rollback unter Writer-Ausschluss oder einen kontrollierten Serverstart. Solange
+diese Nachweise fehlen, bleibt die reale Migration gesperrt.
+
 #### Rollout (durch f7-Block unausführbar)
 
 Die vorliegende `rollout.py` ist auf Commit
