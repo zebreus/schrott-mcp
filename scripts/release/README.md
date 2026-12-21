@@ -141,6 +141,40 @@ Worker-Abfrage und sind kein erfolgreicher Freigabenachweis.
 Ein früheres Manifest im selben Verzeichnis ist kein Beleg für den neuen Lauf;
 einzelne Manifest-Verbraucher prüfen `seed_table_deltas` nicht selbst.
 
+#### Händlersuche: Indexinhalt vom physischen FTS-Layout unterscheiden
+
+`traders_fts` ist ein FTS5-Index mit externem Inhalt. Ein `SELECT` ohne `MATCH`
+liest Händlerfelder aus `traders`; weder diese Zeilen noch ihre Anzahl zeigen,
+welche Treffer der Index tatsächlich liefert. Auch gleich viele Wörter pro Händler
+können falsche Ergebnisse für eine Phrasensuche liefern, wenn ihre Positionen
+vertauscht sind. Der [Seed-Regressionstest](../../crates/ingestion/src/seed_traders.rs)
+`seed_updates_search_positions_city_and_postcode_across_reopen` prüft solche
+Phrasen sowie Spaltenfilter vor der Seedänderung, danach und nach dem nächsten
+Open mit unverändertem Seed.
+
+Für einen **privaten Phasenvergleich** das Originalbackup, das geprüfte Nachbild
+der Altannahmenmigration und die Bilder nach erstem und zweitem Open/Seed einzeln
+untersuchen. Pro Bild:
+
+1. Die tatsächliche FTS5-Deklaration prüfen: `name, city, postcode`,
+   `content='traders'`, `content_rowid='id'`, Standardtokenisierung. Bei anderer
+   Deklaration nicht mit diesen Sollwerten fortfahren.
+2. In einem **separaten leeren Speicherindex** `fts5(name, city, postcode)`
+   anlegen. Aus `traders` genau `id, name, city, postcode` übernehmen, mit der
+   tatsächlichen `id` als `rowid`. Keine Begriffe aus dem Ist-Index übernehmen;
+   kein `rebuild` und keine Reparatur auf dem Prüfling.
+3. Aus beiden Indizes mit `fts5vocab` im Modus `instance` alle Vorkommen als
+   `(term, doc, col, offset)` in gleicher Sortierung vergleichen. Fehlende **und**
+   überzählige Einträge zählen, nicht bloß Wörter, Händler oder Stichproben.
+   Erst danach die Unterschiede zwischen Phasen den Änderungen der drei
+   Händlerfelder gegenüberstellen. Änderungen an FTS-Schattentabellen getrennt
+   ausweisen: Neue Segmente sind nicht automatisch neue Suchtreffer.
+
+Das prüft die indexierten Wörter, Dokument-IDs, Spalten und Positionen für die
+verwendete SQLite-Version. Es erklärt nicht die Herkunft der Händlerwerte und
+prüft weder Ranking noch die Abfragen des Release-Workers. Dies ist eine eigene
+Diagnose, kein neues automatisches Rollout-Gate und keine Ausnahme im Relationscheck.
+
 #### Gesonderte private Übergangsprüfung: 24 verwaiste Annahmen
 
 [`probe_orphan_acceptances.py`](probe_orphan_acceptances.py) prüft ausschließlich den

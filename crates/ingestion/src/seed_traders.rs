@@ -619,6 +619,56 @@ mod tests {
         serde_json::from_value(row).expect("fixture parses")
     }
 
+    #[test]
+    fn seed_updates_search_positions_city_and_postcode_across_reopen() {
+        let dir = TempDbDir::new("seed-fts-positions");
+        let target = "bb-search-target";
+        let control = "bb-search-control";
+        let mut seeds = [
+            coordinate_fixture(serde_json::json!({
+                "slug": target, "name": "Nord Metall", "city": "Mitte", "postcode": "01001"
+            })),
+            coordinate_fixture(serde_json::json!({
+                "slug": control, "name": "Hafen Metall", "city": "Mitte", "postcode": "01003"
+            })),
+        ];
+        let check_hits = |db: &PublicDb, query: &str, expected: &[&str]| {
+            let mut slugs: Vec<_> = db
+                .search_traders(query, 10)
+                .unwrap()
+                .into_iter()
+                .map(|r| r.slug)
+                .collect();
+            slugs.sort(); // Check identities, not BM25 order.
+            assert_eq!(slugs, expected, "{query}");
+        };
+        let db = PublicDb::open(dir.path()).unwrap();
+        assert_eq!(apply_seed_traders(&db, &seeds, "t0").unwrap(), 2);
+        check_hits(&db, "name:\"Nord Metall\"", &[target]);
+        check_hits(&db, "name:\"Metall Nord\"", &[]);
+        check_hits(&db, "city:Mitte", &[control, target]);
+        check_hits(&db, "postcode:01001", &[target]);
+        drop(db);
+
+        // Same name tokens and counts; only their positions change. An index
+        // that is one seed behind would still pass single-token name searches.
+        seeds[0].name = "Metall Nord".into();
+        seeds[0].city = "Hafen".into();
+        seeds[0].postcode = "01002".into();
+        for (now, writes) in [("t1", 1), ("t2", 0)] {
+            let db = PublicDb::open(dir.path()).unwrap();
+            assert_eq!(apply_seed_traders(&db, &seeds, now).unwrap(), writes);
+            check_hits(&db, "name:\"Nord Metall\"", &[]);
+            check_hits(&db, "name:\"Metall Nord\"", &[target]);
+            check_hits(&db, "city:Mitte", &[control]);
+            check_hits(&db, "city:Hafen", &[target]);
+            check_hits(&db, "name:Hafen", &[control]);
+            check_hits(&db, "postcode:01001", &[]);
+            check_hits(&db, "postcode:01002", &[target]);
+            check_hits(&db, "postcode:01003", &[control]);
+        }
+    }
+
     fn enrich_clear_fixture(db: &PublicDb, extra: &str, now: &str) {
         db.upsert_trader(&schrott_mcp_store::NewTrader {
             slug: "bb-coordinate-test",
