@@ -374,6 +374,32 @@ weder einen Produktions-Lockmanager noch Dienststeuerung, dauerhafte Sicherung,
 Rollback unter Writer-Ausschluss oder einen kontrollierten Serverstart. Solange
 diese Nachweise fehlen, bleibt die reale Migration gesperrt.
 
+##### Zusammengehörigkeit zweier Sicherungen (synthetische Gegenprobe)
+
+Die [SQLite-Backup-API](https://www.sqlite.org/backup.html) beschreibt einen
+Snapshot je gesicherter Datenbank. Die [Tests](tests/test_orphan_pair_backup.py)
+untersuchen zwei getrennte, wegwerfbare SQLite-Datenbanken. Sie unterscheiden
+drei Aussagen:
+
+- Zwei nacheinander erstellte SQLite-Backups können jeweils `integrity_check=ok`
+  liefern und trotzdem gemeinsam einen Zustand darstellen, der während der
+  kontrollierten Schreibfolge nie bestand. Ein Gegenlauf ohne Zwischenwrite
+  prüft den Unterschied; Integrität einer Einzeldatei belegt keine Paarung.
+- Ein `BEGIN IMMEDIATE` auf einer Datenbank sperrt nicht automatisch einen
+  Writer der anderen. Der Test zeigt nur das Verhalten seiner eigenen Fixtures,
+  keinen vollständigen Ausschluss realer Schreib- oder Aktivierungspfade.
+- Vorher separat festgehaltene, rollenbezogene Bytepins können beim **privaten
+  Test-Restore** eine ausgetauschte Datei eines bekannten Satzes erkennen. Aus
+  den gelieferten Dateien erst nachträglich berechnete Pins belegen deren
+  Zusammengehörigkeit nicht. Schon bei der Erfassung zerrissene und dann gepinnte
+  Bilder werden durch diesen Vergleich allein nicht erkannt.
+
+Die Tests sind kein Restore-Werkzeug und prüfen weder reale Datenbanken noch den
+Schlüsselzustand, unabhängige Aufbewahrung, Dauerhaftigkeit, Stromausfall oder
+Writer-Ausschluss. Sie verändern kein Freigabegate: Vor dem realen Eingriff
+bleiben ein gemeinsam unter dem nachgewiesenen Ausschluss gesicherter Vorzustand,
+die unabhängig geprüfte Wiederherstellung und die exakte Releasebindung nötig.
+
 #### Rollout (durch f7-Block unausführbar)
 
 Die vorliegende `rollout.py` ist auf Commit
