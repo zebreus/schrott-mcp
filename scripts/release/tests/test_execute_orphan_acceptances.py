@@ -1,5 +1,6 @@
 """File and process boundaries of the private migration, synthetic v19 data only."""
 
+import errno
 import json
 import os
 from pathlib import Path
@@ -311,6 +312,75 @@ class FileMigrationTests(unittest.TestCase):
             self.first(checkpoint=checkpoints.append)
         self.assertEqual(checkpoints, ["after_backup"])
         self.assertEqual(list(self.receipts.iterdir()), [])
+
+    def test_receipt_fsync_failure_leaves_readable_receipt_and_blocks_reentry(self):
+        real_sync = os.fsync
+
+        def snapshot(path):
+            info = path.lstat()
+            return pin(path.read_bytes()), info.st_ino, info.st_mtime_ns, info.st_ctime_ns, info.st_mode
+
+        def exercise(name, run, failure=None):
+            store = self.files.prepare_private_store(self.root)
+            work = store / "work/public.db"
+            proof = store / "receipts" / name
+            if name == "recovery.json":
+                # Stage a receipt-less layout from the same synthetic images and pins.
+                for path, data, mode in ((store / "backup/source.db", self.before, 0o400),
+                                         (store / "backup/orphan-rows.json", self.archive, 0o400),
+                                         (work, self.cleaned, 0o600)):
+                    path.write_bytes(data)
+                    path.chmod(mode)
+
+            seen = []
+            injected = OSError(errno.EIO, "injected receipt fsync failure")
+
+            def sync(fd):
+                path = Path(os.readlink(f"/proc/self/fd/{fd}"))
+                if path in (proof, proof.parent):
+                    point = "file" if path == proof else "directory"
+                    seen.append(point)
+                    if point == failure and seen.count(point) == 1:
+                        raise injected
+                real_sync(fd)
+
+            with patch.object(os, "fsync", sync):
+                if failure is None:
+                    result = run(store=store)
+                else:
+                    with self.assertRaises(OSError) as caught:
+                        run(store=store)
+                    self.assertIs(caught.exception, injected)
+
+            self.assertEqual(seen, ["file"] if failure == "file" else ["file", "directory"])
+            self.assertEqual(list(proof.parent.iterdir()), [proof])
+            self.assertEqual(stat.S_IMODE(proof.lstat().st_mode), 0o400)
+            content = proof.read_bytes()  # Visibility now, not crash durability.
+            if failure is None:
+                if name == "receipt.json":
+                    digest = receipt(self.before, self.archive, work.read_bytes())
+                    self.assertEqual(result["receipt_sha256"], digest)
+                else:
+                    self.assertEqual(content, canonical(result["recovery_receipt"]))
+                    digest = result["recovery_receipt_sha256"]
+                self.assertEqual(pin(content), digest)
+
+            before_retry = snapshot(work), snapshot(proof)
+            # First run needs an empty store; resume needs work but no receipt.
+            for retry in (self.first, self.resume):
+                with self.subTest(retry=retry.__name__):
+                    with self.assertRaisesRegex(ValueError, "^unexpected_store_contents$"):
+                        retry(store=store)
+                    self.assertEqual((snapshot(work), snapshot(proof)), before_retry)
+                    self.assertEqual(list(proof.parent.iterdir()), [proof])
+            return content
+
+        for name, run in (("receipt.json", self.first), ("recovery.json", self.resume)):
+            with self.subTest(receipt=name):
+                control = exercise(name, run)
+                for failure in ("file", "directory"):
+                    with self.subTest(fsync_failure=failure):
+                        self.assertEqual(exercise(name, run, failure), control)
 
 
 if __name__ == "__main__":

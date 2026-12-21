@@ -334,6 +334,15 @@ Versiegelung, Stromausfallfestigkeit, Wiederherstellung der Produktionsdatenbank
 oder Herkunft der Dateien. `writer_exclusion_proved`, `durability_proved` und
 `release_authorized` bleiben `false`.
 
+Eine vollständig lesbare Belegdatei ist keine Abschlussbestätigung: Nach einem
+Fehler beim Datei- oder Verzeichnis-`fsync` können am endgültigen Namen bereits
+sämtliche Bytes sichtbar sein. Fehlt die bestätigte erfolgreiche Rückkehr des
+gesamten Versuchs, bleibt der Zustand unklar und gesperrt. Vorhandene Dateien
+und unabhängig gesicherte Pins bewahren; keinen Beleg entfernen, um eine
+Wiederaufnahme zu erzwingen. Nicht automatisch erneut migrieren oder
+zurückspielen. Eine erfolgreiche Rückkehr beweist ihrerseits keine
+Dauerhaftigkeit nach einem Systemausfall.
+
 **Anforderungen an eine spätere tatsächliche Migration (nicht implementiert):**
 Vor dem einmaligen Eingriff den unveränderten Bestand unter nachgewiesenem
 Writer-Ausschluss frisch sichern. Die Wiederherstellung aus Backup und Zeilenarchiv
