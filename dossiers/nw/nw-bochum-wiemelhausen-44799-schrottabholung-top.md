@@ -3,14 +3,14 @@ slug: nw-bochum-wiemelhausen-44799-schrottabholung-top
 name: schrottabholung-top
 trader_type: schrotthaendler
 state: NW
-city: 'Bochum-Wiemelhausen'
+city: 'Bochum'
 street: Girondelle 90
 postcode: '44799'
 phone: ''
 email: ''
 opening_hours: ''
 website: https://schrottabholung-top.de
-website_status: ''
+website_status: aktiv
 status: aktiv
 description: ''
 dropoff_json: ''
@@ -25,7 +25,9 @@ provenance_origin: table
 
 ## Überblick
 
-_Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
+Schrottabholung-top nennt **Nader Kaisar** als Inhaber des Einzelunternehmens und **Girondelle 90, 44799 Bochum** als Anschrift. Für Abholtermine veröffentlicht der Betreiber **0176 62683328** (Telefon/WhatsApp), **hallo@schrottabholung-top.de** und ein Kontaktformular. Die amtliche Gebäudereferenz bestätigt Straße, Hausnummer und Gemeinde. Eine öffentliche Kundenannahme oder Hoföffnungszeiten sind an dieser Adresse nicht belegt.
+
+Das Angebot ist mobil: Nach Terminabsprache holt der Fahrdienst Eisen-, Stahl- und Buntmetallschrott bei Privat- und Gewerbekunden in NRW ab. Für die **kostenlose Abholung** nennt der Betreiber rund 100 kg Eisen oder vergütungsfähiges Buntmetall. Beim Buntmetallankauf beschreibt er Verwiegung und Barauszahlung beim Kunden. Die Preisseite ermöglicht eine individuelle Anfrage, nennt aber keine numerischen Ankaufskurse. Kontakt und Konditionen sind [Betreiberangaben vom Abruf am 23.12.2026](../../research/bochum-schrottabholung-top-20261223.md); ein unabhängiger Zweitbeleg fehlt.
 
 ## Timeline
 
@@ -48,3 +50,12 @@ _Noch kein Überblick — bei nächster Welle aus description/notes kuratieren._
 ### Korrektur 24.11.2026 (Owner, Postleitzahl im Ortsfeld)
 
 - [Korrektur 24.11.2026: **Das Feld `city` ✓✓ ist **berichtigt** ✓✓: der Ort **Bochum-Wiemelhausen 44799** ✓✓ stand dort **mit** der Postleitzahl **44799** ✓✓ ✓✓ Das Feld `postcode` ✓✓ trug **dieselbe** ✓✓ Postleitzahl **bereits** ✓✓ und bleibt **unverändert** ✓✓ ✓✓ **Belege** ✓✓: **erstens** ✓✓ der **Seed-Wert** ✓✓ des Feldes `postcode` ✓✓ desselben Dossiers ✓✓, **zweitens** ✓✓ die **Konvention** ✓✓ des Katalogs ✓✓ (der Ort steht im Feld `city` ✓✓, die Postleitzahl im Feld `postcode` ✓✓) ✓✓ **Dossier** ✓✓: **schrottabholung-top** ✓✓, Straße **Girondelle 90** ✓✓ ✓✓]
+
+### Recherche 23.12.2026 (Identität, Abholservice und Preisangaben)
+
+- [Korrektur 23.12.2026: `city` von „Bochum-Wiemelhausen“ auf die belegte Gemeinde „Bochum“ eingegrenzt. Das Impressum nennt „Girondelle 90, 44799 Bochum“; die amtliche Gebäudereferenz vom 01.12.2026 bestätigt Straße, Hausnummer und Gemeinde, nicht Händler oder PLZ. Im städtischen Straßenverzeichnis (26.01.2021, S. 15) liegt Girondelle 90 im statistischen Viertel 552 Steinkuhl. Das belegt keinen postalischen Ortsteil. Kein neuer Ortsteil, keine Slug- oder PLZ-Änderung; Quellen: https://schrottabholung-top.de/impressum/ (17:26:55 UTC), https://ogc-api.nrw.de/gebref/v1/collections/gebref/items/DENW01HK1000EZqw?f=json (17:27:14 UTC), https://www.bochum.de/C125830C0042AB74/vwContentByKey/W2BZK99N516BOCMDE/$File/MSP_Bochumer_Strassenverzeichnis.pdf (17:20:49 UTC).]
+- [Recherche 23.12.2026: Impressum und Kontakt nennen übereinstimmend Schrottabholung-top, Inhaber Nader Kaisar, Girondelle 90, Telefon/WhatsApp 0176 62683328 und hallo@schrottabholung-top.de. Dieselben Daten stehen im Bochumer Betreiberbeitrag vom 19.07.2023. Das spricht für die Zuordnung zum Dossier, ist aber keine unabhängige Bestätigung. Im Impressum steht keine Registernummer; Rufnummer und Postfach veröffentlicht, nicht auf Erreichbarkeit getestet. Startseite und Kontaktseite waren beim gesonderten Owner-Abruf um 17:37 UTC direkt unter derselben Domain mit eigenem Inhalt erreichbar (HTTP 200); website_status aktiv bezeichnet diesen technischen Befund, keinen Nachweis des Rechts- oder Geschäftsbetriebs. Quellen: https://schrottabholung-top.de/impressum/ , https://schrottabholung-top.de/kontakt/ , https://schrottabholung-top.de/schrottabholung-in-bochum-erfolgt-kostenlos/ (je 17:26:55 UTC); https://schrottabholung-top.de/ und Kontaktseite (17:37 UTC).]
+- [Recherche 23.12.2026: „Abholung statt Anlieferung“ meint Abholung an der Kundenadresse: nach Absprache aus Keller, Garage oder Betriebshof; auch wiederkehrend für Gewerbe. Im Ruhrgebiet oder Rheinland bietet der Fahrdienst je nach Tour oft Termine innerhalb von 1–3 Werktagen an; das ist keine NRW-weite Abholfrist. Die Waage kommt an die Einfahrt des Kunden. Weder Kundenannahme und Öffnungszeiten an der Girondelle noch ein allgemeines Anlieferverbot sind belegt; `dropoff_json` und `opening_hours` bleiben offen. Quellen: https://schrottabholung-top.de/schrotthaendler/ , https://schrottabholung-top.de/schrottplatz/ (je 17:26:55 UTC).]
+- [Recherche 23.12.2026: Rund 100 kg Eisen sind ein Richtwert für kostenfreie Anfahrt und Verladung, keine allgemeine Mindestmenge oder Auszahlungsschwelle. Bei wertigem Buntmetall sind kleinere Posten nach Tour möglich; sortierte Metalle und Kabel werden laut Ankaufsseite vor Ort begutachtet, netto gewogen und bar vergütet. Anders als die Startseite nennen die konkreten Leistungsseiten Elektroalt- und Kühlgeräte, Autobatterien, Akkus, Fahrzeugkatalysatoren, Altreifen und Gefahrstoffe als Ausschlüsse. Quellen: https://schrottabholung-top.de/kostenlose-schrottabholung/ (17:27:08 UTC), https://schrottabholung-top.de/schrottankauf/ und https://schrottabholung-top.de/schrotthaendler/ (17:26:55 UTC), Betreiberbeitrag vom 16.12.2026 https://schrottabholung-top.de/was-gehoert-nicht-in-die-schrottabholung-abgrenzung/ (17:27:08 UTC); Gegenbeleg: https://schrottabholung-top.de/ (17:27:24 UTC).]
+- [Recherche 23.12.2026: „Aktuelle Schrottpreise“ führt zur Preisanfrage. Metallart, Reinheit, Menge und Tagesnotierung bestimmen das Angebot. Auf der geprüften Preisseite keine numerische Sortentabelle und kein verlinktes Preislisten-PDF. Die Betreiberbeiträge vom 14. und 17.12. erläutern Preisbildung und Abrechnung, nennen aber keine Beträge. Das ist ein Befund zu diesen Seiten, kein Nachweis der Ursache des früheren fehlgeschlagenen Verarbeitungsschritts. Quellen: https://schrottabholung-top.de/schrottpreise/ , https://schrottabholung-top.de/schrottpreise-erklaert-kupfer-eisen-zink-unterschiede/ , https://schrottabholung-top.de/geeichte-waage-vor-ort-abrechnung-schrottankauf/ (je 17:27:08 UTC).]
+- [Korrektur 23.12.2026: Der Register-Nichttreffer vom 02.11. bleibt historisch; die damalige Aussage, die AltfahrzeugV-Anerkennung sei freiwillig, gilt so nicht. Die in § 5 Abs. 2 genannten Betreiber dürfen Altfahrzeuge oder Restkarossen nur annehmen oder behandeln, wenn der Betrieb nach § 2 Abs. 2 anerkannt ist. Die Metallabholung belegt keine Altfahrzeugannahme oder -verwertung; keine neue Registerprüfung und keine Aussage über eine vorhandene oder fehlende Anerkennung. Quellen: https://www.gesetze-im-internet.de/altautov/__5.html und https://www.gesetze-im-internet.de/altautov/__2.html (17:27:14 UTC).]
