@@ -4,6 +4,27 @@
 into embedded seed JSON. Rebuild the binary after dossier changes; the
 seed applies the embedded data, not live Markdown files.
 
+## Source of truth for non-live trader facts
+
+The dossiers are the repository's source of truth for researched, non-live
+trader facts: identity, address, contacts, opening hours, services, status and
+coordinates. Put verified corrections in the relevant frontmatter fields and
+append dated sources and any remaining uncertainty to the Timeline; preserve
+existing research history. A finding left only in a check-in report, local
+patch or production database is not a completed dossier correction.
+
+Live price observations and their timestamps belong in the database, not in
+static dossier fields. Handler enrichment can reveal a discrepancy in a
+non-live fact; verify it and carry the reviewed result back into the dossier
+rather than treating the database as the authoritative research record.
+
+Publishing a reviewed dossier correction and deploying its embedded seed are
+separate steps. Commit and push source-backed corrections without claiming
+production is fixed. Deployment still requires its own pre-deploy approval;
+only a read-only post-rollout comparison can confirm the production value.
+This policy does not change the seed's field-level keep, clear and ownership
+rules documented below.
+
 ## Material catalog refresh is not source freshness
 
 `seed_metadata` also upserts the static material catalog. Its
