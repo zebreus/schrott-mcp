@@ -7,14 +7,14 @@ city: 'Lübeck'
 street: Mühlenbrücke 1
 postcode: '23552'
 phone: 0451 73993
-email: ''
+email: 'info@edelmetallhandel-luebeck.de'
 opening_hours: Mo-Fr 9:30-17:30
 website: https://goldankauf-luebeck.de
-website_status: ''
+website_status: aktiv
 status: aktiv
-description: ''
-dropoff_json: ''
-pickup_json: ''
+description: 'Die Innenstadtfiliale „TraveAntik und Edelmetallhandel Lübeck“ kauft Gold, Silber, Platin und Palladium an, auch Altgold, defekten Schmuck und Zahngold. Gold- und Silberbarren sowie Anlagemünzen kauft der Händler bis zur Bedarfsdeckung. Für die ausgewiesenen Konditionen muss Anlagegold bankfähig sein; bei 999er Silberbarren und -münzen nennt der Anbieter handelsfähige, unbeschädigte Ware. Die Mühlenbrücke 1 ist zugleich die Anschrift für Einsendungen.'
+dropoff_json: '{"allowed":true,"conditions":"Persönlicher Edelmetallankauf im Laden. Der Anbieter verlangt einen gültigen Ausweis und ein Alter von über 18 Jahren. Röntgenanalyse in Anwesenheit des Verkäufers und Wägung auf geeichten Waagen. Auszahlung in der Regel per Überweisung, bar nur im Ausnahmefall."}'
+pickup_json: '{"allowed":true,"conditions":"UPS-Abholung von Edelmetallsendungen nach Absprache per Telefon oder E-Mail. Für höhere Werte bietet der Händler Geldtransport über Securelog an. Die Kostenübernahme hängt vom Transportweg und vom Ankaufswert ab."}'
 provenance_section: Nachtrag Audit-Runde 4 (27.09.2026)
 provenance_ankauf_raw: ja
 provenance_origin: table
@@ -23,6 +23,8 @@ provenance_origin: table
 # Edelmetallhandel Lübeck Dennis Suitner e.K.
 
 ## Überblick
+
+Der Dossiername entspricht dem Shopnamen. Das Impressum nennt Dennis Suitner und „TraveAntik Travemünde e.K.“. Die Innenstadtfiliale heißt auf der Startseite „TraveAntik und Edelmetallhandel Lübeck“. Die [Niederlassung Travemünde, Rose 12](sh-lubeck-travemunde-23570-edelmetallhandel-und-goldankauf.md) ist ein eigener Standort.
 
 Edelmetallankauf an der Mühlenbrücke 1 in Lübeck. Suitners Produktseite bezeichnet „Ankauf Zahngold (ohne Zähne)“ als durchschnittlichen Gramm-Ankaufspreis: Vergütet wird nach geprüftem Gehalt, nicht pauschal das eingesandte Gewicht. Dieser Wert ist weder ein exakter Auszahlungspreis noch eine belegte Ober- oder Untergrenze. Stückangebote für Münzen und Barren sind keine Grammnotierungen.
 
@@ -48,3 +50,11 @@ Edelmetallankauf an der Mühlenbrücke 1 in Lübeck. Suitners Produktseite bezei
 
 - [Recherche 21.12.2026: Preisart. Die Liste führt „Ankauf Zahngold (ohne Zähne)“. Die verlinkte Detailseite nennt EUR pro Gramm, Materialprüfung per Röntgenanalyse und einen durchschnittlichen Ankaufspreis. Zement, Zahnreste und Titanschrauben zählen nicht als Gold. Die 585-Gold-Detailseite nennt zum Vergleich einen Gramm-Ankaufspreis ohne diesen Durchschnittsvorbehalt. Liste und Detailseiten gehören zum selben Shop. Quellen: https://www.goldankauf-luebeck.de/ankaufspreise/ ; https://www.goldankauf-luebeck.de/ankauf-gold/9/ankauf-zahngold-ohne-zaehne?c=14 ; https://www.goldankauf-luebeck.de/ankauf-gold/4/ankauf-585-gold?c=14 (Abruf 04:18 UTC).]
 - [Recherche 21.12.2026: Produktionsabgleich. Der eigene Current-Zeiger für Zahngold (leere Variante) verwies auf Preis-ID 257962 als `exact`. Für die belegte Sorte ist `approx` ohne Preisgrenzen richtig, nicht ein anderer Materialschlüssel oder ein errechneter Auszahlungsbetrag. Das Anbieterimpressum nennt Dennis Suitner, TraveAntik Travemünde e.K., Mühlenbrücke 1, 23552 Lübeck; die Preisliste ist auf demselben Auftritt verlinkt. Keine Umfirmierung oder Nachfolge aus den verschiedenen Bezeichnungen ableiten. Die späteren Abrufe sind nicht die Antwort des Schedulerlaufs. Keine produktive Korrektur bestätigt. Quelle: https://www.goldankauf-luebeck.de/impressum (21.12.2026).]
+
+### Recherche 23.12.2026: Innenstadtfiliale, Kontakt und Ankauf
+
+- [Recherche 23.12.2026: Der Filialblock der Shop-Startseite nennt „TraveAntik und Edelmetallhandel Lübeck“, Mühlenbrücke 1, 23552 Lübeck, 0451 / 73993. Die Anfahrt trennt die Innenstadt von Travemünde (Rose 12). Trotz der alten Überschrift „Breite Straße 17“ nennt die Innenstadtseite die Mühlenbrücke 1 als Besucheranschrift des am 22.09.2023 eröffneten neuen Geschäfts. Das Shop-Impressum nennt Dennis Suitner, TraveAntik Travemünde e.K. und info@edelmetallhandel-luebeck.de. Quellen: https://www.goldankauf-luebeck.de/ (Filiale Lübeck) ; https://www.goldankauf-luebeck.de/anfahrt ; https://www.goldankauf-luebeck.de/impressum ; https://www.traveantik.de/filialen/luebeck-innenstadt/]
+- [Recherche 23.12.2026: TraveAntik verlinkt den Edelmetallshop und Trave-Militaria. Letzterer Auftritt verlinkt selbst den Shop und nennt im Impressum Inhaber Dennis Suitner und AG Lübeck HRA 7917. USt-IdNr. DE263028761, Anschrift und Rufnummer stimmen mit dem Shop-Impressum überein. North Data führt „TraveAntik Travemünde - Dennis Suitner e. K.“ unter HRA 7917 HL; online-handelsregister.de meldet den Status aktiv. Das stützt die Zuordnung zum selben Betreiber, belegt aber weder den Shopnamen als Registerfirma noch eine Umfirmierung oder Nachfolge. Die Filialangaben stammen vom Betreiber, nicht aus dem Register. Quellen: https://www.traveantik.de/qr ; https://www.trave-militaria.de/impressum ; https://www.goldankauf-luebeck.de/impressum ; https://www.northdata.de/TraveAntik%20Travem%C3%BCnde%20-%20Dennis%20Suitner%20e.K.,%20L%C3%BCbeck/Amtsgericht%20L%C3%BCbeck%20HRA%207917%20HL ; https://www.online-handelsregister.de/handelsregisterauszug/sh/Luebeck/HRA/7917HL/TraveAntik-Travemuende-Dennis-Suitner-eK]
+- [Recherche 23.12.2026: Mo–Fr 09:30–17:30 Uhr durchgehend sind ausdrücklich Ladenzeiten an der Mühlenbrücke, nicht nur die gleichlautenden Hotlinezeiten. Auch die Suitner-Anzeige im Lübecker Wochenspiegel vom 12.12.2026 nennt diese Zeiten für die Innenstadt. Die Innenstadtseite schreibt „Samstags - aktuell geschlossen“. Die Travemünder Seite verweist zwar für Mittwoch und Samstag nach Lübeck, nennt aber keine dortige Samstagszeit. Keine Samstagsöffnung aus diesem Verweis ableiten. Quellen: https://www.traveantik.de/qr ; https://epaper.wochenspiegel-online.de/epaper/download_page_pdf/8/36608/ (Titelseite unten) ; https://www.traveantik.de/filialen/luebeck-innenstadt/ ; https://www.traveantik.de/filialen/travemuende/]
+- [Recherche 23.12.2026: Der Händler kauft Gold, Silber, Platin und Palladium sowie defekten Schmuck an. Gold- und Silberbarren sowie Anlagemünzen kauft er bis zur Bedarfsdeckung. Für die genannten Anlagegoldkonditionen müssen Barren und Münzen bankfähig sein. Bei 999er Silber (Barren/Münzen) und Silberunzen nennt der Anbieter handelsfähige, unbeschädigte Ware. Diese Bedingungen für Anlageprodukte sind kein Ausschluss von Bruchschmuck. Laut Hinweis zur Ankaufsliste müssen Verkäufer einen gültigen Ausweis haben und „über 18 Jahre alt sein“. Der Händler erfasst Ausweisdaten unabhängig vom Betrag. Im Laden prüft er das Material in Anwesenheit des Verkäufers per Röntgenanalyse, wiegt auf geeichten Waagen und zahlt gewöhnlich per Überweisung, nur ausnahmsweise bar. Quellen: https://www.goldankauf-luebeck.de/ ; https://www.goldankauf-luebeck.de/ankaufspreise/ ; https://www.goldankauf-luebeck.de/ankauf-gold/ ; https://www.goldankauf-luebeck.de/ankauf-silber/ ; https://www.goldankauf-luebeck.de/ihre-sicherheit/ ; https://www.goldankauf-luebeck.de/ankaufsabwicklung/]
+- [Recherche 23.12.2026: Postankauf an Dennis Suitner eK, Mühlenbrücke 1, 23552 Lübeck, mit Begleitschreiben und Kontaktmöglichkeit. Nach Prüfung und Annahme des Angebots erfolgt die Überweisung auf ein deutsches Bankkonto. Davon getrennt organisiert der Händler nach telefonischer oder E-Mail-Vereinbarung die Abholung per UPS; für höhere Werte nennt er Securelog. Es gelten je nach Transportweg unterschiedliche Schwellen für die Kostenübernahme, keine pauschal kostenlose Abholung. Quelle: https://www.goldankauf-luebeck.de/ankaufsabwicklung/]
